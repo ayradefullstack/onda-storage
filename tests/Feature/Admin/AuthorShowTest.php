@@ -9,7 +9,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('an author\'s show page lists only that author\'s works', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
     $stranger = User::factory()->withRole('author')->create();
 
@@ -28,7 +28,7 @@ test('an author\'s show page lists only that author\'s works', function () {
 });
 
 test('the author show page excludes drafts from the works list', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
 
     Oeuvre::factory()->create(['author_id' => $author->id, 'title' => 'Draft', 'status' => OeuvreStatus::DRAFT]);
@@ -43,14 +43,14 @@ test('the author show page excludes drafts from the works list', function () {
 });
 
 test('visiting an admin\'s uuid on the author show route 404s', function () {
-    $admin = User::factory()->withRole('admin')->create();
-    $otherAdmin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
+    $otherAdmin = User::factory()->businessAdmin()->create();
 
     $this->actingAs($admin)->get(route('admin.authors.show', $otherAdmin))->assertNotFound();
 });
 
 test('the author show page never exposes a vault path, wrapped DEK, or nonce', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id, 'status' => OeuvreStatus::SUBMITTED]);
     MediaFile::factory()->create(['oeuvre_id' => $oeuvre->id]);

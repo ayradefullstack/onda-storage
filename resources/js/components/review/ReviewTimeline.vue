@@ -14,7 +14,7 @@ export interface ReviewEntry {
     reason: string | null;
     created_at: string | null;
     /** Admin console only. Absent from an author's page props altogether. */
-    actor?: string | null;
+    actor?: string | { uuid: string | null; name: string } | null;
 }
 
 /**
@@ -63,7 +63,11 @@ function signature(entry: ReviewEntry): string | null {
         return isOfficeMove(entry) ? t('review.timeline.onda') : null;
     }
 
-    return entry.actor ?? null;
+    // Rendered as given (a masked actor arrives already named); a uuid is
+    // never shown or linked.
+    return typeof entry.actor === 'object'
+        ? (entry.actor?.name ?? null)
+        : (entry.actor ?? null);
 }
 </script>
 

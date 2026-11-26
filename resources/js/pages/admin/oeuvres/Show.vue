@@ -29,6 +29,7 @@ import ReviewStatusBadge from '@/components/review/ReviewStatusBadge.vue';
 import ReviewTimeline from '@/components/review/ReviewTimeline.vue';
 import type { ReviewEntry } from '@/components/review/ReviewTimeline.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useCan } from '@/composables/useCan';
 import { silent } from '@/composables/useGlobalLoader';
 import { formatDate, truncateFilenameMiddle } from '@/lib/format';
 import { dashboard } from '@/routes/admin';
@@ -73,7 +74,7 @@ const props = defineProps<{
         college_name: string | null;
         description: string | null;
         status: string;
-        author: { uuid: string; name: string } | null;
+        author: { uuid: string | null; name: string } | null;
         created_at: string;
         registered_at: string | null;
         is_draft?: boolean;
@@ -87,7 +88,7 @@ const props = defineProps<{
     };
     /** Rejected files the author removed during review (read-only). */
     removed_files?: RemovedFile[];
-    holder: { uuid: string; name: string; is_you: boolean } | null;
+    holder: { uuid: string | null; name: string; is_you: boolean } | null;
     can_decide: boolean;
     /** The dialog fetches its own checklist; kept for the props contract. */
     checks: Record<string, unknown>;
@@ -96,6 +97,16 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const { can, canAny } = useCan();
+const canReview = computed(() =>
+    canAny(
+        'oeuvre.review.start',
+        'oeuvre.review.take_over',
+        'oeuvre.register',
+        'oeuvre.reject',
+    ),
+);
+const canViewFileReview = computed(() => can('file.review.view'));
 
 defineOptions({
     layout: {
@@ -246,12 +257,20 @@ const previousRejection = computed(() =>
                 </p>
                 <p class="mt-2 text-sm">
                     <Link
-                        v-if="oeuvre.author"
+                        v-if="
+                            oeuvre.author &&
+                            oeuvre.author.uuid &&
+                            can('authors.view')
+                        "
+                        data-testid="author-link"
                         :href="authorShow(oeuvre.author.uuid)"
                         class="hover:underline"
                     >
                         <bdi>{{ oeuvre.author.name }}</bdi>
                     </Link>
+                    <bdi v-else-if="oeuvre.author">{{
+                        oeuvre.author.name
+                    }}</bdi>
                     <span class="text-muted-foreground">
                         ·
                         <bdi dir="ltr">{{
@@ -268,7 +287,7 @@ const previousRejection = computed(() =>
             </div>
 
             <div
-                v-if="examinable"
+                v-if="examinable && canReview"
                 class="flex shrink-0 flex-col items-start gap-1.5 sm:items-end"
                 data-testid="decision-bar"
             >
@@ -337,7 +356,11 @@ const previousRejection = computed(() =>
             v-model:sheet-open="sheetOpen"
             :active="selectedFile !== null"
             :title="selectedFile?.original_name ?? ''"
-            :new-tab-href="selectedFile ? reviewUrl(selectedFile) : null"
+            :new-tab-href="
+                selectedFile && canViewFileReview
+                    ? reviewUrl(selectedFile)
+                    : null
+            "
         >
             <div class="space-y-4">
                 <div class="space-y-1.5">
@@ -416,6 +439,8 @@ const previousRejection = computed(() =>
                                 class="shrink-0"
                             />
                             <a
+                                v-if="canViewFileReview"
+                                data-testid="file-review-link"
                                 :href="reviewUrl(file)"
                                 target="_blank"
                                 rel="noopener noreferrer"

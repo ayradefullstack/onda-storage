@@ -17,6 +17,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useCan } from '@/composables/useCan';
 import { formatBytes, formatDate } from '@/lib/format';
 import { dashboard } from '@/routes/admin';
 import {
@@ -68,6 +69,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const { can } = useCan();
 
 defineOptions({
     layout: {
@@ -265,6 +267,8 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                         >
                             <td class="px-3 py-2">
                                 <Link
+                                    v-if="can('oeuvre.inspect')"
+                                    data-testid="oeuvre-link"
                                     :href="oeuvreShow(oeuvre.uuid)"
                                     class="font-medium hover:underline"
                                 >
@@ -276,6 +280,13 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                                         )
                                     }}</bdi>
                                 </Link>
+                                <bdi v-else dir="ltr" class="font-medium">{{
+                                    oeuvreLabel(
+                                        oeuvre,
+                                        locale,
+                                        t('oeuvres.untitled'),
+                                    )
+                                }}</bdi>
                             </td>
                             <td class="px-3 py-2">
                                 <StatusBadge

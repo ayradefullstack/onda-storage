@@ -31,7 +31,7 @@ final class UpdateDocumentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('referentiel.documents.update') === true;
     }
 
     /**

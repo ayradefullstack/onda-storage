@@ -23,6 +23,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useCan } from '@/composables/useCan';
 import { useListFilters } from '@/composables/useListFilters';
 import {
     colleges as collegesRoute,
@@ -92,6 +93,10 @@ const list = useListFilters({
 const { values: filterValues } = list;
 
 const { t } = useI18n();
+const { can } = useCan();
+const canCreate = computed(() => can('referentiel.colleges.create'));
+const canUpdate = computed(() => can('referentiel.colleges.update'));
+const canDeactivate = computed(() => can('referentiel.colleges.deactivate'));
 
 const editing = ref<CollegeRow | null>(null);
 const errors = ref<Record<string, string>>({});
@@ -128,15 +133,27 @@ const save = () => {
     router.patch(
         update(editing.value.uuid).url,
         {
-            // A system row's name is a seeder match key: not sent at all.
-            ...(editing.value.is_system ? {} : { name: form.value.name }),
-            // Empty means "no translation", which falls back to the French
-            // name — not an empty label.
-            name_ar: form.value.name_ar.trim() || null,
-            name_en: form.value.name_en.trim() || null,
-            status: form.value.status,
-            is_disabled: form.value.is_disabled,
-            adhesion: form.value.adhesion,
+            // update = names + adhesion, deactivate = status / is_disabled.
+            ...(canUpdate.value
+                ? {
+                      // A system row's name is a seeder match key: not sent
+                      // at all.
+                      ...(editing.value.is_system
+                          ? {}
+                          : { name: form.value.name }),
+                      // Empty means "no translation", which falls back to
+                      // the French name — not an empty label.
+                      name_ar: form.value.name_ar.trim() || null,
+                      name_en: form.value.name_en.trim() || null,
+                      adhesion: form.value.adhesion,
+                  }
+                : {}),
+            ...(canDeactivate.value
+                ? {
+                      status: form.value.status,
+                      is_disabled: form.value.is_disabled,
+                  }
+                : {}),
         },
         {
             preserveScroll: true,
@@ -250,7 +267,12 @@ const setFilter = (key: 'type' | 'gestion', value: string) =>
         :legend="['status', 'is_disabled']"
     >
         <template #actions>
-            <Button class="cursor-pointer" @click="openCreate">
+            <Button
+                v-if="canCreate"
+                class="cursor-pointer"
+                data-testid="referentiel-create"
+                @click="openCreate"
+            >
                 <Plus class="size-4" />
                 {{ t('admin.referentiel.createCollege') }}
             </Button>
@@ -486,6 +508,8 @@ const setFilter = (key: 'type' | 'gestion', value: string) =>
                             </td>
                             <td class="px-3 py-2 text-end">
                                 <ActionButton
+                                    v-if="canUpdate || canDeactivate"
+                                    data-testid="referentiel-edit"
                                     action="edit"
                                     size="sm"
                                     :label="t('admin.referentiel.edit')"
@@ -519,65 +543,73 @@ const setFilter = (key: 'type' | 'gestion', value: string) =>
                 ><bdi>{{ editing?.name }}</bdi></template
             >
             <div class="grid gap-4">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <LockedField
-                        :label="t('admin.referentiel.col.code')"
-                        :value="editing?.code_college ?? null"
-                        reason="codeCollege"
-                    />
-                    <LockedField
-                        :label="t('admin.referentiel.col.type')"
-                        :value="editing?.type ?? null"
-                        reason="registerType"
-                    />
-                </div>
-
-                <LockedField
-                    v-if="editing?.is_system"
-                    :label="t('admin.referentiel.col.name')"
-                    :value="editing?.name.trim() ?? null"
-                    reason="systemName"
-                />
-                <div v-else class="space-y-1.5">
-                    <Label for="college_name" class="text-xs">{{
-                        t('admin.referentiel.col.name')
-                    }}</Label>
-                    <Input
-                        id="college_name"
-                        v-model="form.name"
-                        dir="auto"
-                        class="h-9 text-sm"
-                    />
-                    <FieldError :error="errors.name" />
-                </div>
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div class="space-y-1.5">
-                        <Label for="name_ar" class="text-xs">{{
-                            t('admin.referentiel.col.nameAr')
-                        }}</Label>
-                        <Input
-                            id="name_ar"
-                            v-model="form.name_ar"
-                            dir="rtl"
-                            class="h-9 text-sm"
+                <template v-if="canUpdate">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <LockedField
+                            :label="t('admin.referentiel.col.code')"
+                            :value="editing?.code_college ?? null"
+                            reason="codeCollege"
+                        />
+                        <LockedField
+                            :label="t('admin.referentiel.col.type')"
+                            :value="editing?.type ?? null"
+                            reason="registerType"
                         />
                     </div>
-                    <div class="space-y-1.5">
-                        <Label for="name_en" class="text-xs">{{
-                            t('admin.referentiel.col.nameEn')
+
+                    <LockedField
+                        v-if="editing?.is_system"
+                        :label="t('admin.referentiel.col.name')"
+                        :value="editing?.name.trim() ?? null"
+                        reason="systemName"
+                    />
+                    <div v-else class="space-y-1.5">
+                        <Label for="college_name" class="text-xs">{{
+                            t('admin.referentiel.col.name')
                         }}</Label>
                         <Input
-                            id="name_en"
-                            v-model="form.name_en"
-                            dir="ltr"
+                            id="college_name"
+                            v-model="form.name"
+                            dir="auto"
                             class="h-9 text-sm"
                         />
+                        <FieldError :error="errors.name" />
                     </div>
-                </div>
 
-                <div class="space-y-3 rounded-lg border border-border/80 p-3">
-                    <label class="flex items-start gap-2.5 text-xs">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <Label for="name_ar" class="text-xs">{{
+                                t('admin.referentiel.col.nameAr')
+                            }}</Label>
+                            <Input
+                                id="name_ar"
+                                v-model="form.name_ar"
+                                dir="rtl"
+                                class="h-9 text-sm"
+                            />
+                        </div>
+                        <div class="space-y-1.5">
+                            <Label for="name_en" class="text-xs">{{
+                                t('admin.referentiel.col.nameEn')
+                            }}</Label>
+                            <Input
+                                id="name_en"
+                                v-model="form.name_en"
+                                dir="ltr"
+                                class="h-9 text-sm"
+                            />
+                        </div>
+                    </div>
+                </template>
+
+                <div
+                    v-if="canUpdate || canDeactivate"
+                    class="space-y-3 rounded-lg border border-border/80 p-3"
+                >
+                    <label
+                        v-if="canDeactivate"
+                        class="flex items-start gap-2.5 text-xs"
+                    >
                         <Checkbox
                             :model-value="form.status === 'active'"
                             @update:model-value="
@@ -594,7 +626,10 @@ const setFilter = (key: 'type' | 'gestion', value: string) =>
                         </span>
                     </label>
 
-                    <label class="flex items-start gap-2.5 text-xs">
+                    <label
+                        v-if="canDeactivate"
+                        class="flex items-start gap-2.5 text-xs"
+                    >
                         <Checkbox v-model="form.is_disabled" />
                         <span>
                             <span class="block font-medium">{{
@@ -606,7 +641,10 @@ const setFilter = (key: 'type' | 'gestion', value: string) =>
                         </span>
                     </label>
 
-                    <label class="flex items-start gap-2.5 text-xs">
+                    <label
+                        v-if="canUpdate"
+                        class="flex items-start gap-2.5 text-xs"
+                    >
                         <Checkbox v-model="form.adhesion" />
                         <span>
                             <span class="block font-medium">{{

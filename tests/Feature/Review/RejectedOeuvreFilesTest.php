@@ -48,9 +48,7 @@ const ROF_REASON = 'Le contrat n’est pas signé par les deux parties, merci de
 
 function rofAdmin(string $name = 'Officer Name'): User
 {
-    Role::findOrCreate('admin');
-    $user = User::factory()->create(['name' => $name, 'email_verified_at' => now()]);
-    $user->assignRole('admin');
+    $user = User::factory()->businessAdmin()->create(['name' => $name, 'email_verified_at' => now()]);
 
     return $user;
 }

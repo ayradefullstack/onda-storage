@@ -26,7 +26,7 @@ function patchLanguage(string $code, array $attributes): void
 }
 
 beforeEach(function () {
-    $this->admin = User::factory()->withRole('admin')->create();
+    $this->admin = User::factory()->businessAdmin()->create();
 });
 
 test('the migration seeds ar (default), fr and en', function () {

@@ -41,9 +41,7 @@ const FLOW_REASON = 'Le justificatif d\'exploitation est illisible, merci de red
 
 function flowAdmin(string $name = 'Amina'): User
 {
-    Role::findOrCreate('admin');
-    $user = User::factory()->create(['name' => $name, 'email_verified_at' => now()]);
-    $user->assignRole('admin');
+    $user = User::factory()->businessAdmin()->create(['name' => $name, 'email_verified_at' => now()]);
 
     return $user;
 }

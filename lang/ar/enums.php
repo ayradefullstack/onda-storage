@@ -90,4 +90,14 @@ return [
             'inactive' => 'غير نشط',
         ],
     ],
+    'account_audit_log' => [
+        'action' => [
+            'account_created' => 'إنشاء الحساب',
+            'profile_updated' => 'تعديل الملف الشخصي',
+            'permissions_changed' => 'تغيير الصلاحيات',
+            'invitation_sent' => 'إرسال الدعوة',
+            'invitation_redeemed' => 'قبول الدعوة',
+            'staff_provisioned' => 'تهيئة الحساب',
+        ],
+    ],
 ];

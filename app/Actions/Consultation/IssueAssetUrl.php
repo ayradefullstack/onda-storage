@@ -21,7 +21,7 @@ final class IssueAssetUrl
 {
     public function handle(Oeuvre $oeuvre, MediaFile $mediaFile, ConsultationAsset $asset, User $user): string
     {
-        $admin = $user->hasRole('admin');
+        $admin = $user->isStaff();
 
         return URL::temporarySignedRoute(
             $admin ? 'admin.oeuvres.files.consult.asset' : 'oeuvres.files.consult.asset',

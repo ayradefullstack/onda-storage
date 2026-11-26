@@ -25,9 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 function concurrencyAdmin(string $name): User
 {
-    Role::findOrCreate('admin');
-    $user = User::factory()->create(['name' => $name, 'email_verified_at' => now()]);
-    $user->assignRole('admin');
+    $user = User::factory()->businessAdmin()->create(['name' => $name, 'email_verified_at' => now()]);
 
     return $user;
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the authors index lists every author and excludes admins', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author1 = User::factory()->withRole('author')->create();
     $author2 = User::factory()->withRole('author')->create();
 
@@ -30,7 +30,7 @@ test('the authors index lists every author and excludes admins', function () {
 });
 
 test('works count, files count and storage used are correct against seeded data', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
 
     $oeuvreOne = Oeuvre::factory()->create(['author_id' => $author->id, 'status' => OeuvreStatus::SUBMITTED]);
@@ -57,7 +57,7 @@ test('works count, files count and storage used are correct against seeded data'
 });
 
 test('the index issues a small, fixed number of queries regardless of author count', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
 
     foreach (range(1, 5) as $i) {
         $author = User::factory()->withRole('author')->create();
@@ -77,7 +77,7 @@ test('the index issues a small, fixed number of queries regardless of author cou
 });
 
 test('search matches by name or email', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $match = User::factory()->withRole('author')->create(['name' => 'Karim Benali', 'email' => 'karim@example.test']);
     User::factory()->withRole('author')->create(['name' => 'Someone Else', 'email' => 'else@example.test']);
 
@@ -88,7 +88,7 @@ test('search matches by name or email', function () {
 });
 
 test('filtering by wilaya only returns authors in that wilaya', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $alger = Wilaya::create(['code' => '16', 'name_ar' => 'الجزائر', 'name_fr' => 'Alger']);
     $oran = Wilaya::create(['code' => '31', 'name_ar' => 'وهران', 'name_fr' => 'Oran']);
 

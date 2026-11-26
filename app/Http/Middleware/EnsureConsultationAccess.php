@@ -46,7 +46,7 @@ final class EnsureConsultationAccess
 
         // The issuing user's id is inside the signature: `admin` on the admin
         // routes, `u` on the owner's. A URL replayed in another session fails.
-        $admin = $user->hasRole('admin');
+        $admin = $user->isStaff();
 
         abort_unless((int) $request->query($admin ? 'admin' : 'u') === $user->id, 403, __('errors.link_other_session'));
 

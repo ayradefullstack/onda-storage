@@ -54,7 +54,7 @@ final class OpenReview
 
             throw $holder === null
                 ? ReviewConflict::statusMoved($oeuvre->status)
-                : ReviewConflict::heldBy($holder);
+                : ReviewConflict::heldBy($holder, $officer);
         }
 
         $this->machine->takeOver($oeuvre, $officer);

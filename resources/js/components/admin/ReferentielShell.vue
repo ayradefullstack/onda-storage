@@ -8,6 +8,7 @@ import {
     DataTableSearch,
 } from '@/components/ui/data-table';
 import type { ActiveFilter } from '@/components/ui/data-table';
+import { useCan } from '@/composables/useCan';
 import type { ListFilters } from '@/composables/useListFilters';
 
 /**
@@ -41,6 +42,15 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { can } = useCan();
+
+// The tab key `membres` is the permission entity `members`.
+const permissionEntity = (key: string) => (key === 'membres' ? 'members' : key);
+const visibleTabs = computed(() =>
+    props.tabs.filter((tab) =>
+        can(`referentiel.${permissionEntity(tab.key)}.list`),
+    ),
+);
 
 const tabHref = (tab: Tab) => `/admin/referentiel/${tab.key}`;
 
@@ -85,7 +95,7 @@ const clearSearch = () => props.list.set({ search: '' });
             class="flex flex-wrap items-center gap-1 border-b border-border pb-px"
         >
             <Link
-                v-for="tab in tabs"
+                v-for="tab in visibleTabs"
                 :key="tab.key"
                 :href="tabHref(tab)"
                 :class="[

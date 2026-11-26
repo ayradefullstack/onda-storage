@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TableScroll } from '@/components/ui/data-table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/composables/useCan';
 import { useListFilters } from '@/composables/useListFilters';
 import { gestions as gestionsRoute } from '@/routes/admin/referentiel';
 import { store, update } from '@/routes/admin/referentiel/gestions';
@@ -64,6 +65,10 @@ const list = useListFilters({
 });
 
 const { t } = useI18n();
+const { can } = useCan();
+const canCreate = computed(() => can('referentiel.gestions.create'));
+const canUpdate = computed(() => can('referentiel.gestions.update'));
+const canDeactivate = computed(() => can('referentiel.gestions.deactivate'));
 
 const editing = ref<GestionRow | null>(null);
 const creating = ref(false);
@@ -144,10 +149,17 @@ const save = () => {
     router.patch(
         update(editing.value.uuid).url,
         {
-            ...(editing.value.is_system ? {} : { name: form.value.name }),
-            name_ar: form.value.name_ar.trim() || null,
-            name_en: form.value.name_en.trim() || null,
-            status: form.value.status,
+            // update = names, deactivate = status.
+            ...(canUpdate.value
+                ? {
+                      ...(editing.value.is_system
+                          ? {}
+                          : { name: form.value.name }),
+                      name_ar: form.value.name_ar.trim() || null,
+                      name_en: form.value.name_en.trim() || null,
+                  }
+                : {}),
+            ...(canDeactivate.value ? { status: form.value.status } : {}),
         },
         {
             preserveScroll: true,
@@ -173,7 +185,12 @@ const hidesColleges = () =>
         :legend="['status']"
     >
         <template #actions>
-            <Button class="cursor-pointer" @click="openCreate">
+            <Button
+                v-if="canCreate"
+                class="cursor-pointer"
+                data-testid="referentiel-create"
+                @click="openCreate"
+            >
                 <Plus class="size-4" />
                 {{ t('admin.referentiel.createGestion') }}
             </Button>
@@ -290,6 +307,8 @@ const hidesColleges = () =>
                             </td>
                             <td class="px-3 py-2 text-end">
                                 <ActionButton
+                                    v-if="canUpdate || canDeactivate"
+                                    data-testid="referentiel-edit"
                                     action="edit"
                                     size="sm"
                                     :label="t('admin.referentiel.edit')"
@@ -436,57 +455,62 @@ const hidesColleges = () =>
                 ><bdi>{{ editing?.name }}</bdi></template
             >
             <div class="grid gap-4">
-                <LockedField
-                    :label="t('admin.referentiel.col.gestionValue')"
-                    :value="editing?.type_gestion ?? null"
-                    reason="typeGestionValue"
-                />
-
-                <LockedField
-                    v-if="editing?.is_system"
-                    :label="t('admin.referentiel.col.name')"
-                    :value="editing?.name ?? null"
-                    reason="systemName"
-                />
-                <div v-else class="space-y-1.5">
-                    <Label for="gestion_name" class="text-xs">{{
-                        t('admin.referentiel.col.name')
-                    }}</Label>
-                    <Input
-                        id="gestion_name"
-                        v-model="form.name"
-                        dir="auto"
-                        class="h-9 text-sm"
+                <template v-if="canUpdate">
+                    <LockedField
+                        :label="t('admin.referentiel.col.gestionValue')"
+                        :value="editing?.type_gestion ?? null"
+                        reason="typeGestionValue"
                     />
-                    <FieldError :error="errors.name" />
-                </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div class="space-y-1.5">
-                        <Label for="gestion_name_ar" class="text-xs">{{
-                            t('admin.referentiel.col.nameAr')
+                    <LockedField
+                        v-if="editing?.is_system"
+                        :label="t('admin.referentiel.col.name')"
+                        :value="editing?.name ?? null"
+                        reason="systemName"
+                    />
+                    <div v-else class="space-y-1.5">
+                        <Label for="gestion_name" class="text-xs">{{
+                            t('admin.referentiel.col.name')
                         }}</Label>
                         <Input
-                            id="gestion_name_ar"
-                            v-model="form.name_ar"
-                            dir="rtl"
+                            id="gestion_name"
+                            v-model="form.name"
+                            dir="auto"
                             class="h-9 text-sm"
                         />
+                        <FieldError :error="errors.name" />
                     </div>
-                    <div class="space-y-1.5">
-                        <Label for="gestion_name_en" class="text-xs">{{
-                            t('admin.referentiel.col.nameEn')
-                        }}</Label>
-                        <Input
-                            id="gestion_name_en"
-                            v-model="form.name_en"
-                            dir="ltr"
-                            class="h-9 text-sm"
-                        />
-                    </div>
-                </div>
 
-                <label class="flex items-start gap-2.5 text-xs">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <Label for="gestion_name_ar" class="text-xs">{{
+                                t('admin.referentiel.col.nameAr')
+                            }}</Label>
+                            <Input
+                                id="gestion_name_ar"
+                                v-model="form.name_ar"
+                                dir="rtl"
+                                class="h-9 text-sm"
+                            />
+                        </div>
+                        <div class="space-y-1.5">
+                            <Label for="gestion_name_en" class="text-xs">{{
+                                t('admin.referentiel.col.nameEn')
+                            }}</Label>
+                            <Input
+                                id="gestion_name_en"
+                                v-model="form.name_en"
+                                dir="ltr"
+                                class="h-9 text-sm"
+                            />
+                        </div>
+                    </div>
+                </template>
+
+                <label
+                    v-if="canDeactivate"
+                    class="flex items-start gap-2.5 text-xs"
+                >
                     <Checkbox
                         :model-value="form.status === 'active'"
                         @update:model-value="

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { TableScroll } from '@/components/ui/data-table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/composables/useCan';
 import { makeDefault, store, update } from '@/routes/admin/languages';
 
 interface LanguageRow {
@@ -25,6 +26,7 @@ interface LanguageRow {
 defineProps<{ languages: LanguageRow[] }>();
 
 const { t } = useI18n();
+const { can } = useCan();
 
 type FormState = {
     code: string;
@@ -53,6 +55,10 @@ const saving = ref(false);
 const creating = computed(() => dialog.value === 'new');
 const editing = computed(() =>
     dialog.value === null || dialog.value === 'new' ? null : dialog.value,
+);
+// Descriptive fields: always on create, language.update on edit.
+const canEditFields = computed(() =>
+    creating.value ? can('language.create') : can('language.update'),
 );
 
 // Server errors are either an `admin.languages.error.*` key (a rule the
@@ -95,13 +101,30 @@ const save = () => {
 
     if (editing.value) {
         // `code` is immutable once created, so it is never sent on edit.
+        // Each permission owns its own fields: the descriptive fields need
+        // language.update, is_active needs language.deactivate. An
+        // update-only user never sends is_active.
         const { name, native_name, direction, is_active, sort_order } =
             form.value;
-        router.patch(
-            update(editing.value.code).url,
-            { name, native_name, direction, is_active, sort_order },
-            options,
-        );
+        const payload: Record<string, string | number | boolean> = {};
+
+        if (can('language.update')) {
+            Object.assign(payload, {
+                name,
+                native_name,
+                direction,
+                sort_order,
+            });
+        }
+
+        if (
+            can('language.deactivate') &&
+            is_active !== editing.value.is_active
+        ) {
+            payload.is_active = is_active;
+        }
+
+        router.patch(update(editing.value.code).url, payload, options);
     } else {
         router.post(store().url, form.value, options);
     }
@@ -131,7 +154,12 @@ const toggle = (row: LanguageRow) =>
                     {{ t('admin.languages.subtitle') }}
                 </p>
             </div>
-            <Button class="cursor-pointer" @click="openCreate">
+            <Button
+                v-if="can('language.create')"
+                class="cursor-pointer"
+                data-testid="language-create"
+                @click="openCreate"
+            >
                 <Plus class="size-4" />
                 {{ t('admin.languages.add') }}
             </Button>
@@ -220,7 +248,12 @@ const toggle = (row: LanguageRow) =>
                                 class="space-x-1 px-3 py-2 text-end rtl:space-x-reverse"
                             >
                                 <Button
-                                    v-if="!row.is_default && row.is_active"
+                                    v-if="
+                                        can('language.set_default') &&
+                                        !row.is_default &&
+                                        row.is_active
+                                    "
+                                    data-testid="language-set-default"
                                     variant="outline"
                                     size="sm"
                                     class="cursor-pointer"
@@ -230,7 +263,11 @@ const toggle = (row: LanguageRow) =>
                                     }}</Button
                                 >
                                 <Button
-                                    v-if="!row.is_default"
+                                    v-if="
+                                        can('language.deactivate') &&
+                                        !row.is_default
+                                    "
+                                    data-testid="language-toggle-active"
                                     variant="outline"
                                     size="sm"
                                     class="cursor-pointer"
@@ -242,6 +279,11 @@ const toggle = (row: LanguageRow) =>
                                     }}</Button
                                 >
                                 <ActionButton
+                                    v-if="
+                                        can('language.update') ||
+                                        can('language.deactivate')
+                                    "
+                                    data-testid="language-edit"
                                     action="edit"
                                     size="sm"
                                     :label="t('admin.languages.edit')"
@@ -292,7 +334,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.code) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_direction" class="text-xs">{{
                             t('admin.languages.col.direction')
                         }}</Label>
@@ -311,7 +353,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.direction) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_name" class="text-xs">{{
                             t('admin.languages.name')
                         }}</Label>
@@ -325,7 +367,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.name) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_native" class="text-xs">{{
                             t('admin.languages.nativeName')
                         }}</Label>
@@ -342,7 +384,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.native_name) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_sort" class="text-xs">{{
                             t('admin.languages.sortOrder')
                         }}</Label>
@@ -355,7 +397,12 @@ const toggle = (row: LanguageRow) =>
                         />
                     </div>
                     <label
-                        v-if="creating || !editing?.is_default"
+                        v-if="
+                            creating
+                                ? can('language.create')
+                                : can('language.deactivate') &&
+                                  !editing?.is_default
+                        "
                         class="flex items-center gap-2 self-end pb-2 text-xs"
                     >
                         <input v-model="form.is_active" type="checkbox" />

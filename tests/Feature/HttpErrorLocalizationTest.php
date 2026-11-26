@@ -20,6 +20,7 @@ use App\Models\UploadSession;
 use App\Models\User;
 use Database\Seeders\CollegeOeuvreFileSeeder;
 use Database\Seeders\MembershipTypeSeeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Role;
@@ -47,9 +48,7 @@ function helAuthor(): User
 
 function helAdmin(string $name = 'Officer'): User
 {
-    Role::findOrCreate('admin');
-    $user = User::factory()->create(['name' => $name, 'email_verified_at' => now()]);
-    $user->assignRole('admin');
+    $user = User::factory()->businessAdmin()->create(['name' => $name, 'email_verified_at' => now()]);
 
     return $user;
 }
@@ -564,7 +563,8 @@ it('localizes every submission reason', function (string $locale, array $expecte
 // --- parity -----------------------------------------------------------------
 
 it('keeps the same keys and placeholders in en, fr and ar for every runtime lang file', function (string $file) {
-    $load = fn (string $locale): array => require lang_path("{$locale}/{$file}.php");
+    // Flattened to dot keys, so nested groups (toast.accounts.*) are compared too.
+    $load = fn (string $locale): array => Arr::dot(require lang_path("{$locale}/{$file}.php"));
     $placeholders = fn (string $text): array => collect(preg_match_all('/:[a-z_]+/', $text, $m) ? $m[0] : [])->unique()->sort()->values()->all();
 
     $en = $load('en');
@@ -579,4 +579,4 @@ it('keeps the same keys and placeholders in en, fr and ar for every runtime lang
             expect($other[$key])->not->toBe('', "[{$file}.{$key}] is empty in {$locale}");
         }
     }
-})->with(['upload_runtime', 'deposit', 'review', 'errors', 'toast', 'referentiel']);
+})->with(['upload_runtime', 'deposit', 'review', 'errors', 'toast', 'referentiel', 'permissions', 'invitation']);

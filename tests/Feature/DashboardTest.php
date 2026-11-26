@@ -15,7 +15,6 @@ use Database\Seeders\CollegeOeuvreFileSeeder;
 use Database\Seeders\MembershipTypeSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
-use Spatie\Permission\Models\Role;
 
 /**
  * The author dashboard. Every block is server data scoped to the signed-in
@@ -89,9 +88,7 @@ test('authenticated users can visit the dashboard', function () {
 });
 
 test('an admin is refused by the author role gate', function () {
-    Role::findOrCreate('admin');
-    $admin = User::factory()->create(['email_verified_at' => now()]);
-    $admin->assignRole('admin');
+    $admin = User::factory()->businessAdmin()->create(['email_verified_at' => now()]);
 
     $this->actingAs($admin)->get(route('author.dashboard'))->assertForbidden();
 });

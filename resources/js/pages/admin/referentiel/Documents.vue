@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TableScroll } from '@/components/ui/data-table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/composables/useCan';
 import { useListFilters } from '@/composables/useListFilters';
 import { documents as documentsRoute } from '@/routes/admin/referentiel';
 import { impact, store, update } from '@/routes/admin/referentiel/documents';
@@ -78,6 +79,9 @@ const collegeOptions = computed<ComboboxOption[]>(() =>
 );
 
 const { t } = useI18n();
+const { can } = useCan();
+const canCreate = computed(() => can('referentiel.documents.create'));
+const canUpdate = computed(() => can('referentiel.documents.update'));
 
 const editing = ref<DocumentRow | null>(null);
 const saving = ref(false);
@@ -236,7 +240,12 @@ const create = () => {
 <template>
     <ReferentielShell :tabs="tabs" active="documents" :list="list">
         <template #actions>
-            <Button class="cursor-pointer" @click="openCreate">
+            <Button
+                v-if="canCreate"
+                class="cursor-pointer"
+                data-testid="referentiel-create"
+                @click="openCreate"
+            >
                 <Plus class="size-4" />
                 {{ t('admin.referentiel.createDocument') }}
             </Button>
@@ -431,6 +440,8 @@ const create = () => {
                             </td>
                             <td class="px-3 py-2 text-end">
                                 <ActionButton
+                                    v-if="canUpdate"
+                                    data-testid="referentiel-edit"
                                     action="edit"
                                     size="sm"
                                     :label="t('admin.referentiel.edit')"

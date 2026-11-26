@@ -30,7 +30,7 @@ final class StoreMemberRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('referentiel.members.create') === true;
     }
 
     protected function prepareForValidation(): void

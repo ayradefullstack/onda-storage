@@ -30,7 +30,7 @@ beforeEach(function () {
 
 function editAdmin(): User
 {
-    return User::factory()->withRole('admin')->create();
+    return User::factory()->businessAdmin()->create();
 }
 
 function musiqueCollege(): RegisterTypeCollege

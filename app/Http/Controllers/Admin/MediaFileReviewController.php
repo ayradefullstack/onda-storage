@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaFile;
 use App\Models\Oeuvre;
 use App\Models\User;
+use App\Services\Access\ActorLabel;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ use Inertia\Inertia;
  * decision on one file. Thin, like OeuvreReviewController: validate, call
  * DecideMediaFile, map its refusals onto HTTP.
  *
- *  - 403  not an admin (route group + MediaFilePolicy::review)
+ *  - 403  not staff / missing permission (route group + MediaFilePolicy::review/decide)
  *  - 404  the file is not this oeuvre's (scoped binding)
  *  - 409  another officer holds the deposit (`held`, names them), or the
  *         deposit was already decided (`decided`, who and when)
@@ -62,6 +63,9 @@ final class MediaFileReviewController extends Controller
         /** @var ReviewStatusEnum $target validated above */
         $target = ReviewStatusEnum::fromKey($validated['decision']);
         $reason = $target === ReviewStatusEnum::REJECTED ? ($validated['reason'] ?? null) : null;
+
+        // Which of accept / reject / reset: each has its own permission.
+        Gate::forUser($officer)->authorize('decide', [$mediaFile, $target]);
 
         try {
             $result = $decide->handle($mediaFile, $target, $officer, $reason);
@@ -99,10 +103,10 @@ final class MediaFileReviewController extends Controller
     {
         $current = $oeuvre->fresh() ?? $oeuvre;
 
-        if ($e->holder !== null) {
+        if ($e->holderLabel !== null) {
             $this->conflict($request, $e->getMessage(), [
                 'kind' => 'held',
-                'by' => $e->holder->name,
+                'by' => $e->holderLabel['name'],
                 'at' => $current->reviewed_at?->toIso8601String(),
                 'status' => $current->status,
             ]);
@@ -115,10 +119,14 @@ final class MediaFileReviewController extends Controller
                 ->latest('id')
                 ->with(['actor' => fn ($query) => $query->withTrashed()])
                 ->first();
-            $by = $decision->actor->name ?? $current->reviewer()->withTrashed()->first()?->name;
+            $decider = $decision->actor ?? $current->reviewer()->withTrashed()->first();
+            /** @var User $viewer */
+            $viewer = $request->user();
+            // Masked label (also the fallback when nobody is recorded).
+            $by = ActorLabel::for($viewer, $decider)['name'];
             $at = $decision->created_at ?? $current->reviewed_at;
 
-            $this->conflict($request, __('review.already_decided', ['name' => $by ?? 'ONDA']), [
+            $this->conflict($request, __('review.already_decided', ['name' => $by]), [
                 'kind' => 'decided',
                 'by' => $by,
                 'at' => $at?->toIso8601String(),

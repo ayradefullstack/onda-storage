@@ -29,7 +29,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 beforeEach(function () {
     $this->seed([MembershipTypeSeeder::class, CollegeOeuvreFileSeeder::class]);
-    $this->admin = User::factory()->withRole('admin')->create();
+    $this->admin = User::factory()->businessAdmin()->create();
 });
 
 // --- helpers --------------------------------------------------------------

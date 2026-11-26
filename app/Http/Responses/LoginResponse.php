@@ -46,8 +46,8 @@ class LoginResponse implements LoginResponseContract
         $user = $request->user();
 
         return match (true) {
-            $user?->hasRole('admin') => route('admin.dashboard'),
-            $user?->hasRole('author') => route('author.dashboard'),
+            $user?->isStaff() === true => route('admin.dashboard'),
+            $user?->hasRole('author') === true => route('author.dashboard'),
             default => route('account.pending'),
         };
     }

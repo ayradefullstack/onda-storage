@@ -28,7 +28,7 @@ import { expect, test } from '@playwright/test';
  * `npm run build`. Configuration, all optional:
  *
  *   E2E_BASE_URL     site under test            (default http://onda-storage.test)
- *   E2E_EMAIL        demo author                (default author1@onda.dz)
+ *   E2E_EMAIL        demo author                (default author1@onda-storage.dz)
  *   E2E_PASSWORD     its password               (default: read from the seeder)
  *   E2E_OEUVRE_UUID  a draft oeuvre to upload into (default: the author's first)
  *   E2E_LARGE_MB     size of the large file     (default 300)
@@ -36,7 +36,7 @@ import { expect, test } from '@playwright/test';
  *   E2E_START_PCT    how far the large file gets before the small ones start (default 30)
  */
 const here = path.dirname(fileURLToPath(import.meta.url));
-const EMAIL = process.env.E2E_EMAIL ?? 'author1@onda.dz';
+const EMAIL = process.env.E2E_EMAIL ?? 'author1@onda-storage.dz';
 const LARGE_MB = Number(process.env.E2E_LARGE_MB ?? 300);
 const UPLOAD_BPS = Number(process.env.E2E_UPLOAD_MBPS ?? 3) * 1024 * 1024;
 const START_PCT = Number(process.env.E2E_START_PCT ?? 30);
@@ -49,23 +49,15 @@ const LARGE = `e2e-${RUN}-large.mp4`;
 const OTHER = `e2e-${RUN}-other-slot.pdf`;
 const SAME = `e2e-${RUN}-same-slot.pdf`;
 
-/** The seeded demo password lives in the seeder, not in this file. */
+/** The demo password is the local secret the owner seeded with; never stored in code. */
 function seededPassword(): string {
-    if (process.env.E2E_PASSWORD) {
-        return process.env.E2E_PASSWORD;
+    const value = process.env.E2E_PASSWORD ?? process.env.ONDA_DEMO_PASSWORD;
+
+    if (!value) {
+        throw new Error('Set E2E_PASSWORD (the local demo password).');
     }
 
-    const seeder = readFileSync(
-        path.join(here, '../../database/seeders/RoleAndUserSeeder.php'),
-        'utf8',
-    );
-    const match = seeder.match(/author1@onda\.dz[\s\S]*?bcrypt\('([^']+)'/);
-
-    if (!match?.[1]) {
-        throw new Error('Set E2E_PASSWORD: the seeded password was not found.');
-    }
-
-    return match[1];
+    return value;
 }
 
 function pdf(label: string): Buffer {

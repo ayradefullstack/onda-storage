@@ -14,7 +14,7 @@ use Spatie\Permission\Models\Role;
  */
 function roleAccessAdmin(): User
 {
-    return User::factory()->withRole('admin')->create();
+    return User::factory()->businessAdmin()->create();
 }
 
 function roleAccessAuthor(): User

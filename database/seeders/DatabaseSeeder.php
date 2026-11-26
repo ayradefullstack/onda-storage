@@ -2,16 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    // use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Seed the application's database. The local demo accounts (and the old
+     * `test@example.com` author, now `author@onda-storage.dz`) live in
+     * RoleAndUserSeeder; roles and permissions run first and stand alone.
      */
     public function run(): void
     {
@@ -26,16 +24,5 @@ class DatabaseSeeder extends Seeder
             RoleAndUserSeeder::class,
             VaultDemoSeeder::class,
         ]);
-
-        $testUser = User::firstOrCreate(
-            ['email' => 'test@example.com'],
-            [
-                'name' => 'Test User',
-                'first_name' => 'Test',
-                'last_name' => 'User',
-                'password' => bcrypt('password'),
-            ]
-        );
-        $testUser->assignRole('author');
     }
 }

@@ -19,6 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useCan } from '@/composables/useCan';
 import { useListFilters } from '@/composables/useListFilters';
 import { formatDate } from '@/lib/format';
 import { dashboard } from '@/routes/admin';
@@ -63,6 +64,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const { can } = useCan();
 
 defineOptions({
     layout: {
@@ -355,11 +357,16 @@ function clearFilters(): void {
                         </td>
                         <td class="px-4 py-3.5">
                             <Link
+                                v-if="can('authors.view')"
+                                data-testid="author-link"
                                 :href="authorShow(author.uuid)"
                                 class="font-medium text-foreground transition-colors hover:text-primary-text"
                             >
                                 {{ author.name }}
                             </Link>
+                            <span v-else class="font-medium text-foreground">{{
+                                author.name
+                            }}</span>
                             <div class="text-xs text-muted-foreground">
                                 <bdi dir="ltr">{{ author.email }}</bdi>
                             </div>

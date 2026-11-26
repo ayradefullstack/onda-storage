@@ -9,6 +9,7 @@ use App\Events\ReplacementFileReady;
 use App\Models\MediaFile;
 use App\Models\User;
 use App\Notifications\ReplacementFileUploaded;
+use App\Services\Access\ReviewRecipients;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 
@@ -50,7 +51,11 @@ final class NotifyReplacementFileReady
             ? User::query()->find($oeuvre->reviewed_by)
             : null;
 
-        $recipients = $holder !== null ? collect([$holder]) : User::role('admin')->get();
+        $reviewers = app(ReviewRecipients::class);
+        // The holder only while still staff and still allowed to review.
+        $recipients = $holder !== null && $holder->isStaff() && $reviewers->canReceiveReview($holder)
+            ? collect([$holder])
+            : $reviewers->forReview();
 
         Notification::send($recipients, new ReplacementFileUploaded($oeuvre, $replacement, $replacement->replaces));
     }

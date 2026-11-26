@@ -4,9 +4,11 @@ import {
     Files,
     FolderOpen,
     Headphones,
+    Stethoscope,
     Languages,
     LayoutGrid,
     Library,
+    UserCog,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -30,13 +32,22 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useCan } from '@/composables/useCan';
 import { useDirection } from '@/composables/useDirection';
 import { toUrl } from '@/lib/utils';
+import { vaultDoctor } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
+import { index as adminAccountsIndex } from '@/routes/admin/accounts';
 import { index as adminAuthorsIndex } from '@/routes/admin/authors';
 import { index as adminLanguagesIndex } from '@/routes/admin/languages';
 import { index as adminOeuvresIndex } from '@/routes/admin/oeuvres';
-import { colleges as adminReferentielColleges } from '@/routes/admin/referentiel';
+import {
+    colleges as adminReferentielColleges,
+    documents as adminReferentielDocuments,
+    gestions as adminReferentielGestions,
+    membres as adminReferentielMembres,
+    types as adminReferentielTypes,
+} from '@/routes/admin/referentiel';
 import { dashboard as authorDashboard } from '@/routes/author';
 import { index as oeuvresIndex } from '@/routes/oeuvres';
 
@@ -45,9 +56,7 @@ const page = usePage();
 const { isMobile, state } = useSidebar();
 
 const { isRtl } = useDirection();
-const roles = computed(() => page.props.auth.roles);
-const isAuthor = computed(() => roles.value.includes('author'));
-const isAdmin = computed(() => roles.value.includes('admin'));
+const { can, isAuthor, isStaff } = useCan();
 
 function isActive(href: Parameters<typeof toUrl>[0]): boolean {
     return page.url === toUrl(href) || page.url.startsWith(toUrl(href) + '/');
@@ -76,46 +85,105 @@ const mainNavItems = computed<
     },
 ]);
 
-const adminNavItems = computed(() => [
-    {
-        title: t('sidebar.nav.overview'),
-        href: adminDashboard(),
-        icon: LayoutGrid,
-        active: isActive(adminDashboard()),
-    },
-    {
-        title: t('admin.authors.title'),
-        href: adminAuthorsIndex(),
-        icon: Users,
-        active: isActive(adminAuthorsIndex()),
-    },
-    {
-        title: t('admin.oeuvres.title'),
-        href: adminOeuvresIndex(),
-        icon: FolderOpen,
-        active: isActive(adminOeuvresIndex()),
-    },
-    {
-        // Colleges is the tab an officer wants most often, so it is the
-        // section's landing point; the tab bar reaches the other four.
-        title: t('admin.referentiel.title'),
-        href: adminReferentielColleges(),
-        icon: Library,
-        active: page.url.startsWith('/admin/referentiel'),
-    },
-    {
-        title: t('sidebar.nav.languages'),
-        href: adminLanguagesIndex(),
-        icon: Languages,
-        active: isActive(adminLanguagesIndex()),
-    },
-]);
+type AdminNavItem = {
+    title: string;
+    href: ReturnType<typeof authorDashboard>;
+    icon: typeof LayoutGrid;
+    active: boolean;
+};
 
-// A user holding both roles gets both sections rather than an arbitrary
-// single choice — the header logo still needs one link, so it favors
-// author (the higher-traffic, day-to-day area) when both are present.
+// Referentiel landing: the first tab the account may list. Colleges stays
+// first (the tab an officer wants most), then the tab-bar order.
+const referentielLanding = computed(() => {
+    if (can('referentiel.colleges.list')) {
+        return adminReferentielColleges();
+    }
+
+    if (can('referentiel.types.list')) {
+        return adminReferentielTypes();
+    }
+
+    if (can('referentiel.gestions.list')) {
+        return adminReferentielGestions();
+    }
+
+    if (can('referentiel.members.list')) {
+        return adminReferentielMembres();
+    }
+
+    if (can('referentiel.documents.list')) {
+        return adminReferentielDocuments();
+    }
+
+    return null;
+});
+
+const adminNavItems = computed<AdminNavItem[]>(() => {
+    const items: AdminNavItem[] = [
+        {
+            title: t('sidebar.nav.overview'),
+            href: adminDashboard(),
+            icon: LayoutGrid,
+            active: isActive(adminDashboard()),
+        },
+    ];
+
+    if (can('authors.list')) {
+        items.push({
+            title: t('admin.authors.title'),
+            href: adminAuthorsIndex(),
+            icon: Users,
+            active: isActive(adminAuthorsIndex()),
+        });
+    }
+
+    if (can('oeuvre.list')) {
+        items.push({
+            title: t('admin.oeuvres.title'),
+            href: adminOeuvresIndex(),
+            icon: FolderOpen,
+            active: isActive(adminOeuvresIndex()),
+        });
+    }
+
+    if (referentielLanding.value !== null) {
+        items.push({
+            title: t('admin.referentiel.title'),
+            href: referentielLanding.value,
+            icon: Library,
+            active: page.url.startsWith('/admin/referentiel'),
+        });
+    }
+
+    if (can('language.list')) {
+        items.push({
+            title: t('sidebar.nav.languages'),
+            href: adminLanguagesIndex(),
+            icon: Languages,
+            active: isActive(adminLanguagesIndex()),
+        });
+    }
+
+    if (can('admin_account.list')) {
+        items.push({
+            title: t('sidebar.nav.accounts'),
+            href: adminAccountsIndex(),
+            icon: UserCog,
+            active: isActive(adminAccountsIndex()),
+        });
+    }
+
+    return items;
+});
+
+// Diagnostics returns JSON, so it is a plain link opened in a new tab,
+// not an Inertia visit.
+const showDiagnostics = computed(() => can('technical.vault_doctor.run'));
+const diagnosticsHref = computed(() => vaultDoctor().url);
+
+// An account is author XOR staff: the header logo goes to its own area.
 const homeHref = computed(() =>
-    isAuthor.value ? authorDashboard() : adminDashboard(),
+    isStaff.value ? adminDashboard() : authorDashboard(),
 );
 </script>
 
@@ -190,7 +258,7 @@ const homeHref = computed(() =>
 
             <!-- Admin section — clearly separated from the author workspace
                  above when a user holds both roles, not merged into it. -->
-            <SidebarGroup v-if="isAdmin" class="mt-2">
+            <SidebarGroup v-if="isStaff" class="mt-2">
                 <SidebarGroupLabel
                     class="text-start text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase"
                 >
@@ -219,6 +287,30 @@ const homeHref = computed(() =>
                                 />
                                 <span class="truncate">{{ item.title }}</span>
                             </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem v-if="showDiagnostics">
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('sidebar.nav.diagnostics')"
+                            :tooltip-side="isRtl ? 'left' : 'right'"
+                            class="group relative rounded-lg font-medium transition-colors duration-150"
+                        >
+                            <a
+                                :href="diagnosticsHref"
+                                target="_blank"
+                                rel="noopener"
+                                data-test="nav-diagnostics"
+                                class="flex w-full items-center gap-3 text-start"
+                            >
+                                <Stethoscope
+                                    :stroke-width="1.75"
+                                    class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                                />
+                                <span class="truncate">{{
+                                    t('sidebar.nav.diagnostics')
+                                }}</span>
+                            </a>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

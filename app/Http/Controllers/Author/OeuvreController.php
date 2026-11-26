@@ -27,7 +27,9 @@ use App\Models\RegisterTypeCollege;
 use App\Models\RegisterTypeMember;
 use App\Models\StorageQuota;
 use App\Models\TypeGestion;
+use App\Models\User;
 use App\Policies\MediaFilePolicy;
+use App\Services\Access\ActorLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -657,7 +659,7 @@ final class OeuvreController extends Controller
      *
      * Who decided is the office's business, not the author's: the author is
      * answered by ONDA, never by a named officer. So the `actor` key exists
-     * only when the admin console asks for it (`withActor`) — it is absent
+     * only when the admin console passes the viewing staff member (`$viewer`) — it is absent
      * from the author's page props, not merely unrendered, and the relation
      * is not even loaded.
      *
@@ -666,12 +668,12 @@ final class OeuvreController extends Controller
      *
      * @return array<int, array{uuid: string, from_status: OeuvreStatus, to_status: OeuvreStatus, reason: string|null, created_at: string|null, actor?: string|null}>
      */
-    public static function reviewHistory(Oeuvre $oeuvre, bool $withActor = false): array
+    public static function reviewHistory(Oeuvre $oeuvre, ?User $viewer = null): array
     {
         return $oeuvre->oeuvreReviews()
-            ->when($withActor, fn ($query) => $query->with(['actor' => fn ($actor) => $actor->withTrashed()]))
+            ->when($viewer !== null, fn ($query) => $query->with(['actor' => fn ($actor) => $actor->withTrashed()]))
             ->get()
-            ->map(function (OeuvreReview $review) use ($withActor): array {
+            ->map(function (OeuvreReview $review) use ($viewer): array {
                 $entry = [
                     'uuid' => $review->uuid,
                     'from_status' => $review->from_status,
@@ -680,8 +682,9 @@ final class OeuvreController extends Controller
                     'created_at' => $review->created_at?->toIso8601String(),
                 ];
 
-                if ($withActor) {
-                    $entry['actor'] = $review->actor?->name;
+                if ($viewer !== null) {
+                    // Masked for a viewer who may not see a developer.
+                    $entry['actor'] = ActorLabel::for($viewer, $review->actor)['name'];
                 }
 
                 return $entry;

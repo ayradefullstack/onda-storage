@@ -19,6 +19,8 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaFile;
 use App\Models\Oeuvre;
 use App\Models\User;
+use App\Services\Access\ActorLabel;
+use App\Services\Access\Permission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -78,10 +80,11 @@ final class OeuvreController extends Controller
         $author = trim((string) $request->string('author'));
         $from = trim((string) $request->string('from'));
         $to = trim((string) $request->string('to'));
+        $canListAuthors = $admin->can(Permission::AUTHORS_LIST->value);
 
         $oeuvres = Oeuvre::query()
             ->when($statusCase !== OeuvreStatus::DRAFT, fn ($query) => $query->excludingDrafts())
-            ->with(['author:id,uuid,name', 'registerTypeCollege', 'reviewer:id,uuid,name'])
+            ->with(['author:id,uuid,name', 'registerTypeCollege', 'reviewer:id,uuid,name', 'reviewer.roles'])
             ->withCount('mediaFiles')
             ->selectRaw('(select coalesce(sum(mf.size_bytes), 0) from media_files mf where mf.oeuvre_id = oeuvres.id and mf.deleted_at is null) as files_size_bytes')
             ->selectRaw(
@@ -109,9 +112,13 @@ final class OeuvreController extends Controller
             ->when($search !== '', fn ($query) => $query->where('title', 'like', "%{$search}%"))
             ->when($status === self::TO_REVIEW, fn ($query) => $query->whereIn('oeuvres.status', self::TO_REVIEW_STATUSES))
             ->when($statusCase !== null && in_array($statusCase, self::FILTERABLE_STATUSES, true), fn ($query) => $query->where('status', $statusCase))
+            // uuid exact, name like; email only EXACT unless the actor may
+            // list authors (otherwise the filter would be an email oracle).
             ->when($author !== '', fn ($query) => $query->whereHas(
                 'author',
-                fn ($q) => $q->where('uuid', $author)->orWhere('name', 'like', "%{$author}%")->orWhere('email', 'like', "%{$author}%")
+                fn ($q) => $q->where('uuid', $author)
+                    ->orWhere('name', 'like', "%{$author}%")
+                    ->orWhere('email', $canListAuthors ? 'like' : '=', $canListAuthors ? "%{$author}%" : $author)
             ))
             ->when($from !== '', fn ($query) => $query->whereDate('created_at', '>=', $from))
             ->when($to !== '', fn ($query) => $query->whereDate('created_at', '<=', $to))
@@ -177,11 +184,11 @@ final class OeuvreController extends Controller
 
         Gate::forUser($admin)->authorize('inspect', $oeuvre);
 
-        $oeuvre->load(['author:id,uuid,name,first_name,last_name', 'registerTypeCollege', 'reviewer:id,uuid,name']);
+        $oeuvre->load(['author:id,uuid,name,first_name,last_name', 'registerTypeCollege', 'reviewer:id,uuid,name', 'reviewer.roles']);
 
         // Eager: variants, slot and reviewer once for the page, not per file.
         $files = $oeuvre->mediaFiles()
-            ->with(['variants:id,media_file_id,uuid,kind', 'collegeOeuvreFile', 'reviewer:id,name', 'replaces:id,uuid,original_name,review_reason'])
+            ->with(['variants:id,media_file_id,uuid,kind', 'collegeOeuvreFile', 'reviewer:id,uuid,name', 'reviewer.roles', 'replaces:id,uuid,original_name,review_reason'])
             ->orderBy('created_at')
             ->orderBy('id')
             ->get()
@@ -207,7 +214,7 @@ final class OeuvreController extends Controller
                     'review_status' => $mediaFile->review_status,
                     'review_reason' => $mediaFile->review_reason,
                     'reviewed_at' => $mediaFile->reviewed_at,
-                    'reviewed_by' => $mediaFile->reviewer?->name,
+                    'reviewed_by' => $mediaFile->reviewer === null ? null : ActorLabel::for($admin, $mediaFile->reviewer)['name'],
                     // Server-computed: which file decisions to offer, and why none.
                     'allowed' => DecideMediaFile::allowed($oeuvre, $mediaFile, $admin),
                     // A replacement uploaded during review: the file it
@@ -305,7 +312,7 @@ final class OeuvreController extends Controller
             'advisories' => $verdict['advisories'],
             // Why it was rejected last time. An officer looking at a
             // resubmission needs that before reading a single file.
-            'reviews' => AuthorOeuvreController::reviewHistory($oeuvre, withActor: true),
+            'reviews' => AuthorOeuvreController::reviewHistory($oeuvre, $request->user()),
         ]);
     }
 
@@ -317,8 +324,7 @@ final class OeuvreController extends Controller
         $reviewer = $oeuvre->reviewer;
 
         return $reviewer === null ? null : [
-            'uuid' => $reviewer->uuid,
-            'name' => $reviewer->name,
+            ...ActorLabel::for($admin, $reviewer),
             'is_you' => $oeuvre->reviewed_by === $admin->id,
         ];
     }

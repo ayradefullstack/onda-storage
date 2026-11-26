@@ -17,9 +17,7 @@ use Spatie\Permission\Models\Role;
 
 function notifyAdmin(string $name = 'Officer'): User
 {
-    Role::findOrCreate('admin');
-    $user = User::factory()->create(['name' => $name, 'email_verified_at' => now()]);
-    $user->assignRole('admin');
+    $user = User::factory()->businessAdmin()->create(['name' => $name, 'email_verified_at' => now()]);
 
     return $user;
 }

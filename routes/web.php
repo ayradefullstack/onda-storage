@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Localization\LanguageService;
+use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Media\StreamController;
 use App\Http\Controllers\Media\StreamLinkController;
@@ -48,13 +49,13 @@ Route::middleware(['auth'])->group(function () {
 // log for what's deliberately deferred (full downloads, production
 // delivery). Neither role-owned — an admin and an author both read files
 // here, so this lives in neither routes/admin.php nor routes/author.php.
-// `role:author|admin` admits both; `MediaFilePolicy::view` does the real
+// `role:author|admin|super_admin|developer` admits both kinds; `MediaFilePolicy::view` does the real
 // ownership check underneath (an author only their own file, an admin any
 // file — see its doc comment). `media.link` issues a fresh 15-minute signed
 // URL on demand; `media.stream` is what that URL points at, and carries its
 // own `signed` check on top of the normal auth/role gate (see
 // StreamController's doc comment for why all four layers are needed).
-Route::middleware(['auth', 'verified', 'role:author|admin'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:author|admin|super_admin|developer'])->group(function () {
     Route::get('/media/{mediaFile:uuid}/link', StreamLinkController::class)
         ->name('media.link');
 
@@ -71,6 +72,14 @@ Route::middleware(['auth'])->prefix('notifications')->name('notifications.')->gr
     Route::get('/', [NotificationController::class, 'index'])->name('index');
     Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
     Route::post('/{notification}/read', [NotificationController::class, 'read'])->name('read');
+});
+
+// Staff invitation: the invitee sets a password from the mailed link.
+// The token is in the URL: InvitationController sends `Referrer-Policy:
+// no-referrer` so it never leaks through the Referer header.
+Route::middleware('guest')->group(function () {
+    Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
+    Route::post('invitation/{token}', [InvitationController::class, 'store'])->middleware('throttle:6,1')->name('invitation.accept');
 });
 
 Route::get('/_vault-doctor', VaultDoctorController::class)

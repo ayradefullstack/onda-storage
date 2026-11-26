@@ -3,9 +3,13 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Services\Access\Permission;
+use App\Services\Access\RoleName;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -69,5 +73,66 @@ class UserFactory extends Factory
             Role::findOrCreate($role);
             $user->assignRole($role);
         });
+    }
+
+    /**
+     * Make sure the permission catalog and the four roles (with their
+     * role -> permission map) exist in the current database. Idempotent and
+     * cheap when already seeded.
+     */
+    public static function ensureCatalog(): void
+    {
+        $complete = PermissionModel::query()->count() >= count(Permission::cases())
+            && Role::query()->whereIn('name', RoleName::names())->count() === count(RoleName::cases());
+
+        if (! $complete) {
+            app(RoleSeeder::class)->run();
+        }
+    }
+
+    /**
+     * A staff account holding the given role (admin, super_admin, developer).
+     * Role only: an admin gets NO permission from its role.
+     */
+    public function staff(RoleName $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            static::ensureCatalog();
+            $user->assignRole($role->value);
+        });
+    }
+
+    /**
+     * Direct per-user permission grants (what an admin's powers are made of).
+     */
+    public function withPermissions(Permission|string ...$keys): static
+    {
+        return $this->afterCreating(function (User $user) use ($keys): void {
+            static::ensureCatalog();
+            $user->givePermissionTo(array_map(
+                fn (Permission|string $k): string => $k instanceof Permission ? $k->value : $k,
+                $keys,
+            ));
+        });
+    }
+
+    /**
+     * The "full business admin" the pre-RBAC tests assumed: role admin plus a
+     * direct grant of every Standard business permission (no Sensitive, no
+     * technical).
+     */
+    public function businessAdmin(): static
+    {
+        return $this->staff(RoleName::Admin)->withPermissions(...Permission::standard());
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->staff(RoleName::SuperAdmin);
+    }
+
+    public function developer(): static
+    {
+        return $this->staff(RoleName::Developer);
     }
 }

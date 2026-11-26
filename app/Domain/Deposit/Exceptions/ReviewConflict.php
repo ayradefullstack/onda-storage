@@ -6,6 +6,7 @@ namespace App\Domain\Deposit\Exceptions;
 
 use App\Enums\Oeuvre\StatusEnum as OeuvreStatus;
 use App\Models\User;
+use App\Services\Access\ActorLabel;
 
 /**
  * Another officer holds this deposit, or its status moved since the page
@@ -16,17 +17,20 @@ final class ReviewConflict extends DepositException
 {
     private function __construct(
         string $message,
-        public readonly ?User $holder = null,
+        /** @var array{uuid: string|null, name: string}|null */
+        public readonly ?array $holderLabel = null,
         public readonly ?OeuvreStatus $currentStatus = null,
     ) {
         parent::__construct($message);
     }
 
-    public static function heldBy(User $holder): self
+    public static function heldBy(User $holder, User $viewer): self
     {
+        $label = ActorLabel::for($viewer, $holder);
+
         return new self(
-            __('review.held_by', ['name' => $holder->name]),
-            holder: $holder,
+            __('review.held_by', ['name' => $label['name']]),
+            holderLabel: $label,
         );
     }
 

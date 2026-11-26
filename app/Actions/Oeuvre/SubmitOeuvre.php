@@ -10,6 +10,7 @@ use App\Models\Oeuvre;
 use App\Models\OeuvreReview;
 use App\Models\User;
 use App\Notifications\OeuvreSubmittedNotification;
+use App\Services\Access\ReviewRecipients;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -39,14 +40,12 @@ final class SubmitOeuvre
 
         $oeuvre->loadMissing(['author', 'registerTypeCollege']);
 
-        // whereHas, not Spatie's `role()` scope: that scope throws
+        // ReviewRecipients uses whereHas, not Spatie's `role()` scope: that scope throws
         // RoleDoesNotExist when the role row is missing, which would turn a
         // perfectly valid submission into a 500 on any environment where
         // RoleAndUserSeeder has not run. No officers to notify is a
         // deployment state, not an error in the author's submission.
-        $admins = User::query()
-            ->whereHas('roles', fn ($query) => $query->where('name', 'admin'))
-            ->get();
+        $admins = app(ReviewRecipients::class)->forReview();
 
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new OeuvreSubmittedNotification($oeuvre, $isResubmission));

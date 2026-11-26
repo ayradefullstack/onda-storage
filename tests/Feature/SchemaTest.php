@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\AccountAuditLog;
+use App\Models\AccountInvitation;
 use App\Models\Commune;
 use App\Models\ConsultationAsset;
 use App\Models\Country;
@@ -65,6 +67,17 @@ test('oeuvre_reviews is append-only: no deleted_at, no SoftDeletes, no updated_a
     $review = OeuvreReview::factory()->create();
 
     expect($review->updated_at)->toBeNull();
+});
+
+test('account_audit_logs is append-only: no deleted_at, no SoftDeletes, no updated_at', function () {
+    expect(Schema::hasColumn('account_audit_logs', 'deleted_at'))->toBeFalse()
+        ->and(Schema::hasColumn('account_audit_logs', 'updated_at'))->toBeFalse()
+        ->and(in_array(SoftDeletes::class, class_uses_recursive(AccountAuditLog::class), true))->toBeFalse();
+});
+
+test('account_invitations carries no deleted_at and its model does not use SoftDeletes', function () {
+    expect(Schema::hasColumn('account_invitations', 'deleted_at'))->toBeFalse()
+        ->and(in_array(SoftDeletes::class, class_uses_recursive(AccountInvitation::class), true))->toBeFalse();
 });
 
 test('notifications is framework infrastructure and carries no deleted_at', function () {

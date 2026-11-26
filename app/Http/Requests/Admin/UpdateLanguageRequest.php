@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Enums\Language\DirectionEnum;
+use App\Http\Requests\Admin\Referentiel\Concerns\AuthorizesByChange;
 use App\Http\Requests\Concerns\AcceptsEnumKeys;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,7 @@ use Illuminate\Validation\Rule;
 final class UpdateLanguageRequest extends FormRequest
 {
     use AcceptsEnumKeys;
+    use AuthorizesByChange;
 
     /**
      * @return array<string, class-string<DirectionEnum>>
@@ -30,7 +32,14 @@ final class UpdateLanguageRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        // Update vs retire is decided on what CHANGED (AuthorizesByChange).
+        return $this->authorizeChange(
+            $this->route('language'),
+            'language.update',
+            'language.deactivate',
+            ['is_active'],
+            ['name', 'native_name', 'direction', 'sort_order'],
+        );
     }
 
     /**

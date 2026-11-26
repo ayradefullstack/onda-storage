@@ -22,7 +22,7 @@ final class StoreDocumentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('referentiel.documents.create') === true;
     }
 
     protected function prepareForValidation(): void

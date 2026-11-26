@@ -90,4 +90,14 @@ return [
             'inactive' => 'Inactive',
         ],
     ],
+    'account_audit_log' => [
+        'action' => [
+            'account_created' => 'Account created',
+            'profile_updated' => 'Profile updated',
+            'permissions_changed' => 'Permissions changed',
+            'invitation_sent' => 'Invitation sent',
+            'invitation_redeemed' => 'Invitation accepted',
+            'staff_provisioned' => 'Account provisioned',
+        ],
+    ],
 ];

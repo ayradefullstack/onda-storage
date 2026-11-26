@@ -32,7 +32,7 @@ final class StoreCollegeRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('referentiel.colleges.create') === true;
     }
 
     protected function prepareForValidation(): void

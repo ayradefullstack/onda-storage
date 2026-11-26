@@ -46,7 +46,7 @@ test('Inertia props carry the key, not the int', function () {
 // --- URL filters take the key; anything else is no filter at all ----------------
 
 test('the admin list filters on the status key and ignores an unknown key or a raw int', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $submitted = Oeuvre::factory()->submitted()->create();
     Oeuvre::factory()->registered()->create();
 
@@ -62,7 +62,7 @@ test('the admin list filters on the status key and ignores an unknown key or a r
 });
 
 test('the variant route resolves {kind} by key, and an unknown or unserved key is a 404', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $file = MediaFile::factory()->create();
 
     foreach (['bogus', 'thumbnail', '1'] as $kind) {
@@ -71,7 +71,7 @@ test('the variant route resolves {kind} by key, and an unknown or unserved key i
 });
 
 test('a référentiel form posts the key; an unknown key is a 422, never a 500', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $type = RegisterType::factory()->create();
 
     $this->actingAs($admin)->patch(route('admin.referentiel.types.update', $type), ['status' => 'inactive'])->assertSessionHasNoErrors();
@@ -114,7 +114,7 @@ test('the access ledger hashes the action as its key, exactly the string it held
 });
 
 test('the reference-data trail records and hashes an enum change as its permanent int', function () {
-    $actor = User::factory()->withRole('admin')->create();
+    $actor = User::factory()->businessAdmin()->create();
     $type = RegisterType::factory()->create();
 
     ReferenceDataChange::record($actor, $type, ['status' => ReferentielStatus::ACTIVE], ['status' => ReferentielStatus::INACTIVE], ['status']);

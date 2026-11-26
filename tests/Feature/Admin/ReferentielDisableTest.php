@@ -26,7 +26,7 @@ beforeEach(function () {
 
 function disableAdmin(): User
 {
-    return User::factory()->withRole('admin')->create();
+    return User::factory()->businessAdmin()->create();
 }
 
 function disableAuthor(): User

@@ -38,6 +38,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useCan } from '@/composables/useCan';
 import { silent } from '@/composables/useGlobalLoader';
 import { useListFilters } from '@/composables/useListFilters';
 import { formatBytes, formatDate } from '@/lib/format';
@@ -53,7 +54,7 @@ interface OeuvreRow {
     title: string | null;
     college_name: string | null;
     status: string;
-    author: { uuid: string; name: string } | null;
+    author: { uuid: string | null; name: string } | null;
     files_count: number;
     files_size_bytes: number;
     all_ready: boolean;
@@ -88,6 +89,16 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const { can, canAny } = useCan();
+const canInspect = computed(() => can('oeuvre.inspect'));
+const canReview = computed(() =>
+    canAny(
+        'oeuvre.review.start',
+        'oeuvre.review.take_over',
+        'oeuvre.register',
+        'oeuvre.reject',
+    ),
+);
 
 // reka-ui refuses an empty-string SelectItem value, so "no status filter"
 // travels as this sentinel and is mapped back to '' at the boundary.
@@ -596,9 +607,22 @@ function clearFilters(): void {
                                 <TooltipProvider :delay-duration="250">
                                     <Tooltip>
                                         <TooltipTrigger as-child>
-                                            <Link
-                                                :href="oeuvreShow(oeuvre.uuid)"
-                                                class="block max-w-xs truncate font-medium text-foreground transition-colors hover:text-primary-text md:max-w-sm"
+                                            <component
+                                                :is="canInspect ? Link : 'span'"
+                                                v-bind="
+                                                    canInspect
+                                                        ? {
+                                                              href: oeuvreShow(
+                                                                  oeuvre.uuid,
+                                                              ),
+                                                          }
+                                                        : {}
+                                                "
+                                                class="block max-w-xs truncate font-medium text-foreground transition-colors md:max-w-sm"
+                                                :class="
+                                                    canInspect &&
+                                                    'hover:text-primary-text'
+                                                "
                                             >
                                                 <bdi dir="ltr">{{
                                                     oeuvreLabel(
@@ -607,7 +631,7 @@ function clearFilters(): void {
                                                         t('oeuvres.untitled'),
                                                     )
                                                 }}</bdi>
-                                            </Link>
+                                            </component>
                                         </TooltipTrigger>
                                         <TooltipContent side="top">
                                             <p
@@ -635,12 +659,20 @@ function clearFilters(): void {
                             <!-- 3. Author -->
                             <td class="px-4 py-3 text-muted-foreground">
                                 <Link
-                                    v-if="oeuvre.author"
+                                    v-if="
+                                        oeuvre.author &&
+                                        oeuvre.author.uuid &&
+                                        can('authors.view')
+                                    "
+                                    data-testid="author-link"
                                     :href="authorShow(oeuvre.author.uuid)"
                                     class="font-medium text-foreground/85 transition-colors hover:text-primary-text hover:underline"
                                 >
                                     <bdi>{{ oeuvre.author.name }}</bdi>
                                 </Link>
+                                <bdi v-else-if="oeuvre.author">{{
+                                    oeuvre.author.name
+                                }}</bdi>
                                 <span v-else class="text-muted-foreground/60"
                                     >—</span
                                 >
@@ -721,6 +753,7 @@ function clearFilters(): void {
                                     class="flex items-center justify-end gap-1.5"
                                 >
                                     <Button
+                                        v-if="canInspect"
                                         as-child
                                         variant="outline"
                                         size="sm"
@@ -736,6 +769,7 @@ function clearFilters(): void {
                                     </Button>
                                     <ExamineButton
                                         v-if="
+                                            canReview &&
                                             EXAMINABLE.includes(oeuvre.status)
                                         "
                                         :label="

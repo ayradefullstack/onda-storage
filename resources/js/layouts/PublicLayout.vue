@@ -33,9 +33,7 @@ const mobileMenuOpen = ref(false);
 // whichever area their role actually grants — see the same admin-over-author
 // default in LoginResponse::redirectPath() for a user holding both.
 const dashboard = computed(() =>
-    page.props.auth?.roles?.includes('admin')
-        ? adminDashboard
-        : authorDashboard,
+    page.props.auth?.kind === 'staff' ? adminDashboard : authorDashboard,
 );
 </script>
 

@@ -130,9 +130,7 @@ it('is closed to guests and to admins', function () {
     $this->getJson($url)->assertUnauthorized();
     $this->get($url)->assertRedirect(route('login'));
 
-    Role::findOrCreate('admin');
-    $admin = User::factory()->create(['email_verified_at' => now()]);
-    $admin->assignRole('admin');
+    $admin = User::factory()->businessAdmin()->create(['email_verified_at' => now()]);
 
     $this->actingAs($admin)->getJson($url)->assertForbidden();
 });

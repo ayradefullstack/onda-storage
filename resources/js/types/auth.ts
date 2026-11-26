@@ -10,10 +10,17 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type StaffRole = 'admin' | 'super_admin' | 'developer';
+export type RoleKey = 'author' | StaffRole;
+
 export type Auth = {
     user: User;
-    /** Spatie role names for the authenticated user — see HandleInertiaRequests. */
-    roles: string[];
+    /** Spatie role names for the authenticated user — see StaffContext. */
+    roles: RoleKey[];
+    /** Actor kind: an account is author XOR staff; null for a role-less user. */
+    kind: 'author' | 'staff' | null;
+    /** Permission keys the UI may gate on (technical keys only for developers). */
+    can: string[];
 };
 
 export type Passkey = {

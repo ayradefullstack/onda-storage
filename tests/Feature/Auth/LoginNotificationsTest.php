@@ -148,7 +148,7 @@ test('a password login leaves one bell row with the password method and mails a 
 });
 
 test('an admin account login notifies just the same', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
 
     lnLogin($this, $admin->email)->assertRedirect(route('admin.dashboard', absolute: false));
 

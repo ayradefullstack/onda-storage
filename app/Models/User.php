@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\HasUuidColumn;
 use App\Notifications\Auth\AccountCreatedNotification;
 use App\Notifications\Auth\VerifyEmailAddress;
+use App\Services\Access\RoleName;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -58,13 +59,37 @@ use Spatie\Permission\Traits\HasRoles;
     'phone',
     'password',
 ])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'roles', 'permissions'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     use HasRoles, HasUuidColumn, SoftDeletes;
+
+    public function isStaff(): bool
+    {
+        return $this->hasAnyRole(RoleName::staffNames());
+    }
+
+    public function isAuthor(): bool
+    {
+        return $this->hasRole(RoleName::Author->value) && ! $this->isStaff();
+    }
+
+    /** Highest staff role held (developer > super_admin > admin). */
+    public function staffRole(): ?RoleName
+    {
+        $held = array_values(array_filter(RoleName::staff(), fn (RoleName $r): bool => $this->hasRole($r->value)));
+
+        if ($held === []) {
+            return null;
+        }
+
+        usort($held, fn (RoleName $a, RoleName $b): int => $b->rank() <=> $a->rank());
+
+        return $held[0];
+    }
 
     /** Transient, in-memory only (see markNewlyRegistered). */
     private bool $newlyRegistered = false;

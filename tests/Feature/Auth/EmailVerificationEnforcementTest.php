@@ -321,7 +321,7 @@ test('an unverified owner cannot reach the media link or stream entry points', f
 
 test('a verified user keeps access to the same entry points', function () {
     $author = User::factory()->withRole('author')->create();
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id]);
     $file = MediaFile::factory()->create(['oeuvre_id' => $oeuvre->id, 'uploaded_by' => $author->id]);
 

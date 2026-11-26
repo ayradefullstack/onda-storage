@@ -518,24 +518,35 @@ php artisan migrate --seed
 | `CountrySeeder`, `WilayaSeeder`, `CommuneSeeder` | Algeria geography, from JSON in `public/assets/seeders/` |
 | `MembershipTypeSeeder` | The classification reference data: 4 declarant types, 3 gestion labels, 22 collèges, 100 qualités, author roles |
 | `CollegeOeuvreFileSeeder` | 69 required-document definitions across the 22 collèges |
-| `RoleAndUserSeeder` | The `admin` and `author` roles, plus three accounts |
+| `RoleSeeder` / `PermissionSeeder` | The four roles (`author`, `admin`, `super_admin`, `developer`) and the permissions each carries (`App\Services\Access\RoleName`) |
+| `RoleAndUserSeeder` | The local demo accounts (below), created only in `local`/`testing`; needs the secret `ONDA_DEMO_PASSWORD` in the shell |
 | `VaultDemoSeeder` | Demo authors and works with storage quotas — no media files |
 
-Seeded accounts, all with the password `password`:
+Seeded accounts. Their shared password is the value of `ONDA_DEMO_PASSWORD`
+that you export in the shell for the seed command only (never in `.env`);
+an interactive `db:seed` / `migrate:fresh --seed` asks for a hidden password (8 characters minimum) when the variable is unset, and a non-interactive run without it aborts before any account is created. PowerShell:
+`$env:ONDA_DEMO_PASSWORD = Read-Host; php artisan db:seed --class=RoleAndUserSeeder`.
 
-| Email | Role |
-|---|---|
-| `admin@gmail.com` | admin |
-| `author1@onda.dz` | author |
-| `author2@onda.dz` | author |
-| `test@example.com` | author |
+| Email | Role | Direct grants |
+|---|---|---|
+| `developer@onda-storage.dz` | developer | none (inherits business + technical) |
+| `suber-admin@onda-storage.dz` | super_admin | none (inherits business) |
+| `admin@onda-storage.dz` | admin | every Standard key ("Select all assignable") |
+| `admin-languages@onda-storage.dz` | admin | `language.list` |
+| `admin-empty@onda-storage.dz` | admin | none (empty landing page) |
+| `author@onda-storage.dz` | author | none (inherits portal) |
+| `author1@onda-storage.dz`, `author2@onda-storage.dz` | author | none |
+
+Role, grants, password and verification are set only when an account is
+created; a reseed keeps later changes, and an existing account on one of these
+emails is reported and left untouched.
 
 These are development fixtures. Do not seed them into anything reachable.
 
 **Production (roles only).** Do not use `--seed` on a server. Run
 `php artisan db:seed --class=RoleSeeder --force` instead: it creates the
-`admin` and `author` roles on the `web` guard, is idempotent, and creates no
-accounts. Registration returns "registration unavailable" until it has been run.
+four roles and their permissions on the `web` guard, is idempotent, never
+touches users or direct grants, and creates no accounts. Registration returns "registration unavailable" until it has been run.
 
 **Verify**
 
@@ -631,8 +642,8 @@ Finally, confirm the application itself answers:
 php artisan test --compact
 ```
 
-Then open `http://onda-storage.test` and sign in as `author1@onda.dz` /
-`password`.
+Then open `http://onda-storage.test` and sign in as `author@onda-storage.dz` with the
+demo password you seeded.
 
 ---
 

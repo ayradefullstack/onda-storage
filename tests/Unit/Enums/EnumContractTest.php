@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\AccountAuditLog\ActionEnum as AccountAuditAction;
 use App\Enums\Contracts\HasPresentation;
 use App\Enums\FileAccessLog\ActionEnum;
 use App\Enums\Language\DirectionEnum;
@@ -32,6 +33,9 @@ dataset('enum_snapshots', [
     'file_access_log.action' => [ActionEnum::class, 'file_access_log.action', [
         1 => 'stream', 2 => 'download', 3 => 'preview', 4 => 'delete', 5 => 'purge', 6 => 'deposit', 7 => 'inspect',
         8 => 'admin_consult', 9 => 'bytes_released', 10 => 'bytes_kept', 11 => 'bytes_missing', 12 => 'consult_original',
+    ]],
+    'account_audit_log.action' => [AccountAuditAction::class, 'account_audit_log.action', [
+        1 => 'account_created', 2 => 'profile_updated', 3 => 'permissions_changed', 4 => 'invitation_sent', 5 => 'invitation_redeemed', 6 => 'staff_provisioned',
     ]],
     'media_consultation.status' => [ConsultationStatus::class, 'media_consultation.status', [1 => 'pending', 2 => 'ready', 3 => 'failed', 4 => 'unsupported']],
     'language.direction' => [DirectionEnum::class, 'language.direction', [1 => 'ltr', 2 => 'rtl']],

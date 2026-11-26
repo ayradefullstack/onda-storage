@@ -13,6 +13,7 @@ use App\Models\Oeuvre;
 use App\Models\StorageQuota;
 use App\Models\User;
 use App\Models\Wilaya;
+use App\Services\Access\RoleName;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,7 +60,10 @@ final class AuthorController extends Controller
         $defaultLimitBytes = QuotaPolicy::DEFAULT_LIMIT_BYTES;
 
         $authors = User::query()
-            ->role('author')
+            ->role(RoleName::Author->value)
+            // Staff are never listed as authors, even when they also hold
+            // the author role.
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', RoleName::staffNames()))
             ->select('users.uuid', 'users.name', 'users.email', 'users.wilaya_id')
             ->selectRaw(
                 '(select count(*) from oeuvres w where w.author_id = users.id and w.deleted_at is null) as oeuvres_count'
@@ -114,7 +118,7 @@ final class AuthorController extends Controller
 
     public function show(Request $request, User $user): Response
     {
-        abort_if($user->hasRole('admin'), 404);
+        abort_unless($user->isAuthor(), 404);
 
         // The status KEY from the URL; an unknown key is no filter.
         $status = (string) $request->string('status');

@@ -25,7 +25,7 @@ beforeEach(function () {
 
 function referentielAdmin(): User
 {
-    return User::factory()->withRole('admin')->create();
+    return User::factory()->businessAdmin()->create();
 }
 
 function referentielAuthor(): User

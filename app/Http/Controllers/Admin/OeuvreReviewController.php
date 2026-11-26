@@ -23,6 +23,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaFile;
 use App\Models\Oeuvre;
 use App\Models\User;
+use App\Services\Access\ActorLabel;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,7 @@ use Inertia\Inertia;
  * The officer's three decisions. Thin: each validates its own input, calls
  * one action, and maps the domain's refusals onto HTTP.
  *
- * The `role:admin` boundary is the route group's (routes/admin.php); the
+ * The `staff` boundary and per-route permissions are the route group's (routes/admin.php); the
  * transition table's own actor check runs again inside
  * OeuvreStatusMachine, so a future route that forgets the middleware still
  * cannot register a deposit.
@@ -99,6 +100,7 @@ final class OeuvreReviewController extends Controller
             'author:id,name',
             'registerTypeCollege',
             'reviewer' => fn ($query) => $query->withTrashed()->select(['id', 'uuid', 'name']),
+            'reviewer.roles',
         ]);
 
         $verdict = $gate->evaluate($oeuvre);
@@ -115,13 +117,21 @@ final class OeuvreReviewController extends Controller
         $allowed = [];
         $blocked = [];
 
-        if ($officer->can('decide', $oeuvre)) {
+        // Each offer is filtered by its own ability, so a button the actor
+        // could not use is never listed.
+        $may = fn (string $ability): bool => $officer->can($ability, $oeuvre);
+
+        if ($may('decide')) {
             if ($machine->can($oeuvre, OeuvreStatus::UNDER_REVIEW, $officer)) {
-                $allowed[] = self::OPEN_REVIEW;
+                if ($may('openReview')) {
+                    $allowed[] = self::OPEN_REVIEW;
+                }
             } elseif ($heldByOther) {
-                $allowed[] = self::TAKE_OVER;
+                if ($may('takeOver')) {
+                    $allowed[] = self::TAKE_OVER;
+                }
             } else {
-                if ($machine->can($oeuvre, OeuvreStatus::REGISTERED, $officer)) {
+                if ($may('register') && $machine->can($oeuvre, OeuvreStatus::REGISTERED, $officer)) {
                     if ($verdict->passes() && $notAccepted === []) {
                         $allowed[] = self::APPROVE;
                     } else {
@@ -129,7 +139,7 @@ final class OeuvreReviewController extends Controller
                     }
                 }
 
-                if ($machine->can($oeuvre, OeuvreStatus::REJECTED, $officer)) {
+                if ($may('reject') && $machine->can($oeuvre, OeuvreStatus::REJECTED, $officer)) {
                     $allowed[] = self::REJECT;
                 }
             }
@@ -159,7 +169,7 @@ final class OeuvreReviewController extends Controller
             ->whereIn('to_status', [OeuvreStatus::REGISTERED, OeuvreStatus::REJECTED])
             ->reorder()
             ->latest('id')
-            ->with(['actor' => fn ($query) => $query->withTrashed()->select(['id', 'name'])])
+            ->with(['actor' => fn ($query) => $query->withTrashed()->select(['id', 'uuid', 'name'])])
             ->first();
 
         return response()->json([
@@ -171,7 +181,7 @@ final class OeuvreReviewController extends Controller
             'college' => AuthorOeuvreController::collegeName($oeuvre),
             'createdAt' => $oeuvre->created_at?->toIso8601String(),
             'submittedAt' => $oeuvre->submitted_at?->toIso8601String(),
-            'holder' => $holder === null ? null : ['id' => $holder->uuid, 'name' => $holder->name],
+            'holder' => $holder === null ? null : self::holderPayload($officer, $holder),
             'heldByMe' => $underReview && $oeuvre->reviewed_by === $officer->id,
             'checklist' => [
                 'noFiles' => $names($verdict->blockers, SubmissionReason::NO_FILES) !== [],
@@ -209,7 +219,7 @@ final class OeuvreReviewController extends Controller
             'blocked' => $blocked,
             'lastDecision' => $lastDecision === null ? null : [
                 'to' => $lastDecision->to_status,
-                'by' => $lastDecision->actor?->name,
+                'by' => $lastDecision->actor === null ? null : ActorLabel::for($officer, $lastDecision->actor)['name'],
                 'at' => $lastDecision->created_at?->toIso8601String(),
             ],
         ]);
@@ -217,11 +227,12 @@ final class OeuvreReviewController extends Controller
 
     public function review(Request $request, Oeuvre $oeuvre, OpenReview $open): RedirectResponse|JsonResponse
     {
-        Gate::forUser($request->user())->authorize('decide', $oeuvre);
+        Gate::forUser($request->user())->authorize('openReview', $oeuvre);
 
         $validated = $request->validate([
             'take_over' => ['sometimes', 'boolean'],
         ]);
+        $this->authorizeTakeOver($request, $oeuvre, $validated);
 
         return $this->decide($request, $oeuvre, OeuvreStatus::UNDER_REVIEW, fn () => $open->handle(
             $oeuvre,
@@ -232,11 +243,12 @@ final class OeuvreReviewController extends Controller
 
     public function approve(Request $request, Oeuvre $oeuvre, ApproveOeuvre $approve): RedirectResponse|JsonResponse
     {
-        Gate::forUser($request->user())->authorize('decide', $oeuvre);
+        Gate::forUser($request->user())->authorize('register', $oeuvre);
 
         $validated = $request->validate([
             'take_over' => ['sometimes', 'boolean'],
         ]);
+        $this->authorizeTakeOver($request, $oeuvre, $validated);
 
         return $this->decide(
             $request,
@@ -253,7 +265,7 @@ final class OeuvreReviewController extends Controller
 
     public function reject(Request $request, Oeuvre $oeuvre, RejectOeuvre $reject): RedirectResponse|JsonResponse
     {
-        Gate::forUser($request->user())->authorize('decide', $oeuvre);
+        Gate::forUser($request->user())->authorize('reject', $oeuvre);
 
         // Validated here as well as in the machine: the length rule gives
         // the officer an inline field error, where the domain exception can
@@ -265,6 +277,7 @@ final class OeuvreReviewController extends Controller
             'reason' => ['required', 'string', 'min:'.self::REASON_MIN, 'max:'.self::REASON_MAX],
             'take_over' => ['sometimes', 'boolean'],
         ]);
+        $this->authorizeTakeOver($request, $oeuvre, $validated);
 
         return $this->decide(
             $request,
@@ -281,6 +294,26 @@ final class OeuvreReviewController extends Controller
     }
 
     /**
+     * A take-over is its own permission on top of the decision's.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function authorizeTakeOver(Request $request, Oeuvre $oeuvre, array $validated): void
+    {
+        if ((bool) ($validated['take_over'] ?? false)) {
+            Gate::forUser($request->user())->authorize('takeOver', $oeuvre);
+        }
+    }
+
+    /** @return array{id: string|null, name: string} */
+    private static function holderPayload(User $officer, User $holder): array
+    {
+        $label = ActorLabel::for($officer, $holder);
+
+        return ['id' => $label['uuid'], 'name' => $label['name']];
+    }
+
+    /**
      * Run one decision and answer for it.
      *
      * @param  \Closure(): mixed  $decision
@@ -293,8 +326,8 @@ final class OeuvreReviewController extends Controller
             $decision();
         } catch (ReviewConflict $e) {
             $this->conflict($request, $e->getMessage(), [
-                'kind' => $e->holder === null ? 'moved' : 'held',
-                'by' => $e->holder?->name,
+                'kind' => $e->holderLabel === null ? 'moved' : 'held',
+                'by' => $e->holderLabel['name'] ?? null,
                 'at' => $oeuvre->fresh()?->reviewed_at?->toIso8601String(),
                 'status' => $e->currentStatus ?? $oeuvre->fresh()?->status,
             ]);
@@ -380,9 +413,11 @@ final class OeuvreReviewController extends Controller
             $isDecided = in_array($current->status, [OeuvreStatus::REGISTERED, OeuvreStatus::REJECTED], true);
 
             if ($isDecided && $decider !== null && ! $decidedByOfficer) {
-                $this->conflict($request, __('review.already_decided', ['name' => $decider->name]), [
+                $deciderName = ActorLabel::for($officer, $decider)['name'];
+
+                $this->conflict($request, __('review.already_decided', ['name' => $deciderName]), [
                     'kind' => 'decided',
-                    'by' => $decider->name,
+                    'by' => $deciderName,
                     'at' => $decidedAt?->toIso8601String(),
                     'status' => $current->status,
                 ]);

@@ -51,13 +51,26 @@ abstract class ReferentielController extends Controller
      */
     protected static function tabs(): array
     {
-        return [
-            ['key' => 'types', 'route' => 'admin.referentiel.types', 'count' => RegisterType::query()->count()],
-            ['key' => 'gestions', 'route' => 'admin.referentiel.gestions', 'count' => TypeGestion::query()->count()],
-            ['key' => 'colleges', 'route' => 'admin.referentiel.colleges', 'count' => RegisterTypeCollege::query()->count()],
-            ['key' => 'membres', 'route' => 'admin.referentiel.membres', 'count' => RegisterTypeMember::query()->count()],
-            ['key' => 'documents', 'route' => 'admin.referentiel.documents', 'count' => CollegeOeuvreFile::query()->count()],
+        $actor = request()->user();
+
+        // key, route, list permission, counter. A tab the actor cannot list
+        // is absent, and its counter is never computed.
+        $tabs = [
+            ['types', 'admin.referentiel.types', 'referentiel.types.list', fn (): int => RegisterType::query()->count()],
+            ['gestions', 'admin.referentiel.gestions', 'referentiel.gestions.list', fn (): int => TypeGestion::query()->count()],
+            ['colleges', 'admin.referentiel.colleges', 'referentiel.colleges.list', fn (): int => RegisterTypeCollege::query()->count()],
+            ['membres', 'admin.referentiel.membres', 'referentiel.members.list', fn (): int => RegisterTypeMember::query()->count()],
+            ['documents', 'admin.referentiel.documents', 'referentiel.documents.list', fn (): int => CollegeOeuvreFile::query()->count()],
         ];
+
+        $visible = [];
+        foreach ($tabs as [$key, $route, $permission, $count]) {
+            if ($actor?->can($permission) === true) {
+                $visible[] = ['key' => $key, 'route' => $route, 'count' => $count()];
+            }
+        }
+
+        return $visible;
     }
 
     /**
