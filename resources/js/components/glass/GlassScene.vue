@@ -1,6 +1,15 @@
-<script setup lang="ts">
+<script lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+// The verdict on this machine's frame rate. `resting`: held still, cooling
+// down. `due`: still, owed a trial. `trial`: moving again, being measured.
+// Module level: a shell that is left and entered again must not skip a cooldown.
+const health = ref<'healthy' | 'resting' | 'due' | 'trial'>('healthy');
+let failedTrials = 0;
+</script>
+
+<script setup lang="ts">
 import {
     accountOf,
     followAccount,
@@ -21,23 +30,33 @@ import {
  * stage, the gradient, a plain colour or the reader's own photo. It is never
  * focusable or clickable and sits below everything. Animation is CSS only. The
  * two script loops both end by themselves: the pointer parallax once it has
- * settled, the frame rate sampling after a few windows. It also tells the style
- * sheets the kind, on <html>.
+ * settled, the frame rate sampling after a few windows or a bounded trial. One
+ * timer brings a scene held still for performance back to a trial. It also
+ * tells the style sheets the kind, on <html>.
  */
-const { scene, imageUrl, paused, reducedMotion, frozen, freeze } =
-    useGlassScene();
+const { scene, imageUrl, paused, reducedMotion } = useGlassScene();
 
 const LAYERS = 12;
 const EASING = 0.06;
 const SETTLED = 0.001;
 
 // Adaptive motion: after the load jank, the real frame rate is read in short
-// windows. Two slow ones in a row freeze the scene.
+// windows. Two slow ones in a row hold the scene still. After a cooldown it
+// moves again on trial: two healthy windows in a row confirm it; two slow ones,
+// or no verdict in time, rest it for longer.
 const SAMPLE_DELAY_MS = 2000;
 const WINDOW_MS = 1500;
 const MAX_GAP_MS = 1000;
-const MIN_FPS = 50;
+// Well under 50: a 50 Hz display tops out there, and one dropped frame must
+// not read as a slow machine.
+const MIN_FPS = 40;
 const WINDOWS = 4;
+const TRIAL_LIMIT_MS = (WINDOWS + 1) * WINDOW_MS;
+const COOLDOWNS_MS = [15_000, 30_000, 60_000];
+
+const still = computed(
+    () => health.value === 'resting' || health.value === 'due',
+);
 
 // Client only: nothing here means anything in a server render.
 const mounted = ref(false);
@@ -166,7 +185,7 @@ function onPointerMove(event: PointerEvent): void {
         scene.value !== 'onda3d' ||
         paused.value ||
         reducedMotion.value ||
-        frozen.value ||
+        still.value ||
         !matches('(pointer: fine)') ||
         window.innerWidth <= 640
     ) {
@@ -185,26 +204,53 @@ function onPointerMove(event: PointerEvent): void {
 
 let sampleDelay: ReturnType<typeof setTimeout> | undefined;
 let sampleFrame = 0;
-let stopNavigate: VoidFunction | undefined;
+let stopRouter: VoidFunction[] = [];
 let stopDispose: VoidFunction | undefined;
+let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
+// Foreground visits in flight.
+let visits = 0;
 
 function stopSampling(): void {
     clearTimeout(sampleDelay);
     cancelAnimationFrame(sampleFrame);
 }
 
+/** Holds the scene still; a trial is owed once the cooldown is over. */
+function rest(): void {
+    health.value = 'resting';
+    stop();
+    clearTimeout(recoveryTimer);
+    recoveryTimer = setTimeout(
+        () => {
+            health.value = 'due';
+            restartSampling();
+        },
+        COOLDOWNS_MS[Math.min(failedTrials, COOLDOWNS_MS.length - 1)],
+    );
+}
+
 function sample(): void {
+    const onTrial = health.value === 'trial';
+    let began: number | null = null;
     let start: number | null = null;
     let last = 0;
     let frames = 0;
     let windows = 0;
     let slow = 0;
+    let fast = 0;
+
+    const giveUp = (): void => {
+        failedTrials += onTrial ? 1 : 0;
+        rest();
+    };
 
     const tick = (now: number): void => {
         // Coming back restarts the sampling, through the watcher.
         if (document.hidden) {
             return;
         }
+
+        began ??= now;
 
         // A long gap is a throttled tab, not a slow machine: start over.
         if (start === null || now - last > MAX_GAP_MS) {
@@ -214,22 +260,36 @@ function sample(): void {
             const fps = (frames * 1000) / (now - start);
 
             slow = fps < MIN_FPS ? slow + 1 : 0;
+            fast = fps < MIN_FPS ? 0 : fast + 1;
             windows++;
 
             if (slow === 2) {
-                freeze();
-                stop();
+                giveUp();
+
+                return;
+            }
+
+            if (onTrial && fast === 2) {
+                health.value = 'healthy';
+                failedTrials = 0;
 
                 return;
             }
 
             // Fast enough: done until something restarts the sampling.
-            if (windows >= WINDOWS && slow === 0) {
+            if (!onTrial && windows >= WINDOWS && slow === 0) {
                 return;
             }
 
             start = now;
             frames = 0;
+        }
+
+        // Alternating or crawling frames: a trial still has to end.
+        if (onTrial && now - began >= TRIAL_LIMIT_MS) {
+            giveUp();
+
+            return;
         }
 
         last = now;
@@ -239,18 +299,34 @@ function sample(): void {
     sampleFrame = requestAnimationFrame(tick);
 }
 
-/** Drops the running measure and, if the scene is moving, plans a new one. */
+/** Drops the running measure and starts whatever is allowed now. */
 function restartSampling(): void {
     stopSampling();
 
     if (
-        scene.value === 'onda3d' &&
-        !paused.value &&
-        !reducedMotion.value &&
-        !frozen.value
+        scene.value !== 'onda3d' ||
+        paused.value ||
+        reducedMotion.value ||
+        visits > 0
     ) {
-        sampleDelay = setTimeout(sample, SAMPLE_DELAY_MS);
+        // A trial cut short is no verdict: it is still owed.
+        if (health.value === 'trial') {
+            health.value = 'due';
+            stop();
+        }
+
+        return;
     }
+
+    if (health.value === 'resting') {
+        return;
+    }
+
+    if (health.value === 'due') {
+        health.value = 'trial';
+    }
+
+    sampleDelay = setTimeout(sample, SAMPLE_DELAY_MS);
 }
 
 watch([paused, reducedMotion, scene], () => {
@@ -274,11 +350,35 @@ onMounted(() => {
     watch(scene, reflect, { immediate: true });
     stopDispose = onDispose(drop);
     watch([owner, wanted], () => ensure(), { immediate: true, deep: true });
-    // The same photo, already loaded, costs no request.
-    stopNavigate = router.on('navigate', () => {
-        restartSampling();
-        ensure(true);
-    });
+    stopRouter = [
+        // The same photo, already loaded, costs no request.
+        router.on('navigate', () => {
+            restartSampling();
+            ensure(true);
+        }),
+        // A visit's own stalls are not the scene's frame rate: no measure runs
+        // across one. `finish` also covers a visit that never navigates.
+        // Background requests (reloads, prefetches) are async and left alone:
+        // polling would otherwise keep the measure from ever ending.
+        router.on('start', (event) => {
+            if (!event.detail.visit.async) {
+                visits++;
+                restartSampling();
+            }
+        }),
+        router.on('finish', (event) => {
+            if (!event.detail.visit.async) {
+                visits = Math.max(0, visits - 1);
+                restartSampling();
+            }
+        }),
+    ];
+
+    // The last shell took its timer with it: the cooldown starts over.
+    if (health.value === 'resting') {
+        rest();
+    }
+
     restartSampling();
 });
 
@@ -286,7 +386,13 @@ onBeforeUnmount(() => {
     window.removeEventListener('pointermove', onPointerMove);
     stop();
     stopSampling();
-    stopNavigate?.();
+    clearTimeout(recoveryTimer);
+
+    if (health.value === 'trial') {
+        health.value = 'due';
+    }
+
+    stopRouter.forEach((off) => off());
     // The shell is going: nothing of the photo outlives it.
     seq++;
     stopDispose?.();
@@ -303,7 +409,7 @@ onBeforeUnmount(() => {
         data-testid="glass-scene"
         :data-scene="scene"
         :data-paused="paused"
-        :data-motion="frozen ? 'static' : 'full'"
+        :data-motion="still ? 'static' : 'full'"
         aria-hidden="true"
         inert
     >

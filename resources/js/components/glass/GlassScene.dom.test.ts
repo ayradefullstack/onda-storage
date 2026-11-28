@@ -12,6 +12,8 @@ import GlassScene from './GlassScene.vue';
 const inertia = vi.hoisted(() => ({
     page: null as unknown as { props: Record<string, unknown> },
     navigate: new Set<(event: unknown) => void>(),
+    start: new Set<(event: unknown) => void>(),
+    finish: new Set<(event: unknown) => void>(),
     put: vi.fn(),
     reload: vi.fn(),
     replaceProp: vi.fn(),
@@ -33,10 +35,13 @@ vi.mock('@inertiajs/vue3', async () => {
             reload: inertia.reload,
             replaceProp: inertia.replaceProp,
             flushAll: inertia.flushAll,
-            on: (_: string, listener: (event: unknown) => void) => {
-                inertia.navigate.add(listener);
+            on: (
+                name: 'navigate' | 'start' | 'finish',
+                listener: (event: unknown) => void,
+            ) => {
+                inertia[name].add(listener);
 
-                return () => inertia.navigate.delete(listener);
+                return () => inertia[name].delete(listener);
             },
         },
         useForm: () => ({ post: vi.fn() }),
@@ -785,6 +790,8 @@ describe('GlassScene adaptive motion', () => {
         queue = new Map();
         now = 0;
         inertia.navigate.clear();
+        inertia.start.clear();
+        inertia.finish.clear();
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         vi.stubGlobal(
             'requestAnimationFrame',
@@ -836,6 +843,12 @@ describe('GlassScene adaptive motion', () => {
         inertia.navigate.forEach((listener) => listener({ detail: { page } }));
     }
 
+    function visit(name: 'start' | 'finish', async = false): void {
+        const detail = { visit: { async } };
+
+        inertia[name].forEach((listener) => listener({ detail }));
+    }
+
     const motion = async (w: VueWrapper) => {
         await nextTick();
 
@@ -856,7 +869,7 @@ describe('GlassScene adaptive motion', () => {
         expect(queue.size).toBe(0);
     });
 
-    it('freezes after two slow windows, for the whole session', async () => {
+    it('freezes after two slow windows, and stays so through a remount', async () => {
         const w = await mountFresh();
 
         vi.advanceTimersByTime(2000);
@@ -912,6 +925,381 @@ describe('GlassScene adaptive motion', () => {
         vi.advanceTimersByTime(2000);
 
         expect(queue.size).toBe(1);
+    });
+
+    it('stays full on a 50 Hz display that drops a frame now and then', async () => {
+        const w = await mountFresh();
+        /** 20 ms frames, one of them missed every second. */
+        const run50 = (seconds: number): void => {
+            for (let frame = 1; frame <= seconds * 50; frame++) {
+                now += 20;
+
+                if (frame % 50 !== 0) {
+                    const due = [...queue.values()];
+
+                    queue.clear();
+                    due.forEach((callback) => callback(now));
+                }
+            }
+        };
+
+        vi.advanceTimersByTime(2000);
+        run50(7);
+        navigate();
+        vi.advanceTimersByTime(2000);
+        run50(7);
+
+        expect(await motion(w)).toBe('full');
+        expect(queue.size).toBe(0);
+    });
+
+    it('keeps the stalls of a visit out of the measure', async () => {
+        const w = await mountFresh();
+
+        vi.advanceTimersByTime(2000);
+        run(1000, 60);
+        visit('start');
+        run(3200, 30);
+        navigate();
+        visit('finish');
+
+        expect(await motion(w)).toBe('full');
+
+        vi.advanceTimersByTime(2000);
+        expect(queue.size).toBe(1);
+        run(7000, 60);
+
+        expect(await motion(w)).toBe('full');
+        expect(queue.size).toBe(0);
+    });
+
+    it('measures again after a visit that never arrives', async () => {
+        await mountFresh();
+        vi.advanceTimersByTime(2000);
+
+        visit('start');
+        vi.advanceTimersByTime(5000);
+        expect(queue.size).toBe(0);
+
+        visit('finish');
+        vi.advanceTimersByTime(2000);
+        expect(queue.size).toBe(1);
+    });
+
+    it('keeps measuring through a background request', async () => {
+        const w = await mountFresh();
+
+        vi.advanceTimersByTime(2000);
+        visit('start', true);
+        run(1600, 30);
+        visit('finish', true);
+        run(1600, 30);
+
+        expect(await motion(w)).toBe('static');
+    });
+
+    describe('recovery', () => {
+        /** Long enough for two windows at a low rate. */
+        const SLOW_MS = 3200;
+
+        let reduced = false;
+        let motionListeners: (() => void)[] = [];
+
+        beforeEach(() => {
+            reduced = false;
+            motionListeners = [];
+            vi.spyOn(window, 'matchMedia').mockImplementation(
+                (query) =>
+                    ({
+                        get matches() {
+                            return query.includes('reduced-motion') && reduced;
+                        },
+                        addEventListener: (_: string, listener: () => void) =>
+                            motionListeners.push(listener),
+                    }) as unknown as MediaQueryList,
+            );
+        });
+
+        async function frozenScene(): Promise<VueWrapper> {
+            const w = await mountFresh();
+
+            vi.advanceTimersByTime(2000);
+            run(SLOW_MS, 30);
+            expect(await motion(w)).toBe('static');
+
+            return w;
+        }
+
+        /** The cooldown ends exactly after `ms`, and the scene moves. */
+        async function expectTrialAfter(
+            w: VueWrapper,
+            ms: number,
+        ): Promise<void> {
+            vi.advanceTimersByTime(ms - 1);
+            expect(await motion(w)).toBe('static');
+            expect(queue.size).toBe(0);
+
+            vi.advanceTimersByTime(1);
+            expect(await motion(w)).toBe('full');
+        }
+
+        /** Settles the running trial, then feeds it frames. */
+        function trial(duration: number, fps: number): void {
+            vi.advanceTimersByTime(2000);
+            expect(queue.size).toBe(1);
+            run(duration, fps);
+        }
+
+        /** Exactly one measuring window: 20 and 40 ms frames add up evenly. */
+        const oneWindow = (fps: 25 | 50): void =>
+            run(Math.ceil((1500 * fps) / 1000) * (1000 / fps), fps);
+
+        it('moves again on trial and keeps moving once healthy', async () => {
+            inertia.put.mockClear();
+            inertia.reload.mockClear();
+            const w = await frozenScene();
+            const element = root(w).element;
+
+            await expectTrialAfter(w, 15_000);
+            trial(3200, 60);
+
+            expect(await motion(w)).toBe('full');
+            expect(queue.size).toBe(0);
+
+            vi.advanceTimersByTime(120_000);
+
+            expect(await motion(w)).toBe('full');
+            expect(vi.getTimerCount()).toBe(0);
+            expect(root(w).element).toBe(element);
+            expect(inertia.put).not.toHaveBeenCalled();
+            expect(inertia.reload).not.toHaveBeenCalled();
+        });
+
+        it('needs two healthy windows in a row to confirm', async () => {
+            const w = await frozenScene();
+
+            await expectTrialAfter(w, 15_000);
+            vi.advanceTimersByTime(2000);
+            run(20, 50);
+            oneWindow(50);
+
+            expect(queue.size).toBe(1);
+
+            oneWindow(25);
+            oneWindow(25);
+
+            expect(await motion(w)).toBe('static');
+        });
+
+        it('backs off to 30 and 60 seconds, and resets once recovered', async () => {
+            const w = await frozenScene();
+
+            for (const cooldown of [15_000, 30_000, 60_000, 60_000]) {
+                await expectTrialAfter(w, cooldown);
+                trial(SLOW_MS, 30);
+
+                expect(await motion(w)).toBe('static');
+                expect(queue.size).toBe(0);
+                expect(vi.getTimerCount()).toBe(1);
+            }
+
+            await expectTrialAfter(w, 60_000);
+            trial(SLOW_MS, 60);
+            expect(queue.size).toBe(0);
+
+            navigate();
+            trial(SLOW_MS, 30);
+            expect(await motion(w)).toBe('static');
+
+            await expectTrialAfter(w, 15_000);
+        });
+
+        it('ends a trial that alternates around the threshold', async () => {
+            const w = await frozenScene();
+
+            await expectTrialAfter(w, 15_000);
+            vi.advanceTimersByTime(2000);
+            run(40, 25);
+
+            for (const fps of [25, 50, 25, 50] as const) {
+                oneWindow(fps);
+            }
+
+            expect(await motion(w)).toBe('full');
+
+            oneWindow(25);
+
+            expect(await motion(w)).toBe('static');
+            expect(queue.size).toBe(0);
+            await expectTrialAfter(w, 30_000);
+        });
+
+        it('ends a trial whose frames only crawl', async () => {
+            const w = await frozenScene();
+
+            await expectTrialAfter(w, 15_000);
+            trial(10_000, 0.8);
+
+            expect(await motion(w)).toBe('static');
+            expect(queue.size).toBe(0);
+        });
+
+        it('keeps its cooldown through navigations', async () => {
+            const w = await frozenScene();
+
+            vi.advanceTimersByTime(10_000);
+            navigate();
+            visit('start');
+            navigate();
+            visit('finish');
+
+            expect(vi.getTimerCount()).toBe(1);
+            await expectTrialAfter(w, 5000);
+        });
+
+        it('runs one loop however often it is restarted', async () => {
+            const w = await frozenScene();
+
+            await expectTrialAfter(w, 15_000);
+            trial(1600, 60);
+            // Back and Forward arrive without a start.
+            navigate();
+            navigate();
+            vi.advanceTimersByTime(2000);
+
+            expect(queue.size).toBe(1);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        /** Makes the scene ineligible; returns what makes it eligible again. */
+        const interruptions: [string, () => () => void][] = [
+            [
+                'a visit',
+                () => {
+                    visit('start');
+
+                    return () => {
+                        navigate();
+                        visit('finish');
+                    };
+                },
+            ],
+            [
+                'a hidden tab',
+                () => {
+                    const hidden = vi.spyOn(document, 'hidden', 'get');
+                    const set = (value: boolean): void => {
+                        hidden.mockReturnValue(value);
+                        document.dispatchEvent(new Event('visibilitychange'));
+                    };
+
+                    set(true);
+
+                    return () => set(false);
+                },
+            ],
+            [
+                'another scene',
+                () => {
+                    background('gradient');
+
+                    return () => background('onda3d');
+                },
+            ],
+            [
+                'reduced motion',
+                () => {
+                    const set = (value: boolean): void => {
+                        reduced = value;
+                        motionListeners.forEach((listener) => listener());
+                    };
+
+                    set(true);
+
+                    return () => set(false);
+                },
+            ],
+        ];
+
+        it.each(interruptions)(
+            'drops a trial for %s and runs it afresh afterwards',
+            async (_, interrupt) => {
+                const w = await frozenScene();
+
+                await expectTrialAfter(w, 15_000);
+                trial(1600, 30);
+
+                const end = interrupt();
+
+                expect(await motion(w)).toBe('static');
+                vi.advanceTimersByTime(120_000);
+                expect(await motion(w)).toBe('static');
+                expect(queue.size).toBe(0);
+
+                end();
+
+                expect(await motion(w)).toBe('full');
+                // One slow window before and one after: not consecutive.
+                trial(1600, 30);
+                expect(await motion(w)).toBe('full');
+                expect(queue.size).toBe(1);
+            },
+        );
+
+        it.each(interruptions)(
+            'defers a due trial during %s',
+            async (_, interrupt) => {
+                const w = await frozenScene();
+                const end = interrupt();
+
+                await nextTick();
+                vi.advanceTimersByTime(60_000);
+
+                expect(await motion(w)).toBe('static');
+                expect(queue.size).toBe(0);
+                expect(vi.getTimerCount()).toBe(0);
+
+                end();
+
+                expect(await motion(w)).toBe('full');
+                trial(3200, 60);
+                expect(queue.size).toBe(0);
+            },
+        );
+
+        it('cancels the cooldown on unmount and starts it over', async () => {
+            let w = await frozenScene();
+            const { default: Scene } = await import('./GlassScene.vue');
+
+            vi.advanceTimersByTime(10_000);
+            w.unmount();
+
+            expect(vi.getTimerCount()).toBe(0);
+            vi.advanceTimersByTime(60_000);
+            expect(queue.size).toBe(0);
+
+            w = wrapper = mount(Scene, { attachTo: document.body });
+
+            await expectTrialAfter(w, 15_000);
+        });
+
+        it('owes an unmounted trial to the next shell', async () => {
+            let w = await frozenScene();
+            const { default: Scene } = await import('./GlassScene.vue');
+
+            await expectTrialAfter(w, 15_000);
+            trial(1600, 30);
+            w.unmount();
+
+            expect(queue.size).toBe(0);
+            expect(vi.getTimerCount()).toBe(0);
+
+            w = wrapper = mount(Scene, { attachTo: document.body });
+
+            expect(await motion(w)).toBe('full');
+            trial(3200, 60);
+            expect(queue.size).toBe(0);
+        });
     });
 
     it.each(['gradient', 'plain', 'photo'] as const)(
