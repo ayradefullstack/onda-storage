@@ -1,0 +1,1627 @@
+/* ==========================================================================
+ * Liquid Glass v4 — data tables: page header, filter card, table card, row
+ * actions, footer, bulk bar. Reference:
+ * docs/onda-dashboard-glass/datatables/datatables-glass.html (read only).
+ *
+ * Every selector starts with html[data-shell='glass']; the material comes
+ * from the tokens of onda-glass-material.css, so its fallbacks (reduced
+ * transparency, no backdrop-filter) apply here too. The two cards are
+ * `.glass-strong` surfaces (text-dense: the reference's clear glass cannot
+ * keep secondary text at 4.5:1 over the wordmark or a photo).
+ * ========================================================================== */
+
+:root,
+.light {
+    --muted-on-scene: #445468;
+    --row-selected: rgba(27, 102, 157, 0.08);
+    --tip-bg: #14283d;
+    --tip-fg: #f1f6fb;
+    --mark-bg: rgba(245, 194, 107, 0.45);
+}
+
+.dark {
+    --muted-on-scene: #9bafc3;
+    --row-selected: rgba(126, 180, 226, 0.12);
+    --tip-bg: #f1f6fb;
+    --tip-fg: #0b1522;
+    --mark-bg: rgba(245, 194, 107, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(.light):not(.dark) {
+        --muted-on-scene: #9bafc3;
+        --row-selected: rgba(126, 180, 226, 0.12);
+        --tip-bg: #f1f6fb;
+        --tip-fg: #0b1522;
+        --mark-bg: rgba(245, 194, 107, 0.35);
+    }
+}
+
+/* ---------- Page ----------------------------------------------------------- */
+html[data-shell='glass'] .odt-page {
+    width: 100%;
+    max-width: 85rem;
+    margin-inline: auto;
+    padding: 24px 16px 96px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lg-gap);
+}
+
+html[data-shell='glass'] .odt-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+html[data-shell='glass'] .odt-head-icon {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    color: var(--primary-text);
+    background: var(--lg-strong);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .odt-title {
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+html[data-shell='glass'] .odt-subtitle {
+    margin-top: 2px;
+    color: var(--muted-on-scene);
+}
+
+html[data-shell='glass'] .odt-head-end {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+html[data-shell='glass'] .odt-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    background: var(--lg-strong);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A photo is a busy backdrop: the title gets its own glass band. */
+html[data-shell='glass'][data-glass-scene='photo'] .odt-head {
+    padding: 14px 18px;
+    border-radius: 24px;
+    background:
+        var(--noise),
+        linear-gradient(160deg, var(--lg-strong), var(--lg-strong));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+html[data-shell='glass'][data-glass-scene='photo'] .odt-subtitle {
+    color: var(--muted-foreground);
+}
+
+/* ---------- Tabs and info card (reference data) ---------------------------- */
+html[data-shell='glass'] .odt-tabs {
+    display: flex;
+    align-self: flex-start;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    overflow-x: auto;
+    border-radius: 999px;
+    scrollbar-width: none;
+}
+
+html[data-shell='glass'] .odt-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt-tabs a[aria-current='page'] {
+    background: var(--lg-strong);
+    color: var(--foreground);
+    box-shadow:
+        var(--lg-inner),
+        0 4px 12px -6px rgba(0, 0, 0, 0.35);
+}
+
+html[data-shell='glass'] .odt-tabs .odt-badge {
+    background: var(--lg-soft);
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .odt-tabs a[aria-current='page'] .odt-badge {
+    background: var(--primary-soft);
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt-info {
+    border-radius: 20px;
+}
+
+html[data-shell='glass'] .odt-info summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: inherit;
+    list-style: none;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .odt-info summary::-webkit-details-marker {
+    display: none;
+}
+
+html[data-shell='glass'] .odt-info summary .odt-chevron {
+    margin-inline-start: auto;
+    transition: transform 0.3s var(--lg-ease);
+}
+
+html[data-shell='glass'] .odt-info[open] summary .odt-chevron {
+    transform: rotate(180deg);
+}
+
+html[data-shell='glass'] .odt-info dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    padding: 0 16px 14px;
+    font-size: 13px;
+}
+
+html[data-shell='glass'] .odt-info dt {
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .odt-info dd {
+    color: var(--muted-foreground);
+}
+
+/* ---------- Cards ---------------------------------------------------------- */
+html[data-shell='glass'] .odt-card {
+    min-width: 0;
+    border-radius: 24px;
+}
+
+html[data-shell='glass'] .odt-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+}
+
+html[data-shell='glass'] .odt-table-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+html[data-shell='glass'] .odt-filters-head,
+html[data-shell='glass'] .odt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+html[data-shell='glass'] .odt-toolbar {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--lg-line);
+}
+
+html[data-shell='glass'] .odt-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15.5px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .odt-chip-icon {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .odt-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 22px;
+    padding-inline: 8px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary-text);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass'] .odt-results {
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass'] .odt-filters-end,
+html[data-shell='glass'] .odt-tools {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ---------- Buttons -------------------------------------------------------- */
+html[data-shell='glass'] .odt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 34px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+html[data-shell='glass'] .odt-btn:hover:not(:disabled) {
+    background: var(--lg-strong);
+}
+
+html[data-shell='glass'] .odt-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+html[data-shell='glass'] .odt-btn[aria-pressed='true'] {
+    background: var(--warning-soft);
+    color: var(--warning);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--warning) 35%, transparent);
+}
+
+html[data-shell='glass'] .odt-btn .odt-badge {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+html[data-shell='glass'] .odt-density {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .odt-density button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 28px;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-density button[aria-pressed='true'] {
+    background: var(--lg-strong);
+    color: var(--foreground);
+    box-shadow: var(--lg-inner);
+}
+
+/* ---------- Filter fields -------------------------------------------------- */
+html[data-shell='glass'] .odt-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    align-items: start;
+    gap: 10px;
+}
+
+html[data-shell='glass'] .odt-fields .is-wide,
+html[data-shell='glass'] .odt-dates {
+    grid-column: span 2;
+}
+
+html[data-shell='glass'] .odt-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 44px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--input-border) 70%, transparent);
+    transition: box-shadow 0.2s;
+}
+
+html[data-shell='glass'] .odt-field:hover {
+    box-shadow: inset 0 0 0 1px var(--input-border);
+}
+
+html[data-shell='glass'] .odt-field:focus-within {
+    background: var(--lg-strong);
+    box-shadow:
+        inset 0 0 0 1.5px var(--ring),
+        0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+html[data-shell='glass'] .odt-field > svg {
+    flex: none;
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .odt-field :is(input, select) {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 14px;
+}
+
+html[data-shell='glass'] .odt-field input::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+}
+
+html[data-shell='glass'] .odt-field input::-webkit-search-cancel-button {
+    display: none;
+}
+
+html[data-shell='glass'] .odt-field select {
+    appearance: none;
+    padding-inline-end: 22px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-field select option {
+    background: var(--surface);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .odt-field .odt-chevron {
+    position: absolute;
+    inset-inline-end: 12px;
+    pointer-events: none;
+}
+
+html[data-shell='glass'] .odt-clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-clear:hover {
+    background: var(--lg-soft);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .odt-fields [data-slot='app-combobox-trigger'] {
+    height: 44px;
+    border-radius: 999px;
+}
+
+html[data-shell='glass'] .odt-dates {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+html[data-shell='glass'] .odt-dates-label {
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+html[data-shell='glass'] .odt-dates-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+html[data-shell='glass'] .odt-dates-inputs .odt-field {
+    flex: 1;
+}
+
+html[data-shell='glass'] .odt-dates-inputs > span {
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+html[data-shell='glass'] .odt-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+html[data-shell='glass'] .odt-presets button {
+    min-height: 30px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-presets button:hover,
+html[data-shell='glass'] .odt-presets button[aria-pressed='true'] {
+    background: var(--primary-soft);
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+html[data-shell='glass'] .odt-fchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 30px;
+    padding-inline: 12px 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--primary) 25%, transparent);
+    color: var(--primary-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    animation: odt-pop 0.3s var(--lg-ease);
+}
+
+html[data-shell='glass'] .odt-fchip bdi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt-fchip button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-fchip button:hover {
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+@keyframes odt-pop {
+    from {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+}
+
+/* ---------- Columns menu --------------------------------------------------- */
+html[data-shell='glass'] .odt-menu {
+    max-height: min(60vh, 24rem);
+    overflow-y: auto;
+}
+
+html[data-shell='glass'] .odt-menu-label {
+    padding: 6px 10px 4px;
+    color: var(--muted-foreground);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .odt-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding-inline: 10px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-menu-item:hover,
+html[data-shell='glass'] .odt-menu-item:focus-within {
+    background: var(--lg-soft);
+}
+
+html[data-shell='glass'] .odt-menu-item[data-locked] {
+    cursor: default;
+}
+
+html[data-shell='glass'] .odt-check {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1.5px var(--input-border);
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-check:is(:checked, :indeterminate) {
+    background: var(--primary-solid);
+    box-shadow: none;
+}
+
+html[data-shell='glass'] .odt-check:checked::after {
+    content: '';
+    width: 9px;
+    height: 5px;
+    border-bottom: 2px solid var(--primary-foreground);
+    border-left: 2px solid var(--primary-foreground);
+    transform: rotate(-45deg) translate(1px, -1px);
+}
+
+html[data-shell='glass'] .odt-check:indeterminate::after {
+    content: '';
+    width: 9px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--primary-foreground);
+}
+
+html[data-shell='glass'] .odt-check:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ---------- Table ---------------------------------------------------------- */
+html[data-shell='glass'] .odt-viewport {
+    position: relative;
+    max-height: min(66vh, 760px);
+    overflow: auto;
+    scrollbar-width: thin;
+}
+
+html[data-shell='glass'] table.odt {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13.5px;
+}
+
+html[data-shell='glass'] .odt thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 46px;
+    padding-inline: 14px;
+    border-bottom: 1px solid var(--lg-line);
+    background:
+        var(--noise), linear-gradient(var(--lg-strong), var(--lg-strong)),
+        linear-gradient(var(--surface), var(--surface));
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: start;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt :is(th, td).is-numeric {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass'] .odt-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline: -8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-sort:hover {
+    background: var(--lg-soft);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .odt th[aria-sort] .odt-sort {
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .odt th[aria-sort] .odt-sort svg {
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--lg-line);
+    vertical-align: middle;
+}
+
+html[data-shell='glass'] .odt-table-card[data-density='compact'] tbody td {
+    padding-block: 7px;
+}
+
+html[data-shell='glass'] .odt tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+html[data-shell='glass'] .odt tbody tr {
+    transition: background-color 0.15s;
+}
+
+html[data-shell='glass'] .odt tbody tr[data-row]:hover {
+    background: var(--lg-soft);
+}
+
+html[data-shell='glass'] .odt tbody tr.is-selected {
+    background: var(--row-selected);
+}
+
+/* A retired row is muted by colour, not by fading it: faded secondary text
+   falls under 4.5:1 on glass. */
+html[data-shell='glass']
+    .odt
+    tbody
+    tr.is-retired
+    td:not(.odt-actions, .odt-select)
+    .odt-value {
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .odt td.is-nowrap {
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt .odt-select {
+    width: 1%;
+    padding-inline-end: 4px;
+}
+
+html[data-shell='glass'] .odt .odt-index {
+    width: 1%;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass'] .odt-mark {
+    padding-inline: 1px;
+    border-radius: 3px;
+    background: var(--mark-bg);
+    /* Not inherited: muted text on the mark fails contrast in dark mode. */
+    color: var(--foreground);
+}
+
+/* ---------- Cells ---------------------------------------------------------- */
+html[data-shell='glass'] .odt-who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 11rem;
+}
+
+html[data-shell='glass'] .odt-who-text {
+    min-width: 0;
+    max-width: 22rem;
+    overflow-wrap: anywhere;
+}
+
+html[data-shell='glass'] .odt-name {
+    display: block;
+    font-weight: 600;
+}
+
+html[data-shell='glass'] a.odt-name:hover {
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt-sub {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+html[data-shell='glass'] .odt-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: linear-gradient(150deg, #1b669d, #134b75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .odt-avatar[data-tone='1'] {
+    background: linear-gradient(150deg, #147a5e, #0f5c47);
+}
+
+html[data-shell='glass'] .odt-avatar[data-tone='2'] {
+    background: linear-gradient(150deg, #9a5b0a, #7c4908);
+}
+
+html[data-shell='glass'] .odt-avatar[data-tone='3'] {
+    background: linear-gradient(150deg, #56677a, #3f4d5c);
+}
+
+html[data-shell='glass'] .odt-avatar.is-soft {
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .odt-store {
+    min-width: 12rem;
+}
+
+/* The reference's 6px brand-gradient bar; the warning and full colours of
+   QuotaBar stay as they are. */
+html[data-shell='glass'] .odt-store .glass-soft {
+    height: 6px;
+}
+
+html[data-shell='glass'] .odt-store .bg-primary {
+    background-image: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+html[data-shell='glass'][dir='rtl'] .odt-store .bg-primary {
+    background-image: linear-gradient(270deg, var(--primary), var(--accent));
+}
+
+html[data-shell='glass'] .odt-code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt-muted {
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .odt-clamp {
+    display: block;
+    min-width: 8rem;
+    max-width: 18rem;
+    overflow-wrap: anywhere;
+}
+
+html[data-shell='glass'] .odt-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+html[data-shell='glass'] .odt-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 22px;
+    padding-inline: 9px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--muted-foreground);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt-tag[data-tone='success'] {
+    background: var(--success-soft);
+    box-shadow: none;
+    color: var(--success);
+}
+
+html[data-shell='glass'] .odt-tag[data-tone='warning'] {
+    background: var(--warning-soft);
+    box-shadow: none;
+    color: var(--warning);
+}
+
+html[data-shell='glass'] .odt-tag[data-tone='danger'] {
+    background: var(--danger-soft);
+    box-shadow: none;
+    color: var(--danger);
+}
+
+html[data-shell='glass'] .odt-tag[data-tone='primary'] {
+    background: var(--primary-soft);
+    box-shadow: none;
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt-switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--input-border);
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+html[data-shell='glass'] .odt-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    inset-inline-start: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: inset-inline-start 0.25s var(--lg-ease);
+}
+
+html[data-shell='glass'] .odt-switch:checked {
+    background: #147a5e;
+}
+
+html[data-shell='glass'] .odt-switch:checked::after {
+    inset-inline-start: 19px;
+}
+
+html[data-shell='glass'] .odt-switch:is(:disabled, [aria-disabled='true']) {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+html[data-shell='glass'] .odt tbody tr.is-flagged {
+    background: color-mix(in srgb, var(--warning-soft) 45%, transparent);
+}
+
+/* ---------- Row actions: icon + label -------------------------------------- */
+html[data-shell='glass'] .odt .odt-actions {
+    text-align: end;
+    white-space: nowrap;
+}
+
+@media (width > 760px) {
+    html[data-shell='glass'] .odt .odt-actions {
+        width: 1%;
+    }
+}
+
+html[data-shell='glass'] .odt tbody td.odt-actions {
+    padding-block: 8px;
+}
+
+html[data-shell='glass']
+    .odt-table-card[data-density='compact']
+    td.odt-actions {
+    padding-block: 4px;
+}
+
+html[data-shell='glass'] .odt-acts-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+html[data-shell='glass'] .odt-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding-inline: 10px 12px;
+    border-radius: 10px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        transform 0.15s var(--lg-ease);
+}
+
+html[data-shell='glass'] .odt-act-icon {
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+
+html[data-shell='glass'] .odt-act:hover:not([aria-disabled='true']) {
+    transform: translateY(-1px);
+}
+
+html[data-shell='glass'] .odt-act[data-tone='primary'] {
+    background: var(--primary-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--primary) 28%, transparent);
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt-act[data-tone='success'] {
+    background: var(--success-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--success) 30%, transparent);
+    color: var(--success);
+}
+
+html[data-shell='glass'] .odt-act[data-tone='warning'] {
+    background: var(--warning-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--warning) 30%, transparent);
+    color: var(--warning);
+}
+
+html[data-shell='glass'] .odt-act[data-tone='danger'] {
+    background: var(--danger-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--danger) 30%, transparent);
+    color: var(--danger);
+}
+
+html[data-shell='glass'] .odt-act.is-more {
+    width: 32px;
+    padding: 0;
+}
+
+html[data-shell='glass'] .odt-act[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Icon only: compact density, or the table ran out of room (data-tight first
+   spares the primary and danger actions, data-icons takes them too). The
+   label stays in the accessibility tree and in the tooltip. */
+html[data-shell='glass']
+    .odt-table-card[data-density='compact']
+    .odt-act
+    .odt-lbl,
+html[data-shell='glass'] .odt-viewport[data-icons] .odt-act .odt-lbl,
+html[data-shell='glass']
+    .odt-viewport[data-tight]
+    .odt-act:not([data-tone='primary'], [data-tone='danger'])
+    .odt-lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .odt-table-card[data-density='compact'] .odt-act,
+html[data-shell='glass'] .odt-viewport[data-icons] .odt-act,
+html[data-shell='glass']
+    .odt-viewport[data-tight]
+    .odt-act:not([data-tone='primary'], [data-tone='danger']) {
+    width: 32px;
+    padding: 0;
+}
+
+html[data-shell='glass'] .odt-table-card[data-density='compact'] .odt-act {
+    height: 28px;
+}
+
+/* The actions column is never pinned sideways: stuck to the edge, it paints
+   over whatever is scrolled under it. A table still too wide after the icon
+   step scrolls inside its viewport with the actions in normal flow. fit() sets
+   data-sticky at that stage, which only makes the viewport focusable. */
+
+/* Documents: nine columns and a long key. After the icon step the cells
+   tighten and the key may wrap. Its preferred width gives the key column the
+   spare room first, so a key stays on one line when the table has room. */
+@media (width > 760px) {
+    html[data-shell='glass']
+        [data-table='referentiel-documents']
+        .odt-viewport[data-icons]
+        .odt
+        :is(th, td):not(.odt-select) {
+        padding-inline: 8px;
+    }
+
+    html[data-shell='glass']
+        [data-table='referentiel-documents']
+        .odt-viewport[data-icons]
+        .odt
+        td[data-col='key'] {
+        width: 17rem;
+    }
+
+    html[data-shell='glass']
+        [data-table='referentiel-documents']
+        .odt-viewport[data-icons]
+        td[data-col='key']
+        .odt-code {
+        display: inline-block;
+        min-width: 14ch;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (width <= 760px) {
+    html[data-shell='glass']
+        [data-table='referentiel-documents']
+        td[data-col='key']
+        .odt-code {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ---------- Empty and loading ---------------------------------------------- */
+html[data-shell='glass'] .odt-empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 48px 20px;
+    text-align: center;
+    white-space: normal;
+}
+
+html[data-shell='glass'] .odt-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .odt-empty-title {
+    font-size: 15.5px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .odt-empty-text {
+    max-width: 440px;
+    color: var(--muted-foreground);
+    font-size: 13.5px;
+}
+
+html[data-shell='glass'] .odt-sk {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(
+        90deg,
+        var(--lg-soft) 0%,
+        color-mix(in srgb, var(--foreground) 12%, transparent) 50%,
+        var(--lg-soft) 100%
+    );
+    background-size: 200% 100%;
+    animation: odt-shimmer 1.2s linear infinite;
+}
+
+html[data-shell='glass'] .is-numeric .odt-sk {
+    margin-inline-start: auto;
+    max-width: 3rem;
+}
+
+html[data-shell='glass'] .odt-sk-box {
+    width: 18px;
+    height: 18px;
+}
+
+html[data-shell='glass'] .odt-sk-index {
+    width: 8px;
+}
+
+html[data-shell='glass'] .odt-sk-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 11rem;
+    /* The height of the two text lines it stands for. */
+    min-height: 38px;
+}
+
+html[data-shell='glass'] .odt-sk-avatar {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+}
+
+html[data-shell='glass'] .odt-sk-lines {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+}
+
+html[data-shell='glass'] .odt-sk-bar {
+    min-width: 8rem;
+    height: 8px;
+}
+
+html[data-shell='glass'] .odt-sk-switch {
+    max-width: 38px;
+    height: 22px;
+    border-radius: 999px;
+}
+
+html[data-shell='glass'] .odt-sk-action {
+    width: 66px;
+    height: 32px;
+    border-radius: 10px;
+}
+
+html[data-shell='glass'] .odt-sk-action.is-more {
+    width: 32px;
+}
+
+html[data-shell='glass']
+    .odt-table-card[data-density='compact']
+    .odt-sk-action {
+    width: 32px;
+    height: 28px;
+}
+
+@keyframes odt-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+/* ---------- Footer --------------------------------------------------------- */
+html[data-shell='glass'] .odt-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--lg-line);
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+html[data-shell='glass'] .odt-footer bdi {
+    color: var(--foreground);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass'] .odt-per {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+html[data-shell='glass'] .odt-per .odt-field {
+    width: 84px;
+    height: 34px;
+    padding-inline: 12px;
+}
+
+html[data-shell='glass'] .odt-pager {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+html[data-shell='glass'] .odt-pager button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    padding-inline: 8px;
+    border-radius: 10px;
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .odt-pager button bdi {
+    color: inherit;
+}
+
+html[data-shell='glass'] .odt-pager button:hover:not(:disabled) {
+    background: var(--lg-soft);
+}
+
+html[data-shell='glass'] .odt-pager button[aria-current='page'] {
+    background: var(--primary-solid);
+    color: var(--primary-foreground);
+}
+
+html[data-shell='glass'] .odt-pager button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+html[data-shell='glass'] .odt-gap {
+    padding-inline: 4px;
+}
+
+/* ---------- Bulk bar and tooltip (portalled to body) ----------------------- */
+html[data-shell='glass'] .odt-bulk {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    z-index: 45;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 8px;
+    padding-inline-start: 16px;
+    border-radius: 999px;
+    transform: translateX(-50%);
+    font-size: 13.5px;
+    font-weight: 700;
+    animation: odt-rise 0.35s var(--lg-ease);
+}
+
+@keyframes odt-rise {
+    from {
+        transform: translate(-50%, 140%);
+        opacity: 0;
+    }
+}
+
+html[data-shell='glass'] .odt-tip {
+    position: fixed;
+    z-index: 90;
+    max-width: 260px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+}
+
+/* ---------- Edit sheet: the app dialog as an inline-end drawer ------------- */
+html[data-shell='glass'] .app-dialog-panel[data-side='end'] {
+    position: fixed;
+    top: 10px;
+    bottom: 10px;
+    inset-inline: auto 10px;
+    width: min(440px, calc(100vw - 20px));
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    border-radius: 26px;
+    --odt-from: 110%;
+}
+
+html[data-shell='glass'][dir='rtl'] .app-dialog-panel[data-side='end'] {
+    --odt-from: -110%;
+}
+
+html[data-shell='glass'] .app-dialog-panel[data-side='end'][data-state='open'] {
+    animation: odt-sheet-in 0.4s var(--lg-ease);
+}
+
+html[data-shell='glass']
+    .app-dialog-panel[data-side='end'][data-state='closed'] {
+    animation: odt-sheet-out 0.18s ease-in forwards;
+}
+
+@keyframes odt-sheet-in {
+    from {
+        transform: translateX(var(--odt-from));
+    }
+}
+
+@keyframes odt-sheet-out {
+    to {
+        transform: translateX(var(--odt-from));
+    }
+}
+
+/* ---------- Muted text on a tinted fill ------------------------------------ */
+/* --muted-on-glass drops to 4.4:1 once the soft tint sits on the glass over a
+   dark photo: tinted surfaces take the deeper shade. */
+html[data-shell='glass'] :is(.odt-tag, .odt-presets, .odt-tabs .odt-badge),
+html[data-shell='glass'] .odt tbody tr:is(:hover, .is-selected, .is-flagged) {
+    --muted-foreground: var(--muted-on-scene);
+}
+
+/* ---------- Narrow: rows become stacked cards ------------------------------ */
+@media (width <= 1180px) {
+    html[data-shell='glass'] .odt-fields .is-wide {
+        grid-column: span 1;
+    }
+}
+
+@media (width <= 760px) {
+    html[data-shell='glass'] .odt-page {
+        padding-inline: 12px;
+    }
+
+    html[data-shell='glass'] .odt-card {
+        border-radius: 20px;
+    }
+
+    html[data-shell='glass'] .odt-dates {
+        grid-column: 1 / -1;
+    }
+
+    html[data-shell='glass'] .odt-dates-inputs {
+        flex-wrap: wrap;
+    }
+
+    html[data-shell='glass'] .odt-toolbar,
+    html[data-shell='glass'] .odt-footer {
+        padding-inline: 14px;
+    }
+
+    html[data-shell='glass'] .odt-tools {
+        margin-inline-start: 0;
+    }
+
+    html[data-shell='glass'] .odt-pager {
+        justify-content: center;
+        width: 100%;
+        margin-inline-start: 0;
+    }
+
+    html[data-shell='glass'] .odt-viewport {
+        max-height: none;
+        overflow: visible;
+    }
+
+    html[data-shell='glass'] table.odt,
+    html[data-shell='glass'] table.odt :is(tbody, tr, td) {
+        display: block;
+        width: 100%;
+    }
+
+    /* The header row goes; its select-all stays reachable above the cards. */
+    html[data-shell='glass'] table.odt thead,
+    html[data-shell='glass'] table.odt thead tr {
+        display: block;
+    }
+
+    html[data-shell='glass'] table.odt thead th {
+        display: none;
+    }
+
+    html[data-shell='glass'] table.odt thead th.odt-select {
+        display: block;
+        position: static;
+        width: auto;
+        height: auto;
+        padding: 10px 22px 0;
+        border: 0;
+        background: transparent;
+    }
+
+    html[data-shell='glass'] table.odt tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px;
+    }
+
+    html[data-shell='glass'] table.odt tbody tr {
+        --muted-foreground: var(--muted-on-scene);
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 12px;
+        border-radius: 18px;
+        background: var(--lg-soft);
+        box-shadow: inset 0 0 0 1px var(--lg-line);
+    }
+
+    html[data-shell='glass'] table.odt tbody tr.is-selected {
+        background: var(--row-selected);
+    }
+
+    html[data-shell='glass'] table.odt tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border: 0;
+        text-align: end;
+        white-space: normal;
+    }
+
+    html[data-shell='glass']
+        .odt-table-card[data-density='compact']
+        table.odt
+        tbody
+        td {
+        padding-block: 2px;
+    }
+
+    html[data-shell='glass'] table.odt tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: start;
+    }
+
+    html[data-shell='glass'] table.odt tbody td.odt-select {
+        position: absolute;
+        top: 14px;
+        inset-inline-end: 12px;
+        width: auto;
+        padding: 0;
+    }
+
+    html[data-shell='glass'] table.odt tbody td.odt-index {
+        display: none;
+    }
+
+    /* The primary cell is the card title, wherever its column sits. */
+    html[data-shell='glass'] table.odt tbody td.odt-primary {
+        order: -1;
+        justify-content: flex-start;
+        padding-inline-end: 34px;
+        text-align: start;
+    }
+
+    html[data-shell='glass'] table.odt tbody td.odt-primary .odt-value {
+        flex: 1;
+        min-width: 0;
+    }
+
+    html[data-shell='glass'] table.odt tbody td.odt-actions {
+        width: 100%;
+        justify-content: flex-end;
+        margin-top: 4px;
+        padding-top: 10px;
+        border-top: 1px solid var(--lg-line);
+    }
+
+    html[data-shell='glass'] table.odt tbody td.odt-empty-cell {
+        justify-content: center;
+    }
+
+    html[data-shell='glass'] .odt td:not(.odt-primary) .odt-tags {
+        justify-content: flex-end;
+    }
+
+    html[data-shell='glass'] .odt tbody td:not(.odt-primary) .odt-sk-identity {
+        width: 60%;
+    }
+
+    html[data-shell='glass'] .odt-store {
+        min-width: 0;
+        width: 60%;
+    }
+
+    html[data-shell='glass'] .odt-who,
+    html[data-shell='glass'] .odt-sk-identity,
+    html[data-shell='glass'] .odt-sk-bar {
+        min-width: 0;
+    }
+
+    html[data-shell='glass'] .odt tbody td:not(.odt-primary) .odt-value {
+        display: flex;
+        flex: 1;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+
+    html[data-shell='glass'] .odt tbody td:not(.odt-primary) .odt-sk {
+        max-width: 8rem;
+    }
+
+    /* Only the main action keeps its label on a card footer. */
+    html[data-shell='glass']
+        .odt-act:not([data-tone='primary'], [data-tone='danger'])
+        .odt-lbl {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    html[data-shell='glass']
+        .odt-act:not([data-tone='primary'], [data-tone='danger']) {
+        width: 36px;
+        padding: 0;
+    }
+
+    html[data-shell='glass'] .odt-bulk {
+        bottom: 10px;
+        border-radius: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-shell='glass'] :is(.odt-sk, .odt-fchip, .odt-bulk),
+    html[data-shell='glass'] .app-dialog-panel[data-side='end'] {
+        animation: none !important;
+    }
+
+    html[data-shell='glass'] :is(.odt-act, .odt-switch::after) {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    html[data-shell='glass'] .odt-check,
+    html[data-shell='glass'] .odt-switch {
+        appearance: auto;
+    }
+
+    html[data-shell='glass'] :is(.odt-tip, .odt-act) {
+        border: 1px solid CanvasText;
+    }
+}

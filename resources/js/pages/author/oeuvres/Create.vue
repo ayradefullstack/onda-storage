@@ -143,12 +143,13 @@ watch(locale, () => {
 <template>
     <Head :title="t('oeuvres.create.title')" />
 
-    <div class="mx-auto w-full max-w-5xl space-y-8 p-4 sm:p-6 lg:p-8">
+    <div class="mx-auto w-full max-w-5xl space-y-(--lg-gap) p-4 sm:p-6">
         <!-- Top Hero Header -->
-        <div class="space-y-3">
+        <div class="glass space-y-3 p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div
-                    class="inline-flex items-center gap-2 rounded-full border border-onda-blue-500/20 bg-onda-blue-500/10 px-3 py-1 text-xs font-medium text-onda-blue-700 dark:text-onda-blue-300"
+                    class="glass-chip inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium"
+                    data-tone="primary"
                 >
                     <Sparkles class="size-3.5" />
                     <span>{{ t('oeuvres.create.banner') }}</span>
@@ -197,7 +198,7 @@ watch(locale, () => {
                         </div>
                     </div>
                     <div
-                        class="relative flex size-10 items-center justify-center rounded-full border border-border bg-card shadow-xs"
+                        class="glass-soft relative flex size-10 items-center justify-center !rounded-full"
                     >
                         <span
                             class="text-xs font-bold text-onda-blue-600 dark:text-onda-blue-400"
@@ -218,7 +219,9 @@ watch(locale, () => {
         </div>
 
         <!-- Main Workspace (Grid layout) -->
-        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+        <div
+            class="grid grid-cols-1 gap-(--lg-gap) lg:grid-cols-12 lg:items-start"
+        >
             <!-- Left Column: Progressive Stepper Cascade (7 cols) -->
             <div class="space-y-6 lg:col-span-7 xl:col-span-7">
                 <Card class="border-border/80 shadow-onda-card">
@@ -252,13 +255,13 @@ watch(locale, () => {
 
             <!-- Right Column: Sticky Summary & Action Card (5 cols) -->
             <div
-                class="space-y-6 lg:sticky lg:top-6 lg:col-span-5 xl:col-span-5"
+                class="space-y-6 lg:sticky lg:top-[calc(var(--shell-header-top,10px)+var(--shell-header-h,76px)+16px)] lg:col-span-5 xl:col-span-5"
             >
                 <Card class="overflow-hidden border-border/80 shadow-onda-card">
-                    <div
-                        class="border-b border-border/80 bg-muted/30 px-5 py-4"
-                    >
-                        <div class="flex items-center justify-between gap-2">
+                    <div class="border-b border-(--lg-line) px-5 py-4">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2"
+                        >
                             <div class="flex items-center gap-2">
                                 <ListChecks
                                     class="size-4 text-onda-blue-600 dark:text-onda-blue-400"
@@ -272,14 +275,16 @@ watch(locale, () => {
 
                             <span
                                 v-if="complete"
-                                class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
+                                class="glass-chip inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                data-tone="success"
                             >
                                 <Check class="size-3" />
                                 {{ t('oeuvres.create.complete') }}
                             </span>
                             <span
                                 v-else
-                                class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+                                class="glass-chip inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                                data-tone="warning"
                             >
                                 <span
                                     class="size-1.5 animate-pulse rounded-full bg-amber-500"
@@ -314,7 +319,7 @@ watch(locale, () => {
                                 </span>
                                 <span
                                     v-else
-                                    class="text-muted-foreground/60 italic"
+                                    class="text-muted-foreground italic"
                                     >{{ t('oeuvres.create.notSelected') }}</span
                                 >
                             </div>
@@ -342,7 +347,7 @@ watch(locale, () => {
                                 </span>
                                 <span
                                     v-else
-                                    class="text-muted-foreground/60 italic"
+                                    class="text-muted-foreground italic"
                                     >{{ t('oeuvres.create.notSelected') }}</span
                                 >
                             </div>
@@ -380,7 +385,7 @@ watch(locale, () => {
                                 </div>
                                 <span
                                     v-else
-                                    class="text-muted-foreground/60 italic"
+                                    class="text-muted-foreground italic"
                                     >{{ t('oeuvres.create.notSelected') }}</span
                                 >
                             </div>
@@ -407,16 +412,14 @@ watch(locale, () => {
                                 </span>
                                 <span
                                     v-else
-                                    class="text-muted-foreground/60 italic"
+                                    class="text-muted-foreground italic"
                                     >{{ t('oeuvres.create.notSelected') }}</span
                                 >
                             </div>
                         </div>
 
                         <!-- Next Step Preview Box -->
-                        <div
-                            class="space-y-1.5 rounded-xl border border-border/80 bg-muted/30 p-3.5"
-                        >
+                        <div class="glass-soft space-y-1.5 p-3.5">
                             <div
                                 class="flex items-center gap-2 text-xs font-semibold text-foreground"
                             >
@@ -443,7 +446,7 @@ watch(locale, () => {
                             <Button
                                 type="button"
                                 :disabled="!complete || form.processing"
-                                class="h-11 w-full gap-2 text-xs font-semibold shadow-onda-card"
+                                class="h-11 w-full gap-2 rounded-full text-xs font-semibold"
                                 @click="submit"
                             >
                                 <Spinner

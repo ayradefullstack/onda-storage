@@ -33,14 +33,14 @@ const handleRegisterSuccess = () => {
 </script>
 
 <template>
-    <div v-if="canManagePasskeys" class="space-y-6">
+    <div v-if="canManagePasskeys" class="glass-strong space-y-6 p-5 sm:p-6">
         <Heading
             variant="small"
             :title="t('settings.passkeys.title')"
             :description="t('settings.passkeys.desc')"
         />
 
-        <div class="overflow-hidden rounded-lg border border-border">
+        <div class="glass-soft overflow-hidden">
             <template v-if="passkeys.length">
                 <PasskeyItem
                     v-for="passkey in passkeys"
@@ -52,7 +52,7 @@ const handleRegisterSuccess = () => {
 
             <div v-else class="p-8 text-center">
                 <div
-                    class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted"
+                    class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-(--lg-soft)"
                 >
                     <KeyRound class="h-7 w-7 text-muted-foreground" />
                 </div>

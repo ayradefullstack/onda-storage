@@ -82,7 +82,7 @@ function confirm(): void {
                     {{ t('oeuvres.replacement.reasonHeading') }}
                 </p>
                 <div
-                    class="rounded border-s-2 border-destructive/40 bg-background/70 px-2 py-1.5 text-foreground"
+                    class="rounded border-s-2 border-destructive/40 bg-(--lg-strong) px-2 py-1.5 text-foreground"
                 >
                     <p
                         v-if="reason"

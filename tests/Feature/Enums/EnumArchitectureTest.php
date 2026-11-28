@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
 /**
  * Every enum column, as the migrations declare it:
  * `unsignedTinyInteger('col')… ->comment(SomeEnum::dbComment())` inside
- * `Schema::create('table', …)`, the alias resolved through that migration's
- * own `use` lines.
+ * `Schema::create('table', …)` or `Schema::table('table', …)`, the alias
+ * resolved through that migration's own `use` lines.
  *
  * @return list<array{table: string, column: string, enum: class-string}>
  */
@@ -29,7 +29,7 @@ function enumColumnsFromMigrations(): array
             $aliases[$use[2] ?? '' ?: class_basename($use[1])] = $use[1];
         }
 
-        preg_match_all("/Schema::create\\('(\\w+)'(.*?)\\n        \\}\\);/s", $source, $tables, PREG_SET_ORDER);
+        preg_match_all("/Schema::(?:create|table)\\('(\\w+)'(.*?)\\n        \\}\\);/s", $source, $tables, PREG_SET_ORDER);
 
         foreach ($tables as [, $table, $body]) {
             preg_match_all("/->unsignedTinyInteger\\('(\\w+)'\\)[^;]*?->comment\\((\\w+)::dbComment\\(\\)\\)/s", $body, $found, PREG_SET_ORDER);
@@ -98,9 +98,10 @@ test('every enum column is a commented tinyint whose owning model casts it to th
 
     // The approved set (Phase 2a): 16 columns over 13 tables, plus the file
     // review decision: media_files.review_status and media_file_reviews
-    // from_status / to_status, and account_audit_logs.action (RBAC phase 2).
-    expect($columns)->toHaveCount(20)
-        ->and(collect($columns)->pluck('table')->unique())->toHaveCount(15);
+    // from_status / to_status, account_audit_logs.action (RBAC phase 2) and
+    // users.dashboard_background_mode (added with Schema::table).
+    expect($columns)->toHaveCount(21)
+        ->and(collect($columns)->pluck('table')->unique())->toHaveCount(16);
 
     foreach ($columns as ['table' => $table, 'column' => $column, 'enum' => $enum]) {
         expect(enum_exists($enum))->toBeTrue("{$table}.{$column}: {$enum} does not exist")

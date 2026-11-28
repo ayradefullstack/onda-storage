@@ -2,6 +2,11 @@
 
 @import 'tw-animate-css';
 @import './onda-tokens.css';
+@import './onda-glass-material.css';
+@import './onda-glass.css';
+@import './onda-glass-widgets.css';
+@import './onda-glass-overlays.css';
+@import './onda-glass-tables.css';
 @import './auth.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

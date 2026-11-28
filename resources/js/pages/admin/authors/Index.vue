@@ -1,32 +1,34 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, ArrowUpDown } from '@lucide/vue';
+import { Eye, FolderArchive, MapPin, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import QuotaBar from '@/components/admin/QuotaBar.vue';
 import {
-    DataTable,
-    DataTableToolbar,
-    DataTableSearch,
-    DataTableFilterPills,
-    DataTablePagination,
-    DataTableEmpty,
-} from '@/components/ui/data-table';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    GlassDataTable,
+    GlassFilterCard,
+    GlassFilterSearch,
+    GlassFilterSelect,
+    GlassPageHeader,
+    HighlightText,
+} from '@/components/ui/glass-table';
+import type {
+    FilterChip,
+    GlassColumn,
+    RowAction,
+    TablePage,
+} from '@/components/ui/glass-table';
 import { useCan } from '@/composables/useCan';
+import { getInitials } from '@/composables/useInitials';
 import { useListFilters } from '@/composables/useListFilters';
-import { formatDate } from '@/lib/format';
+import { daysAgo } from '@/lib/dateRange';
+import { formatBytes, formatDate } from '@/lib/format';
 import { dashboard } from '@/routes/admin';
 import {
     index as authorsIndex,
     show as authorShow,
 } from '@/routes/admin/authors';
+import { index as oeuvresIndex } from '@/routes/admin/oeuvres';
 
 interface AuthorRow {
     uuid: string;
@@ -47,13 +49,7 @@ interface WilayaOption {
 }
 
 const props = defineProps<{
-    authors: {
-        data: AuthorRow[];
-        links: { url: string | null; label: string; active: boolean }[];
-        from: number | null;
-        to: number | null;
-        total: number;
-    };
+    authors: TablePage & { data: AuthorRow[] };
     filters: {
         search: string;
         wilaya: string;
@@ -65,6 +61,8 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 const { can } = useCan();
+const canView = computed(() => can('authors.view'));
+const canListOeuvres = computed(() => can('oeuvre.list'));
 
 defineOptions({
     layout: {
@@ -81,74 +79,49 @@ const list = useListFilters({
     filters: () => props.filters,
     defaults: { search: '', wilaya: '', sort: 'activity', direction: 'desc' },
     only: ['authors'],
+    debounceMs: 250,
 });
-const {
-    values: filterValues,
-    isActive: hasActiveFilters,
-    loading: filtering,
-} = list;
+const { values: filterValues, loading } = list;
 
-// reka-ui refuses an empty-string SelectItem value, so "every wilaya"
-// travels as this sentinel and is mapped back to '' at the boundary.
-const ALL_WILAYAS = '__all';
+// Sorting is not a filter: it does not enable "reset", and reset keeps it.
+const controlsActive = computed(
+    () => filterValues.search.trim() !== '' || filterValues.wilaya !== '',
+);
+// Whether the rows on screen are a filtered set (the server's echo).
+const rowsFiltered = computed(() =>
+    Boolean(props.filters.search || props.filters.wilaya),
+);
 
 function wilayaLabel(w: { name_fr: string; name_ar: string }): string {
     return locale.value === 'ar' ? w.name_ar : w.name_fr;
 }
 
-type SortColumn = 'activity' | 'quota' | 'oeuvres' | 'files' | 'name';
+const wilayaOptions = computed(() =>
+    props.wilayas.map((w) => ({ value: w.uuid, label: wilayaLabel(w) })),
+);
 
-function sortHref(column: SortColumn): string {
-    const direction =
-        props.filters.sort === column && props.filters.direction === 'desc'
-            ? 'asc'
-            : 'desc';
+const chips = computed(() => {
+    const result: FilterChip[] = [];
+    const search = filterValues.search.trim();
 
-    return authorsIndex.url({
-        query: {
-            ...(filterValues.search.trim() !== ''
-                ? { search: filterValues.search.trim() }
-                : {}),
-            ...(filterValues.wilaya !== ''
-                ? { wilaya: filterValues.wilaya }
-                : {}),
-            sort: column,
-            direction,
-        },
-    });
-}
-
-function sortIcon(column: SortColumn) {
-    if (props.filters.sort !== column) {
-        return ArrowUpDown;
-    }
-
-    return props.filters.direction === 'desc' ? ArrowDown : ArrowUp;
-}
-
-const hasResults = computed(() => props.authors.data.length > 0);
-
-const activeFilters = computed(() => {
-    const pills: { key: string; label: string; value: string }[] = [];
-
-    if (filterValues.search.trim()) {
-        pills.push({
+    if (search) {
+        result.push({
             key: 'search',
-            label: t('common.search'),
-            value: `"${filterValues.search.trim()}"`,
+            label: t('admin.authors.colName'),
+            value: `“${search}”`,
         });
     }
 
     if (filterValues.wilaya) {
         const found = props.wilayas.find((w) => w.uuid === filterValues.wilaya);
-        pills.push({
+        result.push({
             key: 'wilaya',
             label: t('admin.authors.colWilaya'),
             value: found ? wilayaLabel(found) : filterValues.wilaya,
         });
     }
 
-    return pills;
+    return result;
 });
 
 function removeFilter(key: string): void {
@@ -158,253 +131,232 @@ function removeFilter(key: string): void {
 }
 
 function clearFilters(): void {
-    list.clear();
+    list.set({ search: '', wilaya: '' });
+}
+
+function sortBy(key: string): void {
+    list.set({
+        sort: key,
+        direction:
+            props.filters.sort === key && props.filters.direction === 'desc'
+                ? 'asc'
+                : 'desc',
+    });
+}
+
+const lastActivity = (row: AuthorRow): string =>
+    row.last_activity_at
+        ? formatDate(row.last_activity_at, locale.value)
+        : t('admin.authors.noActivity');
+
+const columns = computed<GlassColumn<AuthorRow>[]>(() => [
+    {
+        key: 'name',
+        label: t('admin.authors.colName'),
+        primary: true,
+        sortKey: 'name',
+        skeleton: 'identity',
+        value: (row) => `${row.name} — ${row.email}`,
+    },
+    {
+        key: 'wilaya',
+        label: t('admin.authors.colWilaya'),
+        nowrap: true,
+        value: (row) => (row.wilaya ? wilayaLabel(row.wilaya) : '—'),
+    },
+    {
+        key: 'oeuvres',
+        label: t('admin.authors.colOeuvres'),
+        numeric: true,
+        sortKey: 'oeuvres',
+        value: (row) => row.oeuvres_count,
+    },
+    {
+        key: 'files',
+        label: t('admin.authors.colFiles'),
+        numeric: true,
+        sortKey: 'files',
+        value: (row) => row.files_count,
+    },
+    {
+        key: 'storage',
+        label: t('admin.authors.colStorage'),
+        sortKey: 'quota',
+        skeleton: 'bar',
+        value: (row) =>
+            `${formatBytes(row.quota_used_bytes, locale.value)} / ${formatBytes(row.quota_limit_bytes, locale.value)}`,
+    },
+    {
+        key: 'activity',
+        label: t('admin.authors.colLastActivity'),
+        nowrap: true,
+        sortKey: 'activity',
+        value: lastActivity,
+    },
+]);
+
+function actions(row: AuthorRow): RowAction[] {
+    return canView.value
+        ? [
+              {
+                  id: 'view',
+                  label: t('admin.authors.view'),
+                  icon: Eye,
+                  href: authorShow(row.uuid),
+                  testid: 'view',
+              },
+          ]
+        : [];
+}
+
+function more(row: AuthorRow): RowAction[] {
+    return canListOeuvres.value
+        ? [
+              {
+                  id: 'works',
+                  label: t('admin.authors.worksOf'),
+                  icon: FolderArchive,
+                  href: oeuvresIndex({ query: { author: row.uuid } }),
+              },
+          ]
+        : [];
 }
 </script>
 
 <template>
     <Head :title="t('admin.authors.title')" />
 
-    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
-        <div>
-            <h1 class="text-2xl font-semibold tracking-tight">
-                {{ t('admin.authors.title') }}
-            </h1>
-            <p class="mt-1 text-sm text-muted-foreground">
-                {{ t('admin.authors.subtitle') }}
-            </p>
-        </div>
+    <div class="odt-page">
+        <GlassPageHeader
+            :title="t('admin.authors.title')"
+            :subtitle="t('admin.authors.subtitle')"
+            :icon="Users"
+        >
+            <!-- Only an unfiltered total is "how many authors there are". -->
+            <span
+                v-if="!rowsFiltered"
+                class="odt-stat"
+                data-test="authors-total"
+            >
+                {{ t('admin.authors.total') }}:
+                <bdi dir="ltr">{{ authors.total }}</bdi>
+            </span>
+        </GlassPageHeader>
 
-        <DataTable :loading="filtering" data-test="authors-list">
-            <template #toolbar>
-                <DataTableToolbar
-                    :title="t('admin.authors.title')"
-                    :count="authors.total"
-                >
-                    <template #search>
-                        <DataTableSearch
-                            v-model="filterValues.search"
-                            :placeholder="t('admin.authors.searchPlaceholder')"
-                            :debounce="0"
-                            :loading="filtering"
-                            class="w-full sm:w-64"
-                            @submit="list.apply()"
-                            @clear="list.apply()"
-                        />
-                    </template>
-
-                    <template #filters>
-                        <Select
-                            :model-value="filterValues.wilaya || ALL_WILAYAS"
-                            @update:model-value="
-                                (v) =>
-                                    list.set({
-                                        wilaya:
-                                            !v || v === ALL_WILAYAS
-                                                ? ''
-                                                : String(v),
-                                    })
-                            "
-                        >
-                            <SelectTrigger size="sm" class="h-9 w-44">
-                                <SelectValue
-                                    :placeholder="t('admin.authors.allWilayas')"
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem :value="ALL_WILAYAS">{{
-                                    t('admin.authors.allWilayas')
-                                }}</SelectItem>
-                                <SelectItem
-                                    v-for="w in wilayas"
-                                    :key="w.uuid"
-                                    :value="w.uuid"
-                                >
-                                    {{ wilayaLabel(w) }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </template>
-
-                    <template #filter-pills>
-                        <DataTableFilterPills
-                            :filters="activeFilters"
-                            @remove="removeFilter"
-                            @clear-all="clearFilters"
-                        />
-                    </template>
-                </DataTableToolbar>
-            </template>
-
-            <!-- Empty State -->
-            <DataTableEmpty
-                v-if="!hasResults"
-                :title="t('admin.authors.empty')"
-                :description="t('admin.authors.emptyDescription')"
-                :has-active-filters="hasActiveFilters"
-                @clear-filters="clearFilters"
+        <GlassFilterCard
+            :active="controlsActive"
+            :results="authors.total"
+            :chips="chips"
+            @reset="clearFilters"
+            @remove="removeFilter"
+        >
+            <GlassFilterSearch
+                v-model="filterValues.search"
+                :label="t('admin.authors.searchPlaceholder')"
+                wide
+                @submit="list.apply()"
             />
+            <GlassFilterSelect
+                :model-value="filterValues.wilaya"
+                :label="t('admin.authors.allWilayas')"
+                :options="wilayaOptions"
+                :icon="MapPin"
+                @update:model-value="(wilaya) => list.set({ wilaya })"
+            />
+        </GlassFilterCard>
 
-            <!-- Enterprise Table -->
-            <table v-else class="w-full border-collapse text-xs">
-                <thead>
-                    <tr
-                        class="border-b border-border/70 bg-muted/40 font-semibold text-muted-foreground"
+        <GlassDataTable
+            data-test="authors-list"
+            table-id="admin-authors"
+            :title="t('admin.authors.title')"
+            :columns="columns"
+            :rows="authors.data"
+            :row-key="(row) => row.uuid"
+            :row-name="(row) => row.name"
+            :page="authors"
+            :loading="loading"
+            :filtered="rowsFiltered"
+            :empty-title="t('admin.authors.empty')"
+            :filtered-description="t('admin.authors.emptyDescription')"
+            :has-actions="canView || canListOeuvres"
+            :actions="actions"
+            :more="more"
+            :sort="{ key: filters.sort, direction: filters.direction }"
+            @sort="sortBy"
+            @reset="clearFilters"
+            @go="list.goTo"
+            @per-page="list.setPerPage"
+        >
+            <template #cell-name="{ row }">
+                <div class="odt-who">
+                    <span
+                        class="odt-avatar"
+                        :data-tone="row.name.length % 4"
+                        aria-hidden="true"
+                        >{{ getInitials(row.name) }}</span
                     >
-                        <th class="w-12 px-3 py-3 text-center font-medium">
-                            #
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            <Link
-                                :href="sortHref('name')"
-                                :only="['authors', 'filters']"
-                                preserve-state
-                                preserve-scroll
-                                replace
-                                class="inline-flex items-center gap-1 hover:text-foreground"
-                            >
-                                {{ t('admin.authors.colName') }}
-                                <component
-                                    :is="sortIcon('name')"
-                                    :stroke-width="1.75"
-                                    class="size-3"
-                                />
-                            </Link>
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            {{ t('admin.authors.colWilaya') }}
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            <Link
-                                :href="sortHref('oeuvres')"
-                                :only="['authors', 'filters']"
-                                preserve-state
-                                preserve-scroll
-                                replace
-                                class="inline-flex items-center gap-1 hover:text-foreground"
-                            >
-                                {{ t('admin.authors.colOeuvres') }}
-                                <component
-                                    :is="sortIcon('oeuvres')"
-                                    :stroke-width="1.75"
-                                    class="size-3"
-                                />
-                            </Link>
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            <Link
-                                :href="sortHref('files')"
-                                :only="['authors', 'filters']"
-                                preserve-state
-                                preserve-scroll
-                                replace
-                                class="inline-flex items-center gap-1 hover:text-foreground"
-                            >
-                                {{ t('admin.authors.colFiles') }}
-                                <component
-                                    :is="sortIcon('files')"
-                                    :stroke-width="1.75"
-                                    class="size-3"
-                                />
-                            </Link>
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            <Link
-                                :href="sortHref('quota')"
-                                :only="['authors', 'filters']"
-                                preserve-state
-                                preserve-scroll
-                                replace
-                                class="inline-flex items-center gap-1 hover:text-foreground"
-                            >
-                                {{ t('admin.authors.colStorage') }}
-                                <component
-                                    :is="sortIcon('quota')"
-                                    :stroke-width="1.75"
-                                    class="size-3"
-                                />
-                            </Link>
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            <Link
-                                :href="sortHref('activity')"
-                                :only="['authors', 'filters']"
-                                preserve-state
-                                preserve-scroll
-                                replace
-                                class="inline-flex items-center gap-1 hover:text-foreground"
-                            >
-                                {{ t('admin.authors.colLastActivity') }}
-                                <component
-                                    :is="sortIcon('activity')"
-                                    :stroke-width="1.75"
-                                    class="size-3"
-                                />
-                            </Link>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border/60">
-                    <tr
-                        v-for="(author, index) in authors.data"
-                        :key="author.uuid"
-                        class="transition-colors duration-150 hover:bg-muted/40"
-                    >
-                        <td
-                            class="w-12 px-3 py-3.5 text-center text-xs font-medium text-muted-foreground"
+                    <div class="odt-who-text">
+                        <Link
+                            v-if="canView"
+                            data-testid="author-link"
+                            :href="authorShow(row.uuid)"
+                            class="odt-name"
                         >
-                            {{ (authors.from ?? 1) + index }}
-                        </td>
-                        <td class="px-4 py-3.5">
-                            <Link
-                                v-if="can('authors.view')"
-                                data-testid="author-link"
-                                :href="authorShow(author.uuid)"
-                                class="font-medium text-foreground transition-colors hover:text-primary-text"
-                            >
-                                {{ author.name }}
-                            </Link>
-                            <span v-else class="font-medium text-foreground">{{
-                                author.name
-                            }}</span>
-                            <div class="text-xs text-muted-foreground">
-                                <bdi dir="ltr">{{ author.email }}</bdi>
-                            </div>
-                        </td>
-                        <td class="px-4 py-3 text-muted-foreground">
-                            {{
-                                author.wilaya ? wilayaLabel(author.wilaya) : '—'
-                            }}
-                        </td>
-                        <td class="px-4 py-3">
-                            <bdi dir="ltr">{{ author.oeuvres_count }}</bdi>
-                        </td>
-                        <td class="px-4 py-3">
-                            <bdi dir="ltr">{{ author.files_count }}</bdi>
-                        </td>
-                        <td class="min-w-40 px-4 py-3">
-                            <QuotaBar
-                                :used-bytes="author.quota_used_bytes"
-                                :limit-bytes="author.quota_limit_bytes"
-                            />
-                        </td>
-                        <td class="px-4 py-3 text-muted-foreground">
-                            <bdi dir="ltr">{{
-                                author.last_activity_at
-                                    ? formatDate(
-                                          author.last_activity_at,
-                                          locale,
-                                      )
-                                    : t('admin.authors.noActivity')
-                            }}</bdi>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <template #pagination>
-                <DataTablePagination :paginated="authors" show-page-size />
+                            <bdi
+                                ><HighlightText
+                                    :text="row.name"
+                                    :query="filters.search"
+                            /></bdi>
+                        </Link>
+                        <span v-else class="odt-name">
+                            <bdi
+                                ><HighlightText
+                                    :text="row.name"
+                                    :query="filters.search"
+                            /></bdi>
+                        </span>
+                        <span class="odt-sub">
+                            <bdi dir="ltr"
+                                ><HighlightText
+                                    :text="row.email"
+                                    :query="filters.search"
+                            /></bdi>
+                        </span>
+                    </div>
+                </div>
             </template>
-        </DataTable>
+
+            <template #cell-wilaya="{ row }">
+                <span v-if="row.wilaya">{{ wilayaLabel(row.wilaya) }}</span>
+                <span v-else class="odt-muted">—</span>
+            </template>
+
+            <template #cell-oeuvres="{ row }">
+                <bdi dir="ltr">{{ row.oeuvres_count }}</bdi>
+            </template>
+
+            <template #cell-files="{ row }">
+                <bdi dir="ltr">{{ row.files_count }}</bdi>
+            </template>
+
+            <template #cell-storage="{ row }">
+                <div class="odt-store">
+                    <QuotaBar
+                        :used-bytes="row.quota_used_bytes"
+                        :limit-bytes="row.quota_limit_bytes"
+                    />
+                </div>
+            </template>
+
+            <template #cell-activity="{ row }">
+                <div v-if="row.last_activity_at">
+                    <bdi dir="ltr">{{ lastActivity(row) }}</bdi>
+                    <span class="odt-sub">{{
+                        daysAgo(row.last_activity_at, locale)
+                    }}</span>
+                </div>
+                <span v-else class="odt-muted">{{ lastActivity(row) }}</span>
+            </template>
+        </GlassDataTable>
     </div>
 </template>

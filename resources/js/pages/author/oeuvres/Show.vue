@@ -527,32 +527,32 @@ const statusBadge = computed(() => {
         case 'registered':
             return {
                 label: t('oeuvres.show.status.registered'),
-                class: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                tone: 'success',
                 dotClass: 'bg-emerald-500',
             };
         case 'submitted':
             return {
                 label: t('oeuvres.show.status.submitted'),
-                class: 'bg-onda-blue-500/10 text-onda-blue-700 dark:text-onda-blue-300 border-onda-blue-500/30',
+                tone: 'primary',
                 dotClass: 'bg-onda-blue-500 animate-pulse',
             };
         case 'under_review':
             return {
                 label: t('oeuvres.show.status.under_review'),
-                class: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30',
+                tone: 'primary',
                 dotClass: 'bg-purple-500 animate-pulse',
             };
         case 'rejected':
             return {
                 label: t('oeuvres.show.status.rejected'),
-                class: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30',
+                tone: 'danger',
                 dotClass: 'bg-rose-500',
             };
         case 'draft':
         default:
             return {
                 label: t('oeuvres.show.status.draft'),
-                class: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+                tone: 'warning',
                 dotClass: 'bg-amber-500 animate-pulse',
             };
     }
@@ -565,7 +565,7 @@ const statusBadge = computed(() => {
     <!-- With the viewer open the page uses the whole width; without it the
          content keeps a readable measure. -->
     <div
-        class="w-full p-4 sm:p-6 lg:p-8"
+        class="w-full p-4 sm:p-6"
         :class="selectedFile ? '' : 'mx-auto max-w-5xl'"
     >
         <SideViewerLayout
@@ -583,9 +583,9 @@ const statusBadge = computed(() => {
             closable
             @close="closePreview"
         >
-            <div class="space-y-8">
+            <div class="space-y-(--lg-gap)">
                 <!-- Top Hero Navigation & Meta Header -->
-                <div class="space-y-4">
+                <div class="glass space-y-4 p-5">
                     <div
                         class="flex flex-wrap items-center justify-between gap-3"
                     >
@@ -597,10 +597,10 @@ const statusBadge = computed(() => {
                             <span>{{ t('oeuvres.show.backToCatalog') }}</span>
                         </Link>
 
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span
-                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
-                                :class="statusBadge.class"
+                                class="glass-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+                                :data-tone="statusBadge.tone"
                             >
                                 <span
                                     class="size-1.5 rounded-full"
@@ -611,7 +611,7 @@ const statusBadge = computed(() => {
 
                             <span
                                 v-if="oeuvre.code_college_snapshot"
-                                class="rounded-md border border-border/80 bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground"
+                                class="rounded-md border border-(--lg-line) bg-(--lg-soft) px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground"
                             >
                                 <bdi dir="ltr"
                                     >[{{ oeuvre.code_college_snapshot }}]</bdi
@@ -626,7 +626,7 @@ const statusBadge = computed(() => {
                     >
                         <div class="min-w-0 space-y-1">
                             <h1
-                                class="truncate text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+                                class="text-2xl font-bold tracking-tight [overflow-wrap:anywhere] text-foreground sm:text-3xl"
                             >
                                 <bdi>{{ label }}</bdi>
                             </h1>
@@ -657,7 +657,7 @@ const statusBadge = computed(() => {
                             class="shrink-0"
                         >
                             <Button
-                                class="h-10 cursor-pointer gap-2 bg-emerald-600 px-4 text-xs font-semibold text-white shadow-onda-card hover:bg-emerald-700 dark:bg-emerald-500"
+                                class="h-10 cursor-pointer gap-2 bg-accent-strong px-4 text-xs font-semibold text-accent-strong-foreground shadow-onda-card hover:bg-accent-strong/90"
                                 @click="openSubmitDialog"
                             >
                                 <Send class="size-3.5 rtl:rotate-180" />
@@ -750,7 +750,7 @@ const statusBadge = computed(() => {
                                 <!-- Progress Bar -->
                                 <div class="space-y-1.5">
                                     <div
-                                        class="relative h-2.5 w-full overflow-hidden rounded-full bg-muted shadow-inner"
+                                        class="relative h-2.5 w-full overflow-hidden rounded-full bg-(--lg-soft) shadow-inner"
                                         role="progressbar"
                                         :aria-valuenow="progress.satisfied"
                                         aria-valuemin="0"
@@ -831,7 +831,7 @@ const statusBadge = computed(() => {
 
                                     <!-- Mini Quota Bar -->
                                     <div
-                                        class="h-2 w-full overflow-hidden rounded-full bg-muted shadow-inner"
+                                        class="h-2 w-full overflow-hidden rounded-full bg-(--lg-soft) shadow-inner"
                                     >
                                         <div
                                             class="h-full rounded-full transition-all duration-500"
@@ -906,7 +906,9 @@ const statusBadge = computed(() => {
 
                     <!-- Sequence of Required Document Slots -->
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div
+                            class="glass-tint flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3"
+                        >
                             <h2
                                 class="text-base font-bold tracking-tight text-foreground"
                             >
@@ -961,7 +963,7 @@ const statusBadge = computed(() => {
                         v-if="grouped.unassigned.length > 0"
                         class="space-y-3 border-t border-border/80 pt-4"
                     >
-                        <div>
+                        <div class="glass-tint rounded-2xl px-4 py-3">
                             <h2
                                 class="text-sm font-semibold tracking-tight text-foreground"
                             >
@@ -1056,7 +1058,9 @@ const statusBadge = computed(() => {
                     </Card>
 
                     <div class="space-y-4">
-                        <h2 class="text-sm font-semibold text-foreground">
+                        <h2
+                            class="glass-tint w-fit rounded-2xl px-4 py-2 text-sm font-semibold text-foreground"
+                        >
                             {{ t('oeuvres.show.filesTitle') }}
                         </h2>
 

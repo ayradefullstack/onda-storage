@@ -111,7 +111,8 @@ describe('admin/oeuvres/Index', () => {
         expect(html).toContain(en['admin.oeuvres.colTitle']);
         expect(html).toContain('No oeuvres to show yet.');
         expect(html).toContain(en['admin.oeuvres.emptyDraftsHint']);
-        expect(html).toContain('colspan="9"');
+        // Selection + index + 7 data columns + actions.
+        expect(html).toContain('colspan="10"');
         expect(html).not.toContain(en['admin.oeuvres.resetFilters']);
     });
 

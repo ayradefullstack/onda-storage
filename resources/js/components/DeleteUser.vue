@@ -20,7 +20,7 @@ const passwordInput = useTemplateRef('passwordInput');
 </script>
 
 <template>
-    <div class="space-y-6">
+    <div class="glass-strong space-y-6 p-5 sm:p-6">
         <Heading
             variant="small"
             :title="t('settings.delete.title')"

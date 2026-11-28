@@ -30,6 +30,7 @@ const { t } = useI18n();
         :description="description"
         :busy="saving"
         size="lg"
+        side="end"
         form
         @update:open="(o) => emit('update:open', o)"
         @submit="emit('submit')"

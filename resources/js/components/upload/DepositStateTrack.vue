@@ -40,7 +40,7 @@ function nodeClass(step: number): string {
             : 'bg-onda-blue-600 text-white shadow-xs ring-4 ring-onda-blue-500/25 animate-pulse';
     }
 
-    return 'bg-muted text-muted-foreground/50 border border-border/80';
+    return 'bg-muted text-muted-foreground border border-border/80';
 }
 
 function connectorClass(step: number): string {

@@ -113,15 +113,15 @@ function submit(): void {
             </p>
         </div>
 
-        <form class="space-y-8" novalidate @submit.prevent="submit">
-            <section class="space-y-4">
+        <form class="space-y-6" novalidate @submit.prevent="submit">
+            <section class="glass-strong space-y-4 p-4 sm:p-6">
                 <h2 class="text-lg font-semibold">
                     {{ t('admin.accounts.sections.profile') }}
                 </h2>
                 <AccountForm :form="form" mode="create" />
             </section>
 
-            <section class="space-y-4">
+            <section class="glass-strong space-y-4 p-4 sm:p-6">
                 <h2 class="text-lg font-semibold">
                     {{ t('admin.accounts.sections.permissions') }}
                 </h2>

@@ -35,7 +35,7 @@ const user = computed(() => page.props.auth.user);
 
     <h1 class="sr-only">{{ t('settings.profile.pageTitle') }}</h1>
 
-    <div class="flex flex-col space-y-6">
+    <div class="glass-strong flex flex-col space-y-6 p-5 sm:p-6">
         <Heading
             variant="small"
             :title="t('settings.nav.profile')"

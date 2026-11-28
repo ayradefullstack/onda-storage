@@ -140,7 +140,7 @@ function status(row: AccountRow): {
                         >
                             <SelectTrigger
                                 size="sm"
-                                class="h-9 w-44"
+                                class="h-9 w-44 rounded-full"
                                 :aria-label="t('admin.accounts.filters.role')"
                             >
                                 <SelectValue
@@ -177,7 +177,7 @@ function status(row: AccountRow): {
                 <table class="w-full border-collapse text-xs">
                     <thead>
                         <tr
-                            class="border-b border-border/70 bg-muted/40 font-semibold text-muted-foreground"
+                            class="border-b border-border/70 font-semibold text-muted-foreground"
                         >
                             <th class="px-4 py-3 text-start font-medium">
                                 {{ t('admin.accounts.columns.name') }}
@@ -206,22 +206,25 @@ function status(row: AccountRow): {
                         <tr
                             v-for="row in accounts.data"
                             :key="row.uuid"
-                            class="transition-colors hover:bg-muted/40"
                             :data-testid="`account-row-${row.uuid}`"
                         >
                             <td class="px-4 py-3.5">
-                                <Link
-                                    v-if="canView"
-                                    :href="edit(row.uuid)"
-                                    class="font-medium text-foreground hover:text-primary-text"
+                                <div
+                                    class="max-w-[22rem] min-w-[10rem] [overflow-wrap:anywhere] max-md:max-w-[11rem]"
                                 >
-                                    {{ row.name }}
-                                </Link>
-                                <span v-else class="font-medium">{{
-                                    row.name
-                                }}</span>
-                                <div class="text-xs text-muted-foreground">
-                                    <bdi dir="ltr">{{ row.email }}</bdi>
+                                    <Link
+                                        v-if="canView"
+                                        :href="edit(row.uuid)"
+                                        class="font-medium text-foreground hover:text-primary-text"
+                                    >
+                                        {{ row.name }}
+                                    </Link>
+                                    <span v-else class="font-medium">{{
+                                        row.name
+                                    }}</span>
+                                    <div class="text-xs text-muted-foreground">
+                                        <bdi dir="ltr">{{ row.email }}</bdi>
+                                    </div>
                                 </div>
                             </td>
                             <td class="px-4 py-3">
@@ -249,7 +252,7 @@ function status(row: AccountRow): {
                             <td v-if="canView" class="px-4 py-3">
                                 <Link
                                     :href="edit(row.uuid)"
-                                    class="font-medium text-primary-text hover:underline"
+                                    class="pill-btn whitespace-nowrap"
                                 >
                                     {{
                                         row.can_edit

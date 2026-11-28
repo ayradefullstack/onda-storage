@@ -18,35 +18,37 @@ const label = (item: DashboardRecent): string =>
 
 <template>
     <section
-        class="rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
+        class="glass-strong wg"
         aria-labelledby="dashboard-recent-title"
         data-testid="dashboard-recent"
     >
-        <div class="mb-3 flex items-center justify-between gap-2">
-            <h2
-                id="dashboard-recent-title"
-                class="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground sm:text-base"
-            >
-                <Files class="size-4 text-muted-foreground" />
-                {{ t('dashboard.recent.title') }}
-            </h2>
-            <Link
-                :href="index()"
-                class="rounded text-xs font-medium text-primary-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            >
-                {{ t('dashboard.recent.all') }}
-            </Link>
+        <div class="wg-head">
+            <span class="wg-ico" aria-hidden="true">
+                <Files />
+            </span>
+            <div class="wg-title">
+                <h2 id="dashboard-recent-title">
+                    {{ t('dashboard.recent.title') }}
+                </h2>
+            </div>
+            <div class="wg-tools">
+                <Link :href="index()" class="pill-btn">
+                    {{ t('dashboard.recent.all') }}
+                </Link>
+            </div>
         </div>
 
-        <ul class="-mx-2 divide-y divide-border/60">
+        <ul class="wg-list">
             <li v-for="item in recent" :key="item.uuid">
                 <Link
                     :href="show(item.uuid)"
-                    class="flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                    class="flex items-center gap-3 rounded-xl px-2 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     data-testid="recent-row"
                 >
                     <div class="min-w-0 flex-1 space-y-0.5">
-                        <p class="truncate text-sm font-medium text-foreground">
+                        <p
+                            class="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] text-foreground"
+                        >
                             <bdi>{{ label(item) }}</bdi>
                         </p>
                         <!-- No reference here: the app has no reference

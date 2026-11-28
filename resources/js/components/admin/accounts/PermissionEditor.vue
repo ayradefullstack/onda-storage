@@ -168,7 +168,7 @@ function isHighImpact(key: string): boolean {
     <div class="space-y-4">
         <div
             v-if="!readOnly && selectAll.length > 0"
-            class="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2"
+            class="glass-soft flex items-center gap-2 px-3 py-2"
         >
             <Checkbox
                 :id="`${idPrefix}-select-all`"
@@ -199,16 +199,16 @@ function isHighImpact(key: string): boolean {
         <fieldset
             v-for="section in catalog"
             :key="section.key"
-            class="rounded-lg border border-border/70 p-4"
+            class="glass-soft min-w-0 p-4"
             :aria-describedby="error ? errorId : undefined"
         >
-            <legend class="px-1 text-sm font-semibold">
+            <legend class="float-start mb-3 w-full text-sm font-semibold">
                 {{ sectionTitle(section) }}
             </legend>
 
             <div
                 v-if="!readOnly && sectionHasGroupControl(section)"
-                class="mb-3 flex items-center gap-2 border-b border-border/60 pb-3"
+                class="clear-both mb-3 flex items-center gap-2 border-b border-border/60 pb-3"
             >
                 <Checkbox
                     :id="`${idPrefix}-group-${section.key}`"
@@ -245,17 +245,17 @@ function isHighImpact(key: string): boolean {
 
             <p
                 v-else-if="!readOnly && !sectionHasAssignable(section)"
-                class="mb-3 text-xs text-muted-foreground"
+                class="clear-both mb-3 text-xs text-muted-foreground"
                 :data-testid="`perm-none-assignable-${section.key}`"
             >
                 {{ t('permissions.none_assignable') }}
             </p>
 
-            <ul class="space-y-3">
+            <ul class="clear-both space-y-3">
                 <li
                     v-for="item in section.permissions"
                     :key="item.key"
-                    class="flex items-start gap-3"
+                    class="-mx-2 flex items-start gap-3 rounded-xl px-2 py-1 transition-colors focus-within:bg-[var(--lg-soft)] hover:bg-[var(--lg-soft)]"
                 >
                     <Checkbox
                         :id="inputId(item.key)"

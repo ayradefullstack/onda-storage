@@ -14,6 +14,7 @@ use App\Enums\Oeuvre\StatusEnum as OeuvreStatus;
 use App\Enums\Referentiel\StatusEnum as ReferentielStatus;
 use App\Enums\TypeGestion\TypeGestionEnum;
 use App\Enums\UploadSession\StatusEnum as UploadSessionStatus;
+use App\Enums\User\DashboardBackgroundModeEnum;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -41,6 +42,7 @@ dataset('enum_snapshots', [
     'language.direction' => [DirectionEnum::class, 'language.direction', [1 => 'ltr', 2 => 'rtl']],
     'type_gestion.type_gestion' => [TypeGestionEnum::class, 'type_gestion.type_gestion', [1 => 'collective', 2 => 'individual', 3 => 'simple']],
     'referentiel.status' => [ReferentielStatus::class, 'referentiel.status', [1 => 'active', 2 => 'inactive']],
+    'user.dashboard_background_mode' => [DashboardBackgroundModeEnum::class, 'user.dashboard_background_mode', [1 => 'onda3d', 2 => 'gradient', 3 => 'plain', 4 => 'photo']],
 ]);
 
 test('values and keys match the permanent snapshot', function (string $enum, string $labelPath, array $snapshot) {

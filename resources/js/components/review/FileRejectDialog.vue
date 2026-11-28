@@ -90,7 +90,7 @@ function submit(): void {
     >
         <template #icon>
             <div
-                class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 text-destructive"
+                class="flex size-10 shrink-0 items-center justify-center rounded-full border border-danger/20 bg-danger-soft text-danger"
             >
                 <Ban class="size-5" />
             </div>

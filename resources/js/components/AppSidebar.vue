@@ -1,17 +1,7 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import {
-    Files,
-    FolderOpen,
-    Headphones,
-    Stethoscope,
-    Languages,
-    LayoutGrid,
-    Library,
-    UserCog,
-    Users,
-} from '@lucide/vue';
-import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { Headphones, Search, Stethoscope } from '@lucide/vue';
+import { nextTick, onMounted, ref, unref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -32,175 +22,52 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useAppNavigation } from '@/composables/useAppNavigation';
 import { useCan } from '@/composables/useCan';
 import { useDirection } from '@/composables/useDirection';
-import { toUrl } from '@/lib/utils';
-import { vaultDoctor } from '@/routes';
-import { dashboard as adminDashboard } from '@/routes/admin';
-import { index as adminAccountsIndex } from '@/routes/admin/accounts';
-import { index as adminAuthorsIndex } from '@/routes/admin/authors';
-import { index as adminLanguagesIndex } from '@/routes/admin/languages';
-import { index as adminOeuvresIndex } from '@/routes/admin/oeuvres';
-import {
-    colleges as adminReferentielColleges,
-    documents as adminReferentielDocuments,
-    gestions as adminReferentielGestions,
-    membres as adminReferentielMembres,
-    types as adminReferentielTypes,
-} from '@/routes/admin/referentiel';
-import { dashboard as authorDashboard } from '@/routes/author';
-import { index as oeuvresIndex } from '@/routes/oeuvres';
+import { paletteOpen, paletteShortcut } from '@/composables/useGlassShell';
 
 const { t } = useI18n();
-const page = usePage();
-const { isMobile, state } = useSidebar();
+const { isMobile, state, setOpenMobile } = useSidebar();
 
 const { isRtl } = useDirection();
-const { can, isAuthor, isStaff } = useCan();
+const { isAuthor } = useCan();
 
-function isActive(href: Parameters<typeof toUrl>[0]): boolean {
-    return page.url === toUrl(href) || page.url.startsWith(toUrl(href) + '/');
+// Diagnostics returns JSON, so it is a plain link opened in a new tab, not an
+// Inertia visit.
+const { sections, homeHref, diagnostics } = useAppNavigation();
+
+const shortcut = ref('Ctrl K');
+
+onMounted(() => {
+    shortcut.value = paletteShortcut();
+});
+
+/** On a phone the drawer closes first: one dialog at a time. */
+async function openPalette(): Promise<void> {
+    if (unref(isMobile)) {
+        setOpenMobile(false);
+        await nextTick();
+    }
+
+    paletteOpen.value = true;
 }
-
-const mainNavItems = computed<
-    {
-        title: string;
-        href: ReturnType<typeof authorDashboard>;
-        icon: typeof LayoutGrid;
-        active: boolean;
-        badge?: string | number;
-    }[]
->(() => [
-    {
-        title: t('sidebar.nav.overview'),
-        href: authorDashboard(),
-        icon: LayoutGrid,
-        active: isActive(authorDashboard()),
-    },
-    {
-        title: t('sidebar.nav.oeuvres'),
-        href: oeuvresIndex(),
-        icon: Files,
-        active: isActive(oeuvresIndex()),
-    },
-]);
-
-type AdminNavItem = {
-    title: string;
-    href: ReturnType<typeof authorDashboard>;
-    icon: typeof LayoutGrid;
-    active: boolean;
-};
-
-// Referentiel landing: the first tab the account may list. Colleges stays
-// first (the tab an officer wants most), then the tab-bar order.
-const referentielLanding = computed(() => {
-    if (can('referentiel.colleges.list')) {
-        return adminReferentielColleges();
-    }
-
-    if (can('referentiel.types.list')) {
-        return adminReferentielTypes();
-    }
-
-    if (can('referentiel.gestions.list')) {
-        return adminReferentielGestions();
-    }
-
-    if (can('referentiel.members.list')) {
-        return adminReferentielMembres();
-    }
-
-    if (can('referentiel.documents.list')) {
-        return adminReferentielDocuments();
-    }
-
-    return null;
-});
-
-const adminNavItems = computed<AdminNavItem[]>(() => {
-    const items: AdminNavItem[] = [
-        {
-            title: t('sidebar.nav.overview'),
-            href: adminDashboard(),
-            icon: LayoutGrid,
-            active: isActive(adminDashboard()),
-        },
-    ];
-
-    if (can('authors.list')) {
-        items.push({
-            title: t('admin.authors.title'),
-            href: adminAuthorsIndex(),
-            icon: Users,
-            active: isActive(adminAuthorsIndex()),
-        });
-    }
-
-    if (can('oeuvre.list')) {
-        items.push({
-            title: t('admin.oeuvres.title'),
-            href: adminOeuvresIndex(),
-            icon: FolderOpen,
-            active: isActive(adminOeuvresIndex()),
-        });
-    }
-
-    if (referentielLanding.value !== null) {
-        items.push({
-            title: t('admin.referentiel.title'),
-            href: referentielLanding.value,
-            icon: Library,
-            active: page.url.startsWith('/admin/referentiel'),
-        });
-    }
-
-    if (can('language.list')) {
-        items.push({
-            title: t('sidebar.nav.languages'),
-            href: adminLanguagesIndex(),
-            icon: Languages,
-            active: isActive(adminLanguagesIndex()),
-        });
-    }
-
-    if (can('admin_account.list')) {
-        items.push({
-            title: t('sidebar.nav.accounts'),
-            href: adminAccountsIndex(),
-            icon: UserCog,
-            active: isActive(adminAccountsIndex()),
-        });
-    }
-
-    return items;
-});
-
-// Diagnostics returns JSON, so it is a plain link opened in a new tab,
-// not an Inertia visit.
-const showDiagnostics = computed(() => can('technical.vault_doctor.run'));
-const diagnosticsHref = computed(() => vaultDoctor().url);
-
-// An account is author XOR staff: the header logo goes to its own area.
-const homeHref = computed(() =>
-    isStaff.value ? adminDashboard() : authorDashboard(),
-);
 </script>
 
 <template>
     <Sidebar
         collapsible="icon"
-        variant="inset"
+        variant="floating"
         :side="isRtl ? 'right' : 'left'"
-        class="border-sidebar-border/70"
+        class="glass-sidebar"
     >
-        <SidebarHeader class="border-b border-sidebar-border/60 pb-3">
+        <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         size="lg"
+                        class="group-data-[collapsible=icon]:mx-auto"
                         as-child
-                        class="hover:bg-sidebar-accent/60"
                     >
                         <Link :href="homeHref" class="flex items-center gap-3">
                             <AppLogo />
@@ -208,76 +75,54 @@ const homeHref = computed(() =>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
+            <button
+                type="button"
+                class="glass-sb-search"
+                aria-haspopup="dialog"
+                :aria-expanded="paletteOpen"
+                :aria-label="t('sidebar.quickSearch')"
+                :title="t('sidebar.quickSearch')"
+                data-testid="sidebar-quick-search"
+                @click="openPalette"
+            >
+                <Search class="size-4 shrink-0" aria-hidden="true" />
+                <span class="group-data-[collapsible=icon]:hidden">{{
+                    t('sidebar.quickSearch')
+                }}</span>
+                <kbd
+                    dir="ltr"
+                    class="group-data-[collapsible=icon]:hidden"
+                    aria-hidden="true"
+                    >{{ shortcut }}</kbd
+                >
+            </button>
         </SidebarHeader>
 
-        <SidebarContent class="py-2">
-            <template v-if="isAuthor">
-                <!-- Workspace Navigation Group -->
-                <SidebarGroup>
-                    <SidebarGroupLabel
-                        class="text-start text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase"
-                    >
-                        {{ t('sidebar.nav.main') }}
-                    </SidebarGroupLabel>
-                    <SidebarMenu>
-                        <SidebarMenuItem
-                            v-for="item in mainNavItems"
-                            :key="item.title"
-                        >
-                            <SidebarMenuButton
-                                as-child
-                                :is-active="item.active"
-                                :tooltip="item.title"
-                                :tooltip-side="isRtl ? 'left' : 'right'"
-                                class="group relative rounded-lg font-medium transition-colors duration-150 data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary-text dark:data-[active=true]:bg-primary/15 dark:data-[active=true]:text-primary-text"
-                            >
-                                <Link
-                                    :href="item.href"
-                                    class="flex w-full items-center gap-3 text-start"
-                                >
-                                    <component
-                                        :is="item.icon"
-                                        :stroke-width="1.75"
-                                        class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground group-data-[active=true]:text-primary-text"
-                                    />
-                                    <span class="truncate">{{
-                                        item.title
-                                    }}</span>
-                                    <span
-                                        v-if="item.badge"
-                                        class="ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 px-1.5 font-mono text-[10px] font-bold text-primary-text dark:bg-primary/20 dark:text-primary-text"
-                                    >
-                                        {{ item.badge }}
-                                    </span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-                </SidebarGroup>
-            </template>
-
-            <!-- Admin section — clearly separated from the author workspace
-                 above when a user holds both roles, not merged into it. -->
-            <SidebarGroup v-if="isStaff" class="mt-2">
+        <SidebarContent>
+            <!-- One section per account kind: the author workspace or the
+                 administration area, never merged. -->
+            <SidebarGroup v-for="section in sections" :key="section.key">
                 <SidebarGroupLabel
-                    class="text-start text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase"
+                    class="text-start text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
                 >
-                    {{ t('sidebar.nav.adminSection') }}
+                    {{ section.label }}
                 </SidebarGroupLabel>
-                <SidebarMenu>
+                <SidebarMenu class="gap-1">
                     <SidebarMenuItem
-                        v-for="item in adminNavItems"
-                        :key="item.title"
+                        v-for="item in section.items"
+                        :key="item.key"
                     >
                         <SidebarMenuButton
                             as-child
                             :is-active="item.active"
                             :tooltip="item.title"
                             :tooltip-side="isRtl ? 'left' : 'right'"
-                            class="group relative rounded-lg font-medium transition-colors duration-150 data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary-text dark:data-[active=true]:bg-primary/15 dark:data-[active=true]:text-primary-text"
+                            class="group relative h-[42px] font-medium transition-colors duration-150 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center"
                         >
                             <Link
                                 :href="item.href"
+                                :data-key="item.key"
+                                :aria-current="item.active ? 'page' : undefined"
                                 class="flex w-full items-center gap-3 text-start"
                             >
                                 <component
@@ -289,15 +134,17 @@ const homeHref = computed(() =>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem v-if="showDiagnostics">
+                    <SidebarMenuItem
+                        v-if="section.key === 'admin' && diagnostics"
+                    >
                         <SidebarMenuButton
                             as-child
                             :tooltip="t('sidebar.nav.diagnostics')"
                             :tooltip-side="isRtl ? 'left' : 'right'"
-                            class="group relative rounded-lg font-medium transition-colors duration-150"
+                            class="group relative h-[42px] font-medium transition-colors duration-150 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center"
                         >
                             <a
-                                :href="diagnosticsHref"
+                                :href="diagnostics.href"
                                 target="_blank"
                                 rel="noopener"
                                 data-test="nav-diagnostics"
@@ -320,7 +167,7 @@ const homeHref = computed(() =>
             <template v-if="isAuthor">
                 <!-- Expanded view: Full clean card -->
                 <div
-                    class="mx-3 mt-auto mb-2 rounded-xl border border-border bg-card/60 p-3 shadow-xs group-data-[collapsible=icon]:hidden"
+                    class="glass-soft mx-3 mt-auto mb-2 p-3 group-data-[collapsible=icon]:hidden"
                 >
                     <div class="mb-1.5 flex items-center gap-2">
                         <div
@@ -352,7 +199,7 @@ const homeHref = computed(() =>
                         <TooltipTrigger as-child>
                             <a
                                 :href="`tel:${t('sidebar.hotline.number').replace(/\s+/g, '')}`"
-                                class="flex size-8 items-center justify-center rounded-lg border border-border bg-card/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                class="glass-soft flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                                 :aria-label="t('sidebar.hotline.title')"
                             >
                                 <Headphones
@@ -398,7 +245,7 @@ const homeHref = computed(() =>
             </template>
         </SidebarContent>
 
-        <SidebarFooter class="border-t border-sidebar-border/60 pt-2">
+        <SidebarFooter>
             <NavUser />
         </SidebarFooter>
     </Sidebar>

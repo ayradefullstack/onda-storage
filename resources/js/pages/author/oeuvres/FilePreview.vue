@@ -39,6 +39,7 @@ const fileHref = (uuid: string): string =>
         :consultation="consultation"
         :back-href="show(oeuvre.uuid).url"
         :file-href="fileHref"
+        class="glass-strong mx-2.5"
         details
     />
 </template>

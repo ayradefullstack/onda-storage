@@ -235,7 +235,7 @@ const getOeuvreCategoryMeta = (title: string, description?: string | null) => {
             colorClass:
                 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
             badgeClass:
-                'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+                'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30',
         };
     }
 
@@ -388,17 +388,7 @@ const resetFilters = () => list.clear();
 
     <div class="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         <!-- 1. Top Sovereign Hero Banner -->
-        <div
-            class="relative overflow-hidden rounded-3xl border border-onda-blue-500/20 bg-gradient-to-br from-onda-blue-50/70 via-card to-card p-5 shadow-xs sm:p-8 dark:border-border/80 dark:from-onda-blue-950/30 dark:via-card dark:to-card"
-        >
-            <!-- Decorative Ambient Glows -->
-            <div
-                class="pointer-events-none absolute -end-20 -top-20 size-80 rounded-full bg-gradient-to-br from-onda-blue-500/15 via-onda-teal-500/15 to-transparent blur-3xl dark:from-onda-blue-600/25 dark:via-onda-teal-600/20"
-            />
-            <div
-                class="pointer-events-none absolute -start-12 -bottom-12 size-64 rounded-full bg-onda-teal-500/10 blur-2xl dark:bg-onda-teal-500/15"
-            />
-
+        <div class="glass-strong p-5 sm:p-8">
             <div
                 class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center"
             >
@@ -415,7 +405,7 @@ const resetFilters = () => list.clear();
                         </Badge>
 
                         <span
-                            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-success dark:bg-emerald-500/20"
                         >
                             <span
                                 class="size-1.5 animate-pulse rounded-full bg-emerald-500"
@@ -446,13 +436,13 @@ const resetFilters = () => list.clear();
                 <div class="flex shrink-0 flex-wrap items-center gap-3">
                     <Button
                         as-child
-                        class="h-11 cursor-pointer gap-2 rounded-xl bg-gradient-to-r from-onda-blue-600 to-onda-blue-700 px-5 text-sm font-semibold text-white shadow-lg shadow-onda-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-onda-blue-700 hover:to-onda-blue-800 hover:shadow-onda-blue-600/40 active:translate-y-0 dark:from-onda-blue-500 dark:to-onda-blue-600 dark:text-gray-950"
+                        class="h-11 cursor-pointer gap-2 rounded-full px-5 text-sm font-semibold"
                     >
                         <Link :href="create()">
                             <FolderPlus class="size-4.5" />
                             <span>{{ t('oeuvres.index.newOeuvre') }}</span>
                             <kbd
-                                class="hidden rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white uppercase sm:inline-block dark:bg-black/20 dark:text-gray-950"
+                                class="hidden rounded-md bg-black/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary-foreground uppercase sm:inline-block"
                                 >⌘N</kbd
                             >
                         </Link>
@@ -464,16 +454,14 @@ const resetFilters = () => list.clear();
         <!-- 2. KPI Metrics Ribbon -->
         <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <!-- Total Works -->
-            <Card
-                class="group relative overflow-hidden border-border/80 bg-card/70 backdrop-blur-xs transition-all duration-300 hover:border-onda-blue-500/40 hover:shadow-xs"
-            >
+            <Card class="group relative overflow-hidden">
                 <CardContent class="p-4 sm:p-5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-medium text-muted-foreground">
                             {{ t('oeuvres.index.statTotal') }}
                         </span>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-onda-blue-500/10 text-onda-blue-600 transition-transform group-hover:scale-110 dark:text-onda-blue-400"
+                            class="flex size-8 items-center justify-center rounded-full bg-onda-blue-500/10 text-onda-blue-600 transition-transform group-hover:scale-110 dark:text-onda-blue-400"
                         >
                             <FolderKanban class="size-4.5" />
                         </div>
@@ -496,23 +484,21 @@ const resetFilters = () => list.clear();
             </Card>
 
             <!-- Registered & Protected -->
-            <Card
-                class="group relative overflow-hidden border-border/80 bg-card/70 backdrop-blur-xs transition-all duration-300 hover:border-emerald-500/40 hover:shadow-xs"
-            >
+            <Card class="group relative overflow-hidden">
                 <CardContent class="p-4 sm:p-5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-medium text-muted-foreground">
                             {{ t('oeuvres.index.statRegistered') }}
                         </span>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 transition-transform group-hover:scale-110 dark:text-emerald-400"
+                            class="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 transition-transform group-hover:scale-110 dark:text-emerald-400"
                         >
                             <ShieldCheck class="size-4.5" />
                         </div>
                     </div>
                     <div class="mt-3 flex items-baseline gap-2">
                         <span
-                            class="text-2xl font-black tracking-tight text-emerald-600 sm:text-3xl dark:text-emerald-400"
+                            class="text-2xl font-black tracking-tight text-success sm:text-3xl"
                         >
                             <CountUp :value="registeredCount" />
                         </span>
@@ -524,23 +510,21 @@ const resetFilters = () => list.clear();
             </Card>
 
             <!-- In Review / Under Process -->
-            <Card
-                class="group relative overflow-hidden border-border/80 bg-card/70 backdrop-blur-xs transition-all duration-300 hover:border-amber-500/40 hover:shadow-xs"
-            >
+            <Card class="group relative overflow-hidden">
                 <CardContent class="p-4 sm:p-5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-medium text-muted-foreground">
                             {{ t('oeuvres.index.statUnderReview') }}
                         </span>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 transition-transform group-hover:scale-110 dark:text-amber-400"
+                            class="flex size-8 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 transition-transform group-hover:scale-110 dark:text-amber-400"
                         >
                             <Clock class="size-4.5" />
                         </div>
                     </div>
                     <div class="mt-3 flex items-baseline gap-2">
                         <span
-                            class="text-2xl font-black tracking-tight text-amber-600 sm:text-3xl dark:text-amber-400"
+                            class="text-2xl font-black tracking-tight text-warning sm:text-3xl"
                         >
                             <CountUp :value="underReviewCount" />
                         </span>
@@ -556,16 +540,14 @@ const resetFilters = () => list.clear();
             </Card>
 
             <!-- Total Digital Files -->
-            <Card
-                class="group relative overflow-hidden border-border/80 bg-card/70 backdrop-blur-xs transition-all duration-300 hover:border-onda-teal-500/40 hover:shadow-xs"
-            >
+            <Card class="group relative overflow-hidden">
                 <CardContent class="p-4 sm:p-5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-medium text-muted-foreground">
                             {{ t('oeuvres.index.statFiles') }}
                         </span>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-onda-teal-500/10 text-onda-teal-600 transition-transform group-hover:scale-110 dark:text-onda-teal-400"
+                            class="flex size-8 items-center justify-center rounded-full bg-onda-teal-500/10 text-onda-teal-600 transition-transform group-hover:scale-110 dark:text-onda-teal-400"
                         >
                             <Files class="size-4.5" />
                         </div>
@@ -587,11 +569,8 @@ const resetFilters = () => list.clear();
         <!-- 3. Zero Works State (No Works at all in account) -->
         <div
             v-if="props.oeuvres.total === 0 && (props.counts.all ?? 0) === 0"
-            class="relative overflow-hidden rounded-3xl border border-dashed border-border/90 bg-card/60 p-8 text-center backdrop-blur-xs sm:p-14"
+            class="glass-strong p-8 text-center sm:p-14"
         >
-            <div
-                class="pointer-events-none absolute inset-0 bg-radial from-onda-blue-500/5 via-transparent to-transparent"
-            />
             <div class="relative z-10 mx-auto max-w-md space-y-4">
                 <div
                     class="mx-auto flex size-16 items-center justify-center rounded-2xl border border-onda-blue-500/20 bg-gradient-to-br from-onda-blue-500/10 to-onda-teal-500/10 text-onda-blue-600 shadow-md dark:text-onda-blue-400"
@@ -615,7 +594,7 @@ const resetFilters = () => list.clear();
                 <div class="pt-2">
                     <Button
                         as-child
-                        class="h-11 cursor-pointer gap-2 rounded-xl bg-gradient-to-r from-onda-blue-600 to-onda-blue-700 px-6 font-semibold text-white shadow-lg shadow-onda-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-onda-blue-700 hover:to-onda-blue-800 hover:shadow-onda-blue-600/40"
+                        class="h-11 cursor-pointer gap-2 rounded-full px-6 font-semibold"
                     >
                         <Link :href="create()">
                             <Plus class="size-4" />
@@ -653,7 +632,7 @@ const resetFilters = () => list.clear();
                             />
                             <select
                                 v-model="filterValues.sort"
-                                class="input-premium h-9 cursor-pointer appearance-none rounded-lg bg-background ps-8 pe-8 text-xs font-medium text-foreground focus:outline-none"
+                                class="glass-field h-9 cursor-pointer appearance-none rounded-full border ps-8 pe-8 text-xs font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                             >
                                 <option value="newest">
                                     {{ t('oeuvres.index.sortNewest') }}
@@ -673,17 +652,12 @@ const resetFilters = () => list.clear();
 
                     <template #actions>
                         <!-- View Mode Switcher -->
-                        <div
-                            class="flex items-center rounded-lg border border-border/60 bg-muted/40 p-0.5"
-                        >
+                        <div class="pill-seg" role="group">
                             <button
                                 type="button"
-                                :class="[
-                                    'cursor-pointer rounded-md p-1.5 transition-all',
-                                    viewMode === 'list'
-                                        ? 'bg-background text-onda-blue-600 shadow-xs dark:text-onda-blue-400'
-                                        : 'text-muted-foreground hover:text-foreground',
-                                ]"
+                                class="cursor-pointer"
+                                :aria-pressed="viewMode === 'list'"
+                                :aria-label="t('oeuvres.index.list')"
                                 :title="t('oeuvres.index.list')"
                                 @click="viewMode = 'list'"
                             >
@@ -691,12 +665,9 @@ const resetFilters = () => list.clear();
                             </button>
                             <button
                                 type="button"
-                                :class="[
-                                    'cursor-pointer rounded-md p-1.5 transition-all',
-                                    viewMode === 'grid'
-                                        ? 'bg-background text-onda-blue-600 shadow-xs dark:text-onda-blue-400'
-                                        : 'text-muted-foreground hover:text-foreground',
-                                ]"
+                                class="cursor-pointer"
+                                :aria-pressed="viewMode === 'grid'"
+                                :aria-label="t('oeuvres.index.grid')"
                                 :title="t('oeuvres.index.grid')"
                                 @click="viewMode = 'grid'"
                             >
@@ -706,98 +677,110 @@ const resetFilters = () => list.clear();
                     </template>
 
                     <template #tabs>
-                        <div
-                            class="flex items-center gap-1 overflow-x-auto rounded-lg border border-border/60 bg-muted/40 p-1 text-xs"
-                        >
+                        <div class="pill-seg text-xs" role="group">
                             <button
                                 type="button"
                                 :class="[
-                                    'cursor-pointer rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition-all',
+                                    'cursor-pointer whitespace-nowrap',
                                     filterValues.status === ''
-                                        ? 'bg-background font-semibold text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground',
+                                        ? 'font-semibold'
+                                        : '',
                                 ]"
+                                :aria-pressed="filterValues.status === ''"
                                 @click="setStatus('')"
                             >
                                 {{ t('oeuvres.index.filterAll') }}
-                                <span class="ms-1 text-[10px] opacity-70"
+                                <span class="ms-1 text-[10px] tabular-nums"
                                     >({{ totalOeuvresCount }})</span
                                 >
                             </button>
                             <button
                                 type="button"
                                 :class="[
-                                    'cursor-pointer rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition-all',
+                                    'cursor-pointer whitespace-nowrap',
                                     filterValues.status === 'draft'
-                                        ? 'bg-background font-semibold text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground',
+                                        ? 'font-semibold'
+                                        : '',
                                 ]"
+                                :aria-pressed="filterValues.status === 'draft'"
                                 @click="setStatus('draft')"
                             >
                                 {{ t('oeuvres.index.filterDraft') }}
-                                <span class="ms-1 text-[10px] opacity-70"
+                                <span class="ms-1 text-[10px] tabular-nums"
                                     >({{ draftCount }})</span
                                 >
                             </button>
                             <button
                                 type="button"
                                 :class="[
-                                    'cursor-pointer rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition-all',
+                                    'cursor-pointer whitespace-nowrap',
                                     filterValues.status === 'submitted'
-                                        ? 'bg-background font-semibold text-amber-600 shadow-xs dark:text-amber-400'
-                                        : 'text-muted-foreground hover:text-foreground',
+                                        ? 'font-semibold'
+                                        : '',
                                 ]"
+                                :aria-pressed="
+                                    filterValues.status === 'submitted'
+                                "
                                 @click="setStatus('submitted')"
                             >
                                 {{ t('oeuvres.status.submitted') }}
-                                <span class="ms-1 text-[10px] opacity-70"
+                                <span class="ms-1 text-[10px] tabular-nums"
                                     >({{ counts.submitted ?? 0 }})</span
                                 >
                             </button>
                             <button
                                 type="button"
                                 :class="[
-                                    'cursor-pointer rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition-all',
+                                    'cursor-pointer whitespace-nowrap',
                                     filterValues.status === 'under_review'
-                                        ? 'bg-background font-semibold text-sky-600 shadow-xs dark:text-sky-400'
-                                        : 'text-muted-foreground hover:text-foreground',
+                                        ? 'font-semibold'
+                                        : '',
                                 ]"
+                                :aria-pressed="
+                                    filterValues.status === 'under_review'
+                                "
                                 @click="setStatus('under_review')"
                             >
                                 {{ t('oeuvres.index.filterUnderReview') }}
-                                <span class="ms-1 text-[10px] opacity-70"
+                                <span class="ms-1 text-[10px] tabular-nums"
                                     >({{ counts.under_review ?? 0 }})</span
                                 >
                             </button>
                             <button
                                 type="button"
                                 :class="[
-                                    'cursor-pointer rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition-all',
+                                    'cursor-pointer whitespace-nowrap',
                                     filterValues.status === 'registered'
-                                        ? 'bg-background font-semibold text-emerald-600 shadow-xs dark:text-emerald-400'
-                                        : 'text-muted-foreground hover:text-foreground',
+                                        ? 'font-semibold'
+                                        : '',
                                 ]"
+                                :aria-pressed="
+                                    filterValues.status === 'registered'
+                                "
                                 @click="setStatus('registered')"
                             >
                                 {{ t('oeuvres.index.filterRegistered') }}
-                                <span class="ms-1 text-[10px] opacity-70"
+                                <span class="ms-1 text-[10px] tabular-nums"
                                     >({{ registeredCount }})</span
                                 >
                             </button>
                             <button
                                 type="button"
                                 :class="[
-                                    'cursor-pointer rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition-all',
+                                    'cursor-pointer whitespace-nowrap',
                                     filterValues.status === 'rejected'
-                                        ? 'bg-background font-semibold text-rose-600 shadow-xs dark:text-rose-400'
+                                        ? 'font-semibold text-danger!'
                                         : rejectedCount > 0
-                                          ? 'text-rose-600 hover:text-rose-700 dark:text-rose-400'
-                                          : 'text-muted-foreground hover:text-foreground',
+                                          ? 'text-danger!'
+                                          : '',
                                 ]"
+                                :aria-pressed="
+                                    filterValues.status === 'rejected'
+                                "
                                 @click="setStatus('rejected')"
                             >
                                 {{ t('oeuvres.status.rejected') }}
-                                <span class="ms-1 text-[10px] opacity-70"
+                                <span class="ms-1 text-[10px] tabular-nums"
                                     >({{ rejectedCount }})</span
                                 >
                             </button>
@@ -836,7 +819,7 @@ const resetFilters = () => list.clear();
                     v-for="(oeuvre, i) in visibleOeuvres"
                     :key="oeuvre.uuid"
                     :style="{ '--motion-index': i }"
-                    class="group motion-fade-up relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-onda-blue-500/40 hover:shadow-xl hover:shadow-onda-blue-600/5 dark:bg-card/90 dark:hover:border-onda-blue-400/40"
+                    class="group glass-soft motion-fade-up relative flex flex-col justify-between overflow-hidden p-5 transition-[translate] duration-150 hover:-translate-y-px"
                 >
                     <!-- Top Card Bar: Category & Status Badge -->
                     <div>
@@ -895,7 +878,7 @@ const resetFilters = () => list.clear();
                                 class="block group-hover:text-onda-blue-600 dark:group-hover:text-onda-blue-400"
                             >
                                 <h2
-                                    class="line-clamp-1 text-base font-bold tracking-tight text-foreground transition-colors"
+                                    class="line-clamp-2 text-base font-bold tracking-tight [overflow-wrap:anywhere] text-foreground transition-colors"
                                     :title="oeuvre.label"
                                 >
                                     {{ oeuvre.label }}
@@ -922,7 +905,7 @@ const resetFilters = () => list.clear();
                             class="flex items-center justify-between text-xs text-muted-foreground"
                         >
                             <div
-                                class="flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 font-medium text-foreground/90"
+                                class="glass-soft flex items-center gap-1.5 rounded-full! px-2.5 py-1 font-medium text-foreground"
                             >
                                 <Files
                                     class="size-3.5 text-onda-blue-600 dark:text-onda-blue-400"
@@ -946,7 +929,7 @@ const resetFilters = () => list.clear();
                             <!-- Quick Copy UUID Button -->
                             <button
                                 type="button"
-                                class="flex cursor-pointer items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-2 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                class="pill-btn cursor-pointer font-mono"
                                 :title="oeuvre.uuid"
                                 @click="copyOeuvreUuid(oeuvre.uuid)"
                             >
@@ -978,7 +961,7 @@ const resetFilters = () => list.clear();
                             <Button
                                 as-child
                                 size="sm"
-                                class="h-8.5 cursor-pointer gap-1.5 rounded-xl bg-onda-blue-600/10 px-3 text-xs font-semibold text-onda-blue-700 transition-all hover:bg-onda-blue-600 hover:text-white dark:bg-onda-blue-500/20 dark:text-onda-blue-300 dark:hover:bg-onda-blue-500 dark:hover:text-gray-950"
+                                class="h-8.5 cursor-pointer gap-1.5 rounded-full bg-onda-blue-600/10 px-3 text-xs font-semibold text-onda-blue-700 transition-all hover:bg-onda-blue-600 hover:text-white dark:bg-onda-blue-500/20 dark:text-onda-blue-300 dark:hover:bg-onda-blue-500 dark:hover:text-gray-950"
                             >
                                 <Link :href="show(oeuvre.uuid)">
                                     <span>{{
@@ -1001,7 +984,7 @@ const resetFilters = () => list.clear();
             >
                 <thead>
                     <tr
-                        class="border-b border-border/70 bg-muted/40 font-semibold text-muted-foreground"
+                        class="border-b border-border/70 font-semibold text-muted-foreground"
                     >
                         <th class="w-12 px-3 py-3 text-center font-medium">
                             #
@@ -1037,8 +1020,8 @@ const resetFilters = () => list.clear();
                         :class="[
                             'group transition-colors duration-150',
                             oeuvre.status === 'rejected'
-                                ? 'bg-rose-500/[0.04] hover:bg-rose-500/[0.08] dark:bg-rose-500/[0.07] dark:hover:bg-rose-500/[0.11]'
-                                : 'hover:bg-muted/40',
+                                ? 'bg-rose-500/[0.04] hover:bg-rose-500/[0.08]! dark:bg-rose-500/[0.07] dark:hover:bg-rose-500/[0.11]!'
+                                : '',
                         ]"
                     >
                         <td
@@ -1081,7 +1064,7 @@ const resetFilters = () => list.clear();
                                 </div>
                                 <div class="min-w-0 space-y-0.5">
                                     <bdi
-                                        class="block max-w-xs truncate font-bold text-foreground transition-colors group-hover:text-onda-blue-600 sm:max-w-sm md:max-w-md dark:group-hover:text-onda-blue-400"
+                                        class="line-clamp-2 max-w-xs min-w-40 font-bold [overflow-wrap:anywhere] text-foreground transition-colors group-hover:text-onda-blue-600 max-md:max-w-[12rem] sm:max-w-sm md:max-w-md dark:group-hover:text-onda-blue-400"
                                     >
                                         {{ oeuvre.label }}
                                     </bdi>
@@ -1123,9 +1106,7 @@ const resetFilters = () => list.clear();
                                 class="block truncate text-muted-foreground"
                                 >{{ oeuvre.college_name }}</bdi
                             >
-                            <span v-else class="text-muted-foreground/60"
-                                >—</span
-                            >
+                            <span v-else class="text-muted-foreground">—</span>
                         </td>
 
                         <!-- Documents progress -->
@@ -1159,7 +1140,7 @@ const resetFilters = () => list.clear();
                             </div>
                             <span
                                 v-else
-                                class="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 font-mono text-muted-foreground"
+                                class="glass-soft inline-flex items-center gap-1 rounded-full! px-2.5 py-0.5 font-mono text-muted-foreground"
                             >
                                 <Files class="size-3 opacity-70" />
                                 <bdi>{{ oeuvre.media_files_count }}</bdi>

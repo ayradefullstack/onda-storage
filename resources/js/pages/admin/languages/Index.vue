@@ -173,12 +173,12 @@ const toggle = (row: LanguageRow) =>
             {{ message(errors.language) }}
         </p>
 
-        <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="glass-strong glass-table">
             <TableScroll>
                 <table class="w-full border-collapse text-xs">
                     <thead>
                         <tr
-                            class="border-b border-border bg-muted/40 text-muted-foreground"
+                            class="border-b border-border text-muted-foreground"
                         >
                             <th class="px-3 py-2.5 text-start font-medium">
                                 {{ t('admin.languages.col.language') }}
@@ -198,11 +198,7 @@ const toggle = (row: LanguageRow) =>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/70">
-                        <tr
-                            v-for="row in languages"
-                            :key="row.code"
-                            class="transition-colors hover:bg-accent/30"
-                        >
+                        <tr v-for="row in languages" :key="row.code">
                             <td class="px-3 py-2">
                                 <bdi class="block font-medium">{{
                                     row.native_name
@@ -221,15 +217,15 @@ const toggle = (row: LanguageRow) =>
                             <td class="space-x-1 px-3 py-2 rtl:space-x-reverse">
                                 <span
                                     v-if="row.is_default"
-                                    class="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary-text"
+                                    class="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-text"
                                     >{{ t('admin.languages.default') }}</span
                                 >
                                 <span
-                                    class="rounded px-1.5 py-0.5 text-[11px] font-medium"
+                                    class="rounded-full px-2 py-0.5 text-[11px] font-medium"
                                     :class="
                                         row.is_active
-                                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                            : 'bg-muted text-muted-foreground'
+                                            ? 'bg-success-soft text-success'
+                                            : 'glass-soft rounded-full! text-muted-foreground'
                                     "
                                     >{{
                                         row.is_active
@@ -239,7 +235,7 @@ const toggle = (row: LanguageRow) =>
                                 >
                                 <span
                                     v-if="!row.has_bundle"
-                                    class="rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+                                    class="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning"
                                     :title="t('admin.languages.noBundleHint')"
                                     >{{ t('admin.languages.noBundle') }}</span
                                 >
@@ -341,7 +337,7 @@ const toggle = (row: LanguageRow) =>
                         <select
                             id="lang_direction"
                             v-model="form.direction"
-                            class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            class="glass-field h-9 w-full rounded-lg border px-2 text-sm"
                         >
                             <option value="ltr">LTR</option>
                             <option value="rtl">RTL</option>

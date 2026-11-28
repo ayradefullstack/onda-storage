@@ -91,9 +91,9 @@ async function copyHash(): Promise<void> {
 </script>
 
 <template>
-    <div class="rounded-lg border border-border p-4">
+    <div class="glass-soft p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div class="min-w-0 [overflow-wrap:anywhere]">
                 <p class="font-medium" :title="file.original_name">
                     <bdi dir="ltr">{{
                         truncateFilenameMiddle(file.original_name, 60)

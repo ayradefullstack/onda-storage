@@ -15,7 +15,7 @@ defineProps<Props>();
     <div
         :class="
             cn(
-                'relative overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs transition-colors',
+                'glass-strong glass-table relative overflow-hidden transition-colors',
                 $props.class,
             )
         "

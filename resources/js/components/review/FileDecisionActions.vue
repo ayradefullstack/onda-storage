@@ -285,20 +285,18 @@ function openReject(): void {
                     <button
                         v-if="can('accept')"
                         type="button"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
+                        class="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
                         :disabled="busy !== null"
                         data-testid="file-revise-accept"
                         @click="act('accept')"
                     >
-                        <Check
-                            class="size-4 text-emerald-600 dark:text-emerald-400"
-                        />
+                        <Check class="size-4 text-success" />
                         {{ t('review.file.accept') }}
                     </button>
                     <button
                         v-if="can('reject')"
                         type="button"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-destructive outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
+                        class="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1.5 text-start text-sm text-destructive outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
                         :disabled="busy !== null"
                         data-testid="file-revise-reject"
                         @click="openReject"
@@ -313,7 +311,7 @@ function openReject(): void {
                     <button
                         v-if="can('reset')"
                         type="button"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
+                        class="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
                         :disabled="busy !== null"
                         data-testid="file-revise-reset"
                         @click="act('reset')"

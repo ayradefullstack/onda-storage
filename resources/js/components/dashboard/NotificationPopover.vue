@@ -306,7 +306,7 @@ function iconColor(item: NotificationRow): string {
             <Button
                 variant="ghost"
                 size="icon"
-                class="relative h-9 w-9 rounded-lg text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                class="glass-iconbtn relative text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 :aria-label="
                     unreadCount > 0
                         ? `${t('dashboard.notifications.title')} — ${t('dashboard.notifications.unreadCount', { count: unreadCount })}`
@@ -329,7 +329,7 @@ function iconColor(item: NotificationRow): string {
 
         <DropdownMenuContent
             align="end"
-            class="w-80 rounded-xl border border-border/80 bg-popover/95 p-0 shadow-xl backdrop-blur-md sm:w-96"
+            class="w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border/80 bg-popover p-0 shadow-xl sm:w-96"
         >
             <div
                 class="flex items-center justify-between border-b border-border/60 px-4 py-3"

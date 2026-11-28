@@ -77,7 +77,7 @@ const hasValue = computed(() => internalValue.value.length > 0);
     <div :class="cn('relative w-full max-w-xs sm:max-w-sm', $props.class)">
         <!-- Leading Search Icon / Loading Spinner -->
         <span
-            class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/70"
+            class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
         >
             <Loader2
@@ -94,15 +94,16 @@ const hasValue = computed(() => internalValue.value.length > 0);
 
         <!-- Input Field -->
         <input
+            data-slot="table-search"
             :value="internalValue"
             type="text"
             :placeholder="placeholder"
             :class="
                 cn(
-                    'h-9 w-full rounded-lg border border-input bg-background/50 px-3 ps-9 text-xs transition-colors duration-150',
+                    'h-9 w-full rounded-full border border-input bg-background/50 px-3 ps-9 text-xs transition-colors duration-150',
                     hasValue ? 'pe-8' : '',
-                    'placeholder:text-muted-foreground/60 text-foreground',
-                    'focus:bg-background focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40',
+                    'placeholder:text-muted-foreground text-foreground',
+                    'focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40',
                 )
             "
             @input="handleInput"
@@ -113,7 +114,7 @@ const hasValue = computed(() => internalValue.value.length > 0);
         <button
             v-if="hasValue"
             type="button"
-            class="absolute end-2 top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            class="absolute end-2 top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             :title="t('common.clear')"
             :aria-label="t('common.clear')"
             @click="handleClear"

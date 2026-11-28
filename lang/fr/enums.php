@@ -100,4 +100,12 @@ return [
             'staff_provisioned' => 'Compte initialisé',
         ],
     ],
+    'user' => [
+        'dashboard_background_mode' => [
+            'onda3d' => 'Scène 3D',
+            'gradient' => 'Dégradé',
+            'plain' => 'Uni',
+            'photo' => 'Photo',
+        ],
+    ],
 ];

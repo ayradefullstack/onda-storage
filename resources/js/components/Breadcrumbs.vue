@@ -30,11 +30,13 @@ const label = (title: string): string => (te(title) ? t(title) : title);
 
 <template>
     <Breadcrumb>
-        <BreadcrumbList>
+        <BreadcrumbList class="min-w-0 flex-nowrap">
             <template v-for="(item, index) in breadcrumbs" :key="index">
                 <BreadcrumbItem>
                     <template v-if="index === breadcrumbs.length - 1">
-                        <BreadcrumbPage>{{ label(item.title) }}</BreadcrumbPage>
+                        <BreadcrumbPage class="block max-w-[32ch] truncate">{{
+                            label(item.title)
+                        }}</BreadcrumbPage>
                     </template>
                     <template v-else>
                         <BreadcrumbLink as-child>

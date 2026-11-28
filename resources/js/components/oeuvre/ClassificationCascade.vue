@@ -155,11 +155,11 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
     <div class="relative space-y-5">
         <!-- STEP 1: Type de déclarant -->
         <div
-            class="group relative rounded-2xl border p-4 transition-all duration-300 sm:p-5"
+            class="glass-soft group relative border p-4 transition-all duration-300 sm:p-5"
             :class="[
                 selection.register_type_id !== null
-                    ? 'border-border/80 bg-card/70 shadow-xs'
-                    : 'border-onda-blue-500/50 bg-card shadow-sm ring-2 ring-onda-blue-500/15',
+                    ? 'border-border/80'
+                    : 'border-onda-blue-500/50 ring-2 ring-onda-blue-500/15',
             ]"
         >
             <div class="mb-3.5 flex items-start justify-between gap-3">
@@ -187,7 +187,7 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
                                 {{ t('oeuvres.classification.type') }}
                             </h3>
                             <span
-                                class="font-mono text-[11px] text-muted-foreground/80"
+                                class="font-mono text-[11px] text-muted-foreground"
                             >
                                 (1/{{ totalSteps }})
                             </span>
@@ -232,11 +232,11 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
         >
             <div
                 v-if="showGestionStep"
-                class="group relative rounded-2xl border p-4 transition-all duration-300 sm:p-5"
+                class="glass-soft group relative border p-4 transition-all duration-300 sm:p-5"
                 :class="[
                     selection.type_gestion_id !== null
-                        ? 'border-border/80 bg-card/70 shadow-xs'
-                        : 'border-onda-blue-500/50 bg-card shadow-sm ring-2 ring-onda-blue-500/15',
+                        ? 'border-border/80'
+                        : 'border-onda-blue-500/50 ring-2 ring-onda-blue-500/15',
                 ]"
             >
                 <div class="mb-3.5 flex items-start justify-between gap-3">
@@ -264,7 +264,7 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
                                     {{ t('oeuvres.classification.gestion') }}
                                 </h3>
                                 <span
-                                    class="font-mono text-[11px] text-muted-foreground/80"
+                                    class="font-mono text-[11px] text-muted-foreground"
                                 >
                                     (2/{{ totalSteps }})
                                 </span>
@@ -323,11 +323,11 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
         >
             <div
                 v-if="showCollegeStep"
-                class="group relative rounded-2xl border p-4 transition-all duration-300 sm:p-5"
+                class="glass-soft group relative border p-4 transition-all duration-300 sm:p-5"
                 :class="[
                     selection.register_type_college_id !== null
-                        ? 'border-border/80 bg-card/70 shadow-xs'
-                        : 'border-onda-blue-500/50 bg-card shadow-sm ring-2 ring-onda-blue-500/15',
+                        ? 'border-border/80'
+                        : 'border-onda-blue-500/50 ring-2 ring-onda-blue-500/15',
                 ]"
             >
                 <div class="mb-3.5 flex items-start justify-between gap-3">
@@ -357,7 +357,7 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
                                     {{ t('oeuvres.classification.college') }}
                                 </h3>
                                 <span
-                                    class="font-mono text-[11px] text-muted-foreground/80"
+                                    class="font-mono text-[11px] text-muted-foreground"
                                 >
                                     ({{ collegeStepNumber }}/{{ totalSteps }})
                                 </span>
@@ -415,11 +415,11 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
         >
             <div
                 v-if="showMemberStep"
-                class="group relative rounded-2xl border p-4 transition-all duration-300 sm:p-5"
+                class="glass-soft group relative border p-4 transition-all duration-300 sm:p-5"
                 :class="[
                     selection.register_type_member_id !== null
-                        ? 'border-border/80 bg-card/70 shadow-xs'
-                        : 'border-onda-blue-500/50 bg-card shadow-sm ring-2 ring-onda-blue-500/15',
+                        ? 'border-border/80'
+                        : 'border-onda-blue-500/50 ring-2 ring-onda-blue-500/15',
                 ]"
             >
                 <div class="mb-3.5 flex items-start justify-between gap-3">
@@ -449,7 +449,7 @@ function errorFor(field: keyof ClassificationSelection): string | undefined {
                                     {{ t('oeuvres.classification.member') }}
                                 </h3>
                                 <span
-                                    class="font-mono text-[11px] text-muted-foreground/80"
+                                    class="font-mono text-[11px] text-muted-foreground"
                                 >
                                     ({{ memberStepNumber }}/{{ totalSteps }})
                                 </span>

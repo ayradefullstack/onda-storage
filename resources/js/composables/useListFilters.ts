@@ -26,7 +26,11 @@ import type { ComputedRef, Ref } from 'vue';
  *   always lands on page 1.
  * - The visit is a silent partial reload — `only` the list's data prop(s)
  *   plus `filters`, state and scroll kept, history replaced — so the global
- *   loader stays out of it; `loading` drives the list's own dimming instead.
+ *   loader stays out of it; `loading` drives the list's own pending state.
+ * - Paging and the page size go through the same visit (`goTo`,
+ *   `setPerPage`), so one list has ONE pending state. Only the newest visit
+ *   may clear it: a cancelled or overtaken one changes nothing. Visits made
+ *   by anything else never touch it.
  *
  * Kept across visits: `per_page` (a viewing preference, not a filter — the
  * pagination footer sets it). "Effacer" sends no filter param at all.
@@ -68,9 +72,13 @@ export interface ListFilters<F extends FilterValues> {
     clear: () => void;
     /** Apply the current values now (cancels a pending debounce). */
     apply: () => void;
+    /** Follow a paginator URL; the page change is a history entry. */
+    goTo: (url: string) => void;
+    /** Change the page size and return to page one. */
+    setPerPage: (size: number) => void;
     /** At least one filter differs from its default. */
     isActive: ComputedRef<boolean>;
-    /** A filter visit is in flight. */
+    /** A visit of this list is in flight. */
     loading: Ref<boolean>;
 }
 
@@ -161,27 +169,67 @@ export function useListFilters<F extends FilterValues>(
     const resolveUrl = (): string =>
         typeof options.url === 'function' ? options.url() : options.url;
 
+    // The number of the newest visit: only that one may end the pending state.
+    let ticket = 0;
+
+    const visit = (
+        url: string,
+        query: Record<string, string>,
+        replace: boolean,
+    ): void => {
+        const mine = ++ticket;
+        let succeeded = false;
+
+        router.get(url, query, {
+            preserveState: true,
+            preserveScroll: true,
+            replace,
+            only,
+            // A filter is not a navigation: the global loader stays away
+            // (see useGlobalLoader) and the list shows its own state.
+            meta: { silent: true },
+            onStart: () => {
+                if (mine === ticket) {
+                    loading.value = true;
+                }
+            },
+            onSuccess: () => {
+                succeeded = true;
+            },
+            onFinish: () => {
+                if (mine !== ticket) {
+                    return;
+                }
+
+                loading.value = false;
+
+                // Failed or cancelled: the rows on screen still answer to
+                // the server's echo, so the same filters can be sent again.
+                if (!succeeded) {
+                    settledKey = keyOf(normalize(defaults, options.filters()));
+                }
+            },
+        } as Parameters<typeof router.get>[2]);
+    };
+
     const apply = (): void => {
         cancelTimer();
 
         const query = filterQuery(values, defaults);
         settledKey = JSON.stringify(query);
 
-        router.get(resolveUrl(), { ...keptParams(), ...query }, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-            only,
-            // A filter is not a navigation: the global loader stays away
-            // (see useGlobalLoader) and the list dims itself instead.
-            meta: { silent: true },
-            onStart: () => {
-                loading.value = true;
-            },
-            onFinish: () => {
-                loading.value = false;
-            },
-        } as Parameters<typeof router.get>[2]);
+        visit(resolveUrl(), { ...keptParams(), ...query }, true);
+    };
+
+    const goTo = (url: string): void => visit(url, {}, false);
+
+    const setPerPage = (size: number): void => {
+        cancelTimer();
+
+        const query = filterQuery(values, defaults);
+        settledKey = JSON.stringify(query);
+
+        visit(resolveUrl(), { ...query, per_page: String(size) }, true);
     };
 
     // The server's echo changed — a response landed, or back/forward
@@ -258,6 +306,8 @@ export function useListFilters<F extends FilterValues>(
         input,
         clear,
         apply,
+        goTo,
+        setPerPage,
         isActive: computed(
             () => Object.keys(filterQuery(values, defaults)).length > 0,
         ),

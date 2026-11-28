@@ -31,7 +31,7 @@ onUnmounted(() => clearTwoFactorAuthData());
 </script>
 
 <template>
-    <div v-if="canManageTwoFactor" class="space-y-6">
+    <div v-if="canManageTwoFactor" class="glass-strong space-y-6 p-5 sm:p-6">
         <Heading
             variant="small"
             :title="t('settings.twoFactor.title')"

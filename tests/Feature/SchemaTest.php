@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\User\DashboardBackgroundModeEnum;
 use App\Models\AccountAuditLog;
 use App\Models\AccountInvitation;
 use App\Models\Commune;
@@ -82,6 +83,20 @@ test('account_invitations carries no deleted_at and its model does not use SoftD
 
 test('notifications is framework infrastructure and carries no deleted_at', function () {
     expect(Schema::hasColumn('notifications', 'deleted_at'))->toBeFalse();
+});
+
+test('users carries the dashboard background columns, defaulting to the 3D scene', function () {
+    expect(Schema::hasColumns('users', ['dashboard_background_mode', 'dashboard_background_path']))->toBeTrue();
+
+    $user = User::factory()->create()->fresh();
+
+    expect($user->dashboard_background_mode)->toBe(DashboardBackgroundModeEnum::ONDA3D)
+        ->and($user->getRawOriginal('dashboard_background_mode'))->toBe(1)
+        ->and($user->dashboard_background_path)->toBeNull();
+
+    $user->delete();
+
+    expect($user->trashed())->toBeTrue();
 });
 
 dataset('soft_deletable_tables', [

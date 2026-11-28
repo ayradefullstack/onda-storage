@@ -9,15 +9,15 @@ const { t } = useI18n();
     <div class="flex min-w-0 items-center gap-2.5">
         <!-- ONDA Official Emblem -->
         <div
-            class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-white p-1 shadow-xs dark:bg-card/90"
+            class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-foreground/5 ring-inset group-data-[collapsible=icon]:size-8"
         >
-            <AppLogoIcon class="size-7" />
+            <AppLogoIcon class="size-7 group-data-[collapsible=icon]:size-6" />
         </div>
 
         <!-- ONDA Typography -->
         <div class="grid min-w-0 flex-1 text-start leading-tight">
             <span
-                class="flex items-center gap-1.5 truncate font-sans text-sm font-black tracking-tight text-foreground"
+                class="flex items-center gap-1.5 truncate font-sans text-sm font-black tracking-[0.16em] text-foreground"
             >
                 ONDA
                 <span

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasUuidColumn;
+use App\Enums\User\DashboardBackgroundModeEnum;
 use App\Notifications\Auth\AccountCreatedNotification;
 use App\Notifications\Auth\VerifyEmailAddress;
 use App\Services\Access\RoleName;
@@ -35,6 +36,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $commune_id
  * @property string|null $city
  * @property string|null $phone
+ * @property DashboardBackgroundModeEnum|null $dashboard_background_mode null only before the row is reloaded
+ * @property string|null $dashboard_background_path
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -59,7 +62,11 @@ use Spatie\Permission\Traits\HasRoles;
     'phone',
     'password',
 ])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'roles', 'permissions'])]
+#[Hidden([
+    'password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'roles', 'permissions',
+    // Reaches the client only as the `dashboardBackground` shared prop.
+    'dashboard_background_mode', 'dashboard_background_path',
+])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -137,6 +144,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'dashboard_background_mode' => DashboardBackgroundModeEnum::class,
         ];
     }
 

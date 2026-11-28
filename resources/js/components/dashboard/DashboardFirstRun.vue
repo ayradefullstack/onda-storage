@@ -18,12 +18,12 @@ const STEPS = [
 
 <template>
     <section
-        class="mx-auto max-w-xl space-y-5 rounded-xl border border-dashed border-border bg-card p-6 text-center shadow-xs sm:p-8"
+        class="glass wg wg-roomy mx-auto w-full max-w-xl items-center text-center"
         aria-labelledby="dashboard-first-run-title"
         data-testid="dashboard-first-run"
     >
         <span
-            class="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary-text"
+            class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-text"
         >
             <FilePlus2 class="size-6" />
         </span>
@@ -38,21 +38,21 @@ const STEPS = [
                 {{ t('dashboard.firstRun.body') }}
             </p>
         </div>
-        <ol class="mx-auto max-w-sm space-y-2 text-start text-sm">
+        <ol class="w-full max-w-sm space-y-2 text-start text-sm">
             <li
                 v-for="(step, i) in STEPS"
                 :key="step"
                 class="flex items-start gap-3"
             >
                 <span
-                    class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground tabular-nums"
+                    class="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--lg-soft) text-xs font-semibold text-foreground tabular-nums"
                     aria-hidden="true"
                     >{{ i + 1 }}</span
                 >
                 <span class="pt-0.5 text-foreground">{{ t(step) }}</span>
             </li>
         </ol>
-        <Button as-child>
+        <Button as-child class="h-11 rounded-full px-5">
             <Link :href="create()" data-testid="first-run-create">
                 {{ t('dashboard.firstRun.cta') }}
             </Link>

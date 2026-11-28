@@ -117,6 +117,22 @@ return [
             'report' => false,
         ],
 
+        // Users' dashboard backgrounds: re-encoded pictures, delivered only
+        // to their owner by DashboardBackgroundController. Not a vault disk;
+        // never public, never linked.
+        'wallpapers' => [
+            'driver' => 'local',
+            'root' => storage_path('app/wallpapers'),
+            'visibility' => 'private',
+            'permissions' => [
+                'file' => ['private' => 0600],
+                'dir' => ['private' => 0700],
+            ],
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

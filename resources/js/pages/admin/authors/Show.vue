@@ -109,8 +109,10 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
 
     <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight">
+            <div class="min-w-0">
+                <h1
+                    class="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]"
+                >
                     {{ author.name }}
                 </h1>
                 <p v-if="arabicName" class="mt-1 text-sm text-muted-foreground">
@@ -127,9 +129,9 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
         </div>
 
         <div
-            class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
+            class="glass-strong grid grid-cols-1 gap-3 p-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
         >
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -142,7 +144,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                     <bdi dir="ltr">{{ author.phone }}</bdi>
                 </p>
             </div>
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -155,7 +157,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                     {{ wilayaLabel(author.commune) }}
                 </p>
             </div>
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -167,7 +169,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                     }}</bdi>
                 </p>
             </div>
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -182,7 +184,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="glass-strong grid grid-cols-1 gap-3 p-3 sm:grid-cols-3">
             <StatCard
                 :label="t('admin.authors.lastDeposit')"
                 :value="
@@ -199,8 +201,11 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
             />
         </div>
 
-        <div>
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="glass-strong glass-table">
+            <div
+                data-slot="table-toolbar"
+                class="flex flex-wrap items-center justify-between gap-3 border-b p-3 sm:px-4"
+            >
                 <h2 class="text-sm font-medium">
                     {{ t('admin.authors.oeuvresTitle') }}
                 </h2>
@@ -210,7 +215,10 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                         (v) => applyStatusFilter(String(v ?? ''))
                     "
                 >
-                    <SelectTrigger class="w-48">
+                    <SelectTrigger
+                        class="w-48 rounded-full"
+                        :aria-label="t('admin.oeuvres.colStatus')"
+                    >
                         <SelectValue
                             :placeholder="t('admin.oeuvres.allStatuses')"
                         />
@@ -232,11 +240,12 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
 
             <EmptyState
                 v-if="!hasOeuvres"
+                class="m-3"
                 :title="t('admin.authors.noOeuvres')"
                 :description="t('admin.authors.noOeuvresDescription')"
             />
 
-            <TableScroll v-else class="rounded-lg border border-border">
+            <TableScroll v-else>
                 <table class="w-full text-sm">
                     <thead>
                         <tr
@@ -263,9 +272,11 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                         <tr
                             v-for="oeuvre in oeuvres.data"
                             :key="oeuvre.uuid"
-                            class="border-b border-border last:border-0 hover:bg-accent/50"
+                            class="border-b border-border last:border-0"
                         >
-                            <td class="px-3 py-2">
+                            <td
+                                class="max-w-[22rem] min-w-40 px-3 py-2 [overflow-wrap:anywhere] max-md:max-w-[11rem]"
+                            >
                                 <Link
                                     v-if="can('oeuvre.inspect')"
                                     data-testid="oeuvre-link"
@@ -312,13 +323,14 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                 </table>
             </TableScroll>
 
-            <Pagination
-                :links="oeuvres.links"
-                :from="oeuvres.from"
-                :to="oeuvres.to"
-                :total="oeuvres.total"
-                class="mt-3"
-            />
+            <div class="px-3 pb-3">
+                <Pagination
+                    :links="oeuvres.links"
+                    :from="oeuvres.from"
+                    :to="oeuvres.to"
+                    :total="oeuvres.total"
+                />
+            </div>
         </div>
     </div>
 </template>

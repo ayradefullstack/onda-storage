@@ -121,4 +121,25 @@ describe('admin/Dashboard', () => {
         expect(w.text()).toContain('Officer');
         expect(w.text()).toContain('officer@onda.test');
     });
+
+    it('points an account without counters at the areas it can open', () => {
+        const w = mountDashboard([], ['language.list']);
+
+        expect(w.find('[data-testid="dashboard-areas"]').exists()).toBe(true);
+
+        const links = w.findAll('[data-testid="area-link"]');
+
+        expect(links).toHaveLength(1);
+        expect(links[0].attributes('data-key')).toBe('languages');
+        expect(links[0].attributes('href')).toContain('/admin/languages');
+        expect(w.findAll('[data-testid^="widget-"]')).toHaveLength(0);
+    });
+
+    it('sends to the menu when no listable area matches the permissions', () => {
+        const w = mountDashboard([], ['authors.view']);
+        const card = w.find('[data-testid="dashboard-areas"]');
+
+        expect(card.text()).toContain(en['admin.dashboard.areas.none']);
+        expect(w.find('[data-testid="area-link"]').exists()).toBe(false);
+    });
 });

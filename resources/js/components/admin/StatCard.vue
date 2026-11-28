@@ -9,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-    <div class="motion-lift rounded-lg border border-border bg-card p-4">
+    <div class="glass-soft motion-lift p-4">
         <p
             class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
         >

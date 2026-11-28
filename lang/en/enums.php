@@ -100,4 +100,12 @@ return [
             'staff_provisioned' => 'Account provisioned',
         ],
     ],
+    'user' => [
+        'dashboard_background_mode' => [
+            'onda3d' => '3D scene',
+            'gradient' => 'Gradient',
+            'plain' => 'Plain',
+            'photo' => 'Photo',
+        ],
+    ],
 ];

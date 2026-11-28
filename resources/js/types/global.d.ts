@@ -1,5 +1,6 @@
 import type { Auth } from '@/types/auth';
 import type { Language } from '@/types/language';
+import type { DashboardBackground } from '@/types/ui';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -24,6 +25,8 @@ declare module '@inertiajs/core' {
             direction: 'rtl' | 'ltr';
             defaultLocale: string;
             languages: Language[];
+            /** null for guests. */
+            dashboardBackground: DashboardBackground | null;
             [key: string]: unknown;
         };
     }

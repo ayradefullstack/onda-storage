@@ -39,7 +39,7 @@ defineOptions({
 
     <h1 class="sr-only">{{ t('settings.security.pageTitle') }}</h1>
 
-    <div class="space-y-6">
+    <div class="glass-strong space-y-6 p-5 sm:p-6">
         <Heading
             variant="small"
             :title="t('settings.security.passwordTitle')"

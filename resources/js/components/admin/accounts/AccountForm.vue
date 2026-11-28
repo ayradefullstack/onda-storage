@@ -119,7 +119,10 @@ function describedBy(name: string): string | undefined {
                 :aria-describedby="describedBy('email')"
             />
             <template v-else>
-                <p :id="fieldId('email')" class="text-sm">
+                <p
+                    :id="fieldId('email')"
+                    class="text-sm [overflow-wrap:anywhere]"
+                >
                     <bdi dir="ltr">{{ form.email }}</bdi>
                 </p>
                 <p class="text-xs text-muted-foreground">

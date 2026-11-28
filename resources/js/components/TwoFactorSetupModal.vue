@@ -113,7 +113,7 @@ watch(
     >
         <template #icon>
             <div
-                class="w-auto shrink-0 rounded-full border border-border bg-card p-0.5 shadow-sm"
+                class="w-auto shrink-0 rounded-full border border-(--lg-line) bg-(--lg-soft) p-0.5"
             >
                 <div
                     class="relative overflow-hidden rounded-full border border-border bg-muted p-2.5"
@@ -185,9 +185,10 @@ watch(
                         <div
                             class="absolute inset-0 top-1/2 h-px w-full bg-border"
                         />
-                        <span class="relative bg-card px-2 py-1">{{
-                            t('settings.twoFactor.modal.manual')
-                        }}</span>
+                        <span
+                            class="relative rounded-full bg-(--lg-strong) px-2 py-1"
+                            >{{ t('settings.twoFactor.modal.manual') }}</span
+                        >
                     </div>
 
                     <div

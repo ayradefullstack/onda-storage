@@ -100,4 +100,12 @@ return [
             'staff_provisioned' => 'تهيئة الحساب',
         ],
     ],
+    'user' => [
+        'dashboard_background_mode' => [
+            'onda3d' => 'مشهد ثلاثي الأبعاد',
+            'gradient' => 'تدرج لوني',
+            'plain' => 'بسيط',
+            'photo' => 'صورة',
+        ],
+    ],
 ];

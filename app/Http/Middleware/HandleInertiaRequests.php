@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Localization\LanguageService;
 use App\Services\Access\StaffContext;
+use App\Services\Appearance\DashboardBackgroundService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -61,6 +62,9 @@ class HandleInertiaRequests extends Middleware
                 'maxInFlight' => max(1, (int) config('vault.upload.client_max_in_flight')),
                 'perFileInFlight' => max(1, (int) config('vault.upload.client_per_file_in_flight')),
             ],
+            // The signed-in user's own background (null for guests). Lazy, so
+            // it reflects what this request changed.
+            'dashboardBackground' => fn (): ?array => app(DashboardBackgroundService::class)->shared($request->user()),
         ];
     }
 }

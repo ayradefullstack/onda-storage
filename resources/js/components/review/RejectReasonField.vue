@@ -135,7 +135,7 @@ defineExpose({ touch });
                 rows="4"
                 dir="auto"
                 data-testid="reject-reason"
-                class="block w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20"
+                class="glass-field block w-full resize-none rounded-2xl border px-3 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-destructive/20"
                 :style="{ maxHeight: `${MAX_HEIGHT}px` }"
                 :placeholder="t('review.reject.placeholder')"
                 :aria-invalid="error !== null"
@@ -189,7 +189,7 @@ defineExpose({ touch });
                     type="button"
                     :data-chip="chip.id"
                     :disabled="disabled"
-                    class="cursor-pointer rounded-full border bg-background px-2.5 py-1 text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50"
+                    class="glass-field cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50"
                     @click="insert(chip)"
                 >
                     {{ chip.label }}

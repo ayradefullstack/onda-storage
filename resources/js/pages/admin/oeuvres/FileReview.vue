@@ -114,6 +114,7 @@ const unsupported = computed(
         :consultation="consultation"
         :back-href="oeuvreShow(oeuvre.uuid).url"
         :file-href="fileHref"
+        class="glass-strong mx-2.5"
     >
         <template #header-actions>
             <ReviewStatusBadge :status="file.review_status" />
@@ -146,7 +147,7 @@ const unsupported = computed(
                     file.review_status === REVIEW_STATUS.REJECTED &&
                     file.review_reason
                 "
-                class="rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 text-xs whitespace-pre-line"
+                class="rounded-lg border-s-2 border-danger bg-danger-soft px-2 py-1 text-xs [overflow-wrap:anywhere] whitespace-pre-line"
                 data-testid="file-reject-reason"
             >
                 <span class="font-medium"
@@ -158,12 +159,10 @@ const unsupported = computed(
             <div
                 v-if="justDecided"
                 role="status"
-                class="motion-fade-up flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm"
+                class="glass-soft motion-fade-up flex flex-wrap items-center gap-2 px-3 py-2 text-sm"
                 data-testid="next-prompt"
             >
-                <CircleCheck
-                    class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                />
+                <CircleCheck class="size-4 shrink-0 text-success" />
                 <template v-if="nextPending">
                     <Button
                         type="button"
@@ -179,7 +178,11 @@ const unsupported = computed(
                 <span v-else>{{ t('review.file.allDecided') }}</span>
             </div>
 
-            <Alert v-if="unsupported" data-testid="unsupported-alert">
+            <Alert
+                v-if="unsupported"
+                class="glass-soft"
+                data-testid="unsupported-alert"
+            >
                 <FileQuestion />
                 <AlertTitle>{{
                     t('review.file.unsupported.title')

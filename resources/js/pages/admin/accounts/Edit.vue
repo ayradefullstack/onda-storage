@@ -180,30 +180,39 @@ function savePermissions(): void {
 <template>
     <Head :title="account.name" />
 
-    <div class="mx-auto w-full max-w-4xl space-y-8 p-4 md:p-6">
+    <div class="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
         <div class="space-y-1">
             <Button as-child variant="ghost" size="sm" class="-ms-2">
                 <Link :href="accountsIndex()">{{
                     t('admin.accounts.back')
                 }}</Link>
             </Button>
-            <h1 class="text-2xl font-semibold tracking-tight">
+            <h1
+                class="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]"
+            >
                 {{ account.name }}
             </h1>
-            <p class="text-sm text-muted-foreground">
+            <p class="text-sm [overflow-wrap:anywhere] text-muted-foreground">
                 {{ t(`permissions.roles.${account.role}`) }} ·
                 <bdi dir="ltr">{{ account.email }}</bdi>
             </p>
         </div>
 
-        <Alert v-if="readOnlyPage" data-testid="read-only-banner">
+        <Alert
+            v-if="readOnlyPage"
+            class="glass-strong"
+            data-testid="read-only-banner"
+        >
             <AlertDescription>{{
                 t('admin.accounts.read_only')
             }}</AlertDescription>
         </Alert>
 
         <!-- Profile -->
-        <section class="space-y-4" aria-labelledby="section-profile">
+        <section
+            class="glass-strong space-y-4 p-4 sm:p-6"
+            aria-labelledby="section-profile"
+        >
             <h2 id="section-profile" class="text-lg font-semibold">
                 {{ t('admin.accounts.sections.profile') }}
             </h2>
@@ -252,7 +261,7 @@ function savePermissions(): void {
                 !account.email_verified ||
                 can.resend_invitation
             "
-            class="space-y-3"
+            class="glass-strong space-y-3 p-4 sm:p-6"
             aria-labelledby="section-invitation"
         >
             <h2 id="section-invitation" class="text-lg font-semibold">
@@ -308,7 +317,7 @@ function savePermissions(): void {
         <!-- Permissions -->
         <section
             v-if="catalog !== null"
-            class="space-y-4"
+            class="glass-strong space-y-4 p-4 sm:p-6"
             aria-labelledby="section-permissions"
         >
             <h2 id="section-permissions" class="text-lg font-semibold">
@@ -380,7 +389,7 @@ function savePermissions(): void {
         <!-- History -->
         <section
             v-if="history !== null"
-            class="space-y-4"
+            class="glass-strong space-y-4 p-4 sm:p-6"
             aria-labelledby="section-history"
         >
             <h2 id="section-history" class="text-lg font-semibold">

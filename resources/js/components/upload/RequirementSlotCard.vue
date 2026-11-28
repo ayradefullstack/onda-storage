@@ -102,12 +102,12 @@ const mayNotApply = computed(
         class="overflow-hidden transition-all duration-300"
         :class="[
             state === 'deposited'
-                ? 'border-emerald-500/30 bg-card/90 shadow-xs'
+                ? 'border-emerald-500/30'
                 : state === 'inProgress'
-                  ? 'border-onda-blue-500/50 bg-card shadow-sm ring-2 ring-onda-blue-500/15'
+                  ? 'border-onda-blue-500/50 ring-2 ring-onda-blue-500/15'
                   : state === 'awaiting'
-                    ? 'border-2 border-dashed border-amber-500/30 bg-card/60'
-                    : 'border-border/80 bg-card/60',
+                    ? 'border-2 border-dashed border-amber-500/30'
+                    : 'border-border/80',
         ]"
     >
         <CardContent class="space-y-4 p-5 sm:p-6">
@@ -119,10 +119,10 @@ const mayNotApply = computed(
                         class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-colors"
                         :class="[
                             state === 'deposited'
-                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                ? 'bg-success-soft text-success'
                                 : state === 'inProgress'
                                   ? 'bg-onda-blue-600 text-white shadow-xs'
-                                  : 'bg-muted text-foreground/80',
+                                  : 'bg-muted text-foreground',
                         ]"
                         aria-hidden="true"
                     >
@@ -139,13 +139,15 @@ const mayNotApply = computed(
 
                             <span
                                 v-if="requirement.is_required"
-                                class="py-0.2 rounded bg-rose-500/10 px-1.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400"
+                                class="glass-chip py-0.2 rounded border px-1.5 text-[10px] font-semibold"
+                                data-tone="danger"
                             >
                                 {{ t('oeuvres.step2.required') }}
                             </span>
                             <span
                                 v-else
-                                class="py-0.2 rounded bg-muted px-1.5 text-[10px] font-medium text-muted-foreground"
+                                class="glass-chip py-0.2 rounded border px-1.5 text-[10px] font-medium"
+                                data-tone="neutral"
                             >
                                 {{ t('oeuvres.step2.optionalBadge') }}
                             </span>
@@ -156,7 +158,7 @@ const mayNotApply = computed(
                             class="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-muted-foreground"
                         >
                             <span
-                                class="inline-flex items-center rounded-md border border-border/70 bg-muted/30 px-2 py-0.5 font-mono text-[11px] text-foreground"
+                                class="inline-flex max-w-full items-center rounded-md border border-(--lg-line) bg-(--lg-soft) px-2 py-0.5 font-mono text-[11px] [overflow-wrap:anywhere] text-foreground"
                             >
                                 <bdi dir="ltr">{{
                                     formatExtensions(requirement.extensions)
@@ -165,7 +167,7 @@ const mayNotApply = computed(
 
                             <span
                                 v-if="requirement.max_size_kb !== null"
-                                class="inline-flex items-center rounded-md border border-border/70 bg-muted/30 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
+                                class="inline-flex items-center rounded-md border border-(--lg-line) bg-(--lg-soft) px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
                             >
                                 {{ t('oeuvres.step2.maxLabel') }}
                                 <bdi dir="ltr">{{
@@ -195,7 +197,7 @@ const mayNotApply = computed(
                                 <TooltipTrigger as-child>
                                     <button
                                         type="button"
-                                        class="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-amber-700 underline decoration-dotted underline-offset-2 dark:text-amber-400"
+                                        class="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-warning underline decoration-dotted underline-offset-2"
                                     >
                                         <Info class="size-3.5 shrink-0" />
                                         {{
@@ -226,13 +228,13 @@ const mayNotApply = computed(
                     <!-- Under review the slot reads by the ONDA's decision. -->
                     <span
                         v-if="reviewMode && reviewState"
-                        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
-                        :class="
+                        class="glass-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+                        :data-tone="
                             reviewState === 'to_fix'
-                                ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                                ? 'danger'
                                 : reviewState === 'accepted'
-                                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                  : 'border-border bg-muted/40 text-muted-foreground'
+                                  ? 'success'
+                                  : 'neutral'
                         "
                         data-testid="slot-review-state"
                         :data-state="reviewState"
@@ -252,21 +254,24 @@ const mayNotApply = computed(
                     </span>
                     <span
                         v-else-if="state === 'deposited'"
-                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                        class="glass-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+                        data-tone="success"
                     >
                         <CheckCircle2 class="size-3.5" />
                         {{ t(`oeuvres.step2.state.${state}`) }}
                     </span>
                     <span
                         v-else-if="state === 'inProgress'"
-                        class="inline-flex items-center gap-1.5 rounded-full border border-onda-blue-500/30 bg-onda-blue-500/10 px-3 py-1 text-xs font-semibold text-onda-blue-700 dark:text-onda-blue-300"
+                        class="glass-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+                        data-tone="primary"
                     >
                         <Loader2 class="size-3.5 animate-spin" />
                         {{ t(`oeuvres.step2.state.${state}`) }}
                     </span>
                     <span
                         v-else
-                        class="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-400"
+                        class="glass-chip inline-flex items-center gap-1.5 rounded-full border border-dashed px-3 py-1 text-xs font-medium"
+                        data-tone="warning"
                     >
                         <CircleDashed class="size-3.5" />
                         {{ t(`oeuvres.step2.state.${state}`) }}

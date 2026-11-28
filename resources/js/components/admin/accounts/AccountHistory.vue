@@ -29,11 +29,7 @@ function fieldLabels(fields: string[]): string {
     </p>
 
     <ol v-else class="space-y-4" data-testid="history-list">
-        <li
-            v-for="entry in entries"
-            :key="entry.uuid"
-            class="rounded-lg border border-border/70 p-3"
-        >
+        <li v-for="entry in entries" :key="entry.uuid" class="glass-soft p-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <p class="text-sm font-medium">
                     {{ t(`admin.accounts.history.actions.${entry.action}`) }}
