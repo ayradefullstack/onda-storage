@@ -180,7 +180,7 @@ function savePermissions(): void {
 <template>
     <Head :title="account.name" />
 
-    <div class="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
+    <div class="w-full space-y-6 py-4 md:py-6">
         <div class="space-y-1">
             <Button as-child variant="ghost" size="sm" class="-ms-2">
                 <Link :href="accountsIndex()">{{
@@ -218,6 +218,7 @@ function savePermissions(): void {
             </h2>
             <form novalidate class="space-y-4" @submit.prevent="saveProfile">
                 <AccountForm
+                    class="max-w-3xl"
                     :form="profile"
                     mode="edit"
                     :read-only="!can.update"

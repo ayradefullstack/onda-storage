@@ -40,9 +40,7 @@
 /* ---------- Page ----------------------------------------------------------- */
 html[data-shell='glass'] .odt-page {
     width: 100%;
-    max-width: 85rem;
-    margin-inline: auto;
-    padding: 24px 16px 96px;
+    padding-block: 24px 96px;
     display: flex;
     flex-direction: column;
     gap: var(--lg-gap);
@@ -1400,10 +1398,6 @@ html[data-shell='glass'] .odt tbody tr:is(:hover, .is-selected, .is-flagged) {
 }
 
 @media (width <= 760px) {
-    html[data-shell='glass'] .odt-page {
-        padding-inline: 12px;
-    }
-
     html[data-shell='glass'] .odt-card {
         border-radius: 20px;
     }

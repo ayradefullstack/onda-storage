@@ -18,7 +18,7 @@ const STEPS = [
 
 <template>
     <section
-        class="glass wg wg-roomy mx-auto w-full max-w-xl items-center text-center"
+        class="glass wg wg-roomy w-full items-center text-center"
         aria-labelledby="dashboard-first-run-title"
         data-testid="dashboard-first-run"
     >

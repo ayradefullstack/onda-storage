@@ -386,7 +386,7 @@ const resetFilters = () => list.clear();
 <template>
     <Head :title="t('oeuvres.index.title')" />
 
-    <div class="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <div class="w-full space-y-6 py-4 sm:py-6 lg:py-8">
         <!-- 1. Top Sovereign Hero Banner -->
         <div class="glass-strong p-5 sm:p-8">
             <div

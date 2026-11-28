@@ -562,12 +562,7 @@ const statusBadge = computed(() => {
 <template>
     <Head :title="label" />
 
-    <!-- With the viewer open the page uses the whole width; without it the
-         content keeps a readable measure. -->
-    <div
-        class="w-full p-4 sm:p-6"
-        :class="selectedFile ? '' : 'mx-auto max-w-5xl'"
-    >
+    <div class="w-full py-4 sm:py-6">
         <SideViewerLayout
             v-model:sheet-open="sheetOpen"
             :active="selectedFile !== null"

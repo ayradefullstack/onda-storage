@@ -79,9 +79,7 @@ const spans = computed(() => {
 <template>
     <Head :title="t('dashboard.title')" />
 
-    <div
-        class="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-(--lg-gap) p-4 sm:p-6"
-    >
+    <div class="flex w-full flex-1 flex-col gap-(--lg-gap) py-4 sm:py-6">
         <!-- The greeting is drawn in the app header; these stay for
              assistive technology. -->
         <header class="sr-only">

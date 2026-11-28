@@ -31,7 +31,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <div class="space-y-(--lg-gap) p-4 sm:p-6">
+    <div class="space-y-(--lg-gap) py-4 sm:py-6">
         <div class="glass-strong px-5 py-4 [&>header]:mb-0">
             <Heading
                 :title="t('settings.title')"
@@ -40,7 +40,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
         </div>
 
         <div class="flex flex-col gap-(--lg-gap) lg:flex-row lg:items-start">
-            <aside class="w-full max-w-2xl lg:w-56 lg:shrink-0">
+            <aside class="w-full lg:w-56 lg:shrink-0">
                 <nav
                     class="settings-nav glass-strong flex flex-col space-y-1 p-3"
                     :aria-label="t('settings.title')"
@@ -70,7 +70,9 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                 </nav>
             </aside>
 
-            <div class="min-w-0 flex-1 md:max-w-2xl">
+            <!-- The cards fill the column; their fields and text keep a
+                 readable measure. -->
+            <div class="min-w-0 flex-1 [&_.glass-strong>*]:max-w-2xl">
                 <section class="space-y-(--lg-gap)">
                     <slot />
                 </section>

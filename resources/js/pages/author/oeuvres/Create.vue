@@ -143,7 +143,7 @@ watch(locale, () => {
 <template>
     <Head :title="t('oeuvres.create.title')" />
 
-    <div class="mx-auto w-full max-w-5xl space-y-(--lg-gap) p-4 sm:p-6">
+    <div class="w-full space-y-(--lg-gap) py-4 sm:py-6">
         <!-- Top Hero Header -->
         <div class="glass space-y-3 p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">

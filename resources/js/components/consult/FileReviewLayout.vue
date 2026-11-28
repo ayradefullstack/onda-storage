@@ -146,7 +146,7 @@ async function copyHash(): Promise<void> {
 
 <template>
     <div
-        class="flex min-h-[calc(100dvh-5rem)] flex-col gap-3 p-4 xl:h-[calc(100dvh-5rem)]"
+        class="flex min-h-[calc(100dvh-5rem)] flex-col gap-3 py-4 xl:h-[calc(100dvh-5rem)]"
         :class="details && tab === 'details' ? '' : 'h-[calc(100dvh-5rem)]'"
     >
         <header class="space-y-2">

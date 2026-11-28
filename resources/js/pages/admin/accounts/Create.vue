@@ -103,7 +103,7 @@ function submit(): void {
 <template>
     <Head :title="t('admin.accounts.create_title')" />
 
-    <div ref="root" class="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
+    <div ref="root" class="w-full space-y-6 py-4 md:py-6">
         <div>
             <h1 class="text-2xl font-semibold tracking-tight">
                 {{ t('admin.accounts.create_title') }}
@@ -118,7 +118,7 @@ function submit(): void {
                 <h2 class="text-lg font-semibold">
                     {{ t('admin.accounts.sections.profile') }}
                 </h2>
-                <AccountForm :form="form" mode="create" />
+                <AccountForm :form="form" mode="create" class="max-w-3xl" />
             </section>
 
             <section class="glass-strong space-y-4 p-4 sm:p-6">

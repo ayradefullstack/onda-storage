@@ -107,7 +107,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
 <template>
     <Head :title="author.name" />
 
-    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
+    <div class="w-full space-y-6 py-4 md:py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
                 <h1

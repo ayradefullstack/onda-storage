@@ -74,9 +74,7 @@ function widgetHref(key: WidgetKey) {
 <template>
     <Head :title="t('admin.dashboard.title')" />
 
-    <div
-        class="mx-auto flex w-full max-w-[100rem] flex-col gap-(--lg-gap) p-4 md:p-6"
-    >
+    <div class="flex w-full flex-col gap-(--lg-gap) py-4 md:py-6">
         <!-- The greeting is drawn in the app header; these stay for
              assistive technology. -->
         <header class="sr-only">

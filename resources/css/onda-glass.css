@@ -218,6 +218,10 @@ html[data-shell='glass'] [data-sidebar='sidebar'] :is(a, button):focus-visible {
 html[data-shell='glass'] {
     --shell-header-h: 76px;
     --shell-header-top: 10px;
+
+    /* The side margins of the header and of the page content under it. */
+    --shell-gutter-start: 10px;
+    --shell-gutter-end: 10px;
 }
 
 html[data-shell='glass'] .glass-header {
@@ -225,14 +229,15 @@ html[data-shell='glass'] .glass-header {
     top: var(--shell-header-top);
     z-index: 30;
     height: var(--shell-header-h);
-    margin: var(--shell-header-top) 10px 2px;
+    margin-block: var(--shell-header-top) 2px;
+    margin-inline: var(--shell-gutter-start) var(--shell-gutter-end);
     padding-inline: 14px 12px;
 }
 
 /* From the desktop breakpoint the sidebar already leaves the 10px gap. */
 @media (width >= 768px) {
-    html[data-shell='glass'] .glass-header {
-        margin-inline-start: 0;
+    html[data-shell='glass'] {
+        --shell-gutter-start: 0px;
     }
 }
 
@@ -1035,7 +1040,10 @@ html[data-shell='glass'] .toaster [data-sonner-toast][data-styled='true'] {
 /* ---------- Page arrival --------------------------------------------------- */
 /* Transform only: an animated opacity on this wrapper would blank every blur
    below it. app.css keeps the `backwards` fill and the reduced-motion rule. */
+/* Pages share the header's outer edges: they add no side padding or width
+   cap of their own to their outer wrapper. */
 html[data-shell='glass'] .motion-page {
+    padding-inline: var(--shell-gutter-start) var(--shell-gutter-end);
     animation-name: glass-page-in;
 }
 
@@ -1378,10 +1386,11 @@ html[data-shell='glass'] .glass-scene[data-motion='static'] * {
     html[data-shell='glass'] {
         --lg-header-space: 74px;
         --shell-header-h: 64px;
+        --shell-gutter-start: 8px;
+        --shell-gutter-end: 8px;
     }
 
     html[data-shell='glass'] .glass-header {
-        margin-inline: 8px;
         padding-inline: 8px;
         border-radius: 22px;
     }

@@ -89,7 +89,7 @@ function status(row: AccountRow): {
 <template>
     <Head :title="t('admin.accounts.title')" />
 
-    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
+    <div class="w-full space-y-6 py-4 md:py-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight">

@@ -144,7 +144,7 @@ const toggle = (row: LanguageRow) =>
 <template>
     <Head :title="t('admin.languages.title')" />
 
-    <div class="space-y-4 p-4">
+    <div class="space-y-4 py-4">
         <div class="flex items-center justify-between gap-3">
             <div>
                 <h1 class="text-lg font-semibold">

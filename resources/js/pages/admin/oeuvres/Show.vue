@@ -231,7 +231,7 @@ const previousRejection = computed(() =>
 <template>
     <Head :title="label" />
 
-    <div class="w-full space-y-6 p-4 md:p-6">
+    <div class="w-full space-y-6 py-4 md:py-6">
         <Alert v-if="oeuvre.is_draft" role="status" class="glass-strong">
             <FileEdit />
             <AlertDescription>
