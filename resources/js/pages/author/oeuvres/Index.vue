@@ -4,9 +4,11 @@ import {
     ArrowUpDown,
     BookOpen,
     Check,
+    ChevronDown,
     Clock,
     Copy,
     ExternalLink,
+    Eye,
     FileText,
     Files,
     FolderArchive,
@@ -15,10 +17,13 @@ import {
     Grid3X3,
     List,
     Music,
+    Pencil,
     Plus,
+    Send,
     Shield,
     ShieldAlert,
     ShieldCheck,
+    Trash2,
     Video,
 } from '@lucide/vue';
 import { useEventListener } from '@vueuse/core';
@@ -27,21 +32,28 @@ import { useI18n } from 'vue-i18n';
 import { oeuvreLabel } from '@/components/oeuvre/label';
 import OeuvreDeleteDialog from '@/components/oeuvre/OeuvreDeleteDialog.vue';
 import OeuvreSubmitDialog from '@/components/oeuvre/OeuvreSubmitDialog.vue';
-import { ActionButton } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CountUp } from '@/components/ui/count-up';
 import {
     DataTable,
-    DataTableToolbar,
-    DataTableSearch,
-    DataTableFilterPills,
     DataTableStatusBadge,
     DataTableProgress,
     DataTablePagination,
     DataTableEmpty,
 } from '@/components/ui/data-table';
+import {
+    GlassDataTable,
+    GlassFilterCard,
+    GlassFilterSearch,
+    HighlightText,
+} from '@/components/ui/glass-table';
+import type {
+    GlassColumn,
+    RowAction,
+    TablePage,
+} from '@/components/ui/glass-table';
 import { useListFilters } from '@/composables/useListFilters';
 import { create, index, show } from '@/routes/oeuvres';
 
@@ -75,24 +87,8 @@ interface OeuvreSummary {
     can: OeuvreAbilities;
 }
 
-interface PaginationLink {
-    url: string | null;
-    label: string;
-    active: boolean;
-}
-
-interface Paginated<T> {
-    data: T[];
-    links: PaginationLink[];
-    current_page: number;
-    last_page: number;
-    from: number | null;
-    to: number | null;
-    total: number;
-}
-
 const props = defineProps<{
-    oeuvres: Paginated<OeuvreSummary>;
+    oeuvres: TablePage & { data: OeuvreSummary[] };
     filters: { search: string; status: string; sort: string };
     statuses: string[];
     sorts: string[];
@@ -375,6 +371,105 @@ const removeFilter = (key: string) => {
 };
 
 const resetFilters = () => list.clear();
+
+// --- The table. -------------------------------------------------------------
+type Row = OeuvreSummary & { label: string };
+
+// Whether the rows on screen are a filtered set (the server's echo). The sort
+// order is not a filter.
+const rowsFiltered = computed(() =>
+    Boolean(props.filters.search || props.filters.status),
+);
+
+const documentsText = (row: Row): string | number =>
+    row.documents.total > 0
+        ? `${row.documents.satisfied}/${row.documents.total}`
+        : row.media_files_count;
+
+const columns = computed<GlassColumn<Row>[]>(() => [
+    {
+        key: 'oeuvre',
+        label: t('oeuvres.table.colOeuvre'),
+        primary: true,
+        skeleton: 'identity',
+        value: (row) => row.label,
+    },
+    {
+        key: 'college',
+        label: t('oeuvres.table.colCollege'),
+        value: (row) => row.college_name ?? '—',
+    },
+    {
+        key: 'documents',
+        label: t('oeuvres.table.colDocuments'),
+        nowrap: true,
+        skeleton: 'bar',
+        value: documentsText,
+    },
+    {
+        key: 'status',
+        label: t('oeuvres.table.colStatus'),
+        nowrap: true,
+        value: (row) => getStatusMeta(row.status).label,
+    },
+    {
+        key: 'created',
+        label: t('oeuvres.table.colCreated'),
+        nowrap: true,
+        value: (row) => formatDate(row.created_at),
+    },
+]);
+
+function actions(row: Row): RowAction[] {
+    const result: RowAction[] = [
+        {
+            id: 'view',
+            label: t('oeuvres.table.view'),
+            icon: Eye,
+            tone: 'primary',
+            href: show(row.uuid),
+        },
+    ];
+
+    if (row.can.edit) {
+        result.push({
+            id: 'edit',
+            label: t('oeuvres.table.edit'),
+            icon: Pencil,
+            href: show(row.uuid),
+        });
+    }
+
+    if (row.can.submit) {
+        result.push({
+            id: 'submit',
+            label: t('oeuvres.table.submit'),
+            icon: Send,
+            tone: 'success',
+            opensDialog: true,
+        });
+    }
+
+    if (row.can.delete) {
+        result.push({
+            id: 'delete',
+            label: t('oeuvres.table.delete'),
+            icon: Trash2,
+            tone: 'danger',
+            opensDialog: true,
+        });
+    }
+
+    return result;
+}
+
+function onAction(id: string, row: Row): void {
+    if (id === 'submit') {
+        submitting.value = row;
+    } else if (id === 'delete') {
+        deleting.value = row;
+    }
+}
 </script>
 
 <template>
@@ -599,607 +694,513 @@ const resetFilters = () => list.clear();
             </div>
         </div>
 
-        <!-- 4. Sovereign Data Table & Views -->
-        <DataTable v-else :loading="filtering" data-test="oeuvres-list">
-            <template #toolbar>
-                <DataTableToolbar
-                    :title="t('oeuvres.index.title')"
-                    :count="props.oeuvres.total"
-                >
-                    <template #search>
-                        <DataTableSearch
-                            v-model="filterValues.search"
-                            :placeholder="t('oeuvres.index.searchPlaceholder')"
-                            :debounce="0"
-                            :loading="filtering"
-                            class="w-full sm:w-64"
-                            @submit="list.apply()"
-                            @clear="list.apply()"
-                        />
-                    </template>
-
-                    <template #filters>
-                        <!-- Sort Dropdown -->
-                        <div class="relative flex items-center">
-                            <ArrowUpDown
-                                class="pointer-events-none absolute start-3 size-3.5 text-muted-foreground"
-                            />
-                            <select
-                                v-model="filterValues.sort"
-                                class="glass-field h-9 cursor-pointer appearance-none rounded-full border ps-8 pe-8 text-xs font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-                            >
-                                <option value="newest">
-                                    {{ t('oeuvres.index.sortNewest') }}
-                                </option>
-                                <option value="oldest">
-                                    {{ t('oeuvres.index.sortOldest') }}
-                                </option>
-                                <option value="title">
-                                    {{ t('oeuvres.index.sortTitle') }}
-                                </option>
-                                <option value="files">
-                                    {{ t('oeuvres.index.sortFiles') }}
-                                </option>
-                            </select>
-                        </div>
-                    </template>
-
-                    <template #actions>
-                        <!-- View Mode Switcher -->
-                        <div class="pill-seg" role="group">
-                            <button
-                                type="button"
-                                class="cursor-pointer"
-                                :aria-pressed="viewMode === 'list'"
-                                :aria-label="t('oeuvres.index.list')"
-                                :title="t('oeuvres.index.list')"
-                                @click="viewMode = 'list'"
-                            >
-                                <List class="size-4" />
-                            </button>
-                            <button
-                                type="button"
-                                class="cursor-pointer"
-                                :aria-pressed="viewMode === 'grid'"
-                                :aria-label="t('oeuvres.index.grid')"
-                                :title="t('oeuvres.index.grid')"
-                                @click="viewMode = 'grid'"
-                            >
-                                <Grid3X3 class="size-4" />
-                            </button>
-                        </div>
-                    </template>
-
-                    <template #tabs>
-                        <div class="pill-seg text-xs" role="group">
-                            <button
-                                type="button"
-                                :class="[
-                                    'cursor-pointer whitespace-nowrap',
-                                    filterValues.status === ''
-                                        ? 'font-semibold'
-                                        : '',
-                                ]"
-                                :aria-pressed="filterValues.status === ''"
-                                @click="setStatus('')"
-                            >
-                                {{ t('oeuvres.index.filterAll') }}
-                                <span class="ms-1 text-[10px] tabular-nums"
-                                    >({{ totalOeuvresCount }})</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                :class="[
-                                    'cursor-pointer whitespace-nowrap',
-                                    filterValues.status === 'draft'
-                                        ? 'font-semibold'
-                                        : '',
-                                ]"
-                                :aria-pressed="filterValues.status === 'draft'"
-                                @click="setStatus('draft')"
-                            >
-                                {{ t('oeuvres.index.filterDraft') }}
-                                <span class="ms-1 text-[10px] tabular-nums"
-                                    >({{ draftCount }})</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                :class="[
-                                    'cursor-pointer whitespace-nowrap',
-                                    filterValues.status === 'submitted'
-                                        ? 'font-semibold'
-                                        : '',
-                                ]"
-                                :aria-pressed="
-                                    filterValues.status === 'submitted'
-                                "
-                                @click="setStatus('submitted')"
-                            >
-                                {{ t('oeuvres.status.submitted') }}
-                                <span class="ms-1 text-[10px] tabular-nums"
-                                    >({{ counts.submitted ?? 0 }})</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                :class="[
-                                    'cursor-pointer whitespace-nowrap',
-                                    filterValues.status === 'under_review'
-                                        ? 'font-semibold'
-                                        : '',
-                                ]"
-                                :aria-pressed="
-                                    filterValues.status === 'under_review'
-                                "
-                                @click="setStatus('under_review')"
-                            >
-                                {{ t('oeuvres.index.filterUnderReview') }}
-                                <span class="ms-1 text-[10px] tabular-nums"
-                                    >({{ counts.under_review ?? 0 }})</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                :class="[
-                                    'cursor-pointer whitespace-nowrap',
-                                    filterValues.status === 'registered'
-                                        ? 'font-semibold'
-                                        : '',
-                                ]"
-                                :aria-pressed="
-                                    filterValues.status === 'registered'
-                                "
-                                @click="setStatus('registered')"
-                            >
-                                {{ t('oeuvres.index.filterRegistered') }}
-                                <span class="ms-1 text-[10px] tabular-nums"
-                                    >({{ registeredCount }})</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                :class="[
-                                    'cursor-pointer whitespace-nowrap',
-                                    filterValues.status === 'rejected'
-                                        ? 'font-semibold text-danger!'
-                                        : rejectedCount > 0
-                                          ? 'text-danger!'
-                                          : '',
-                                ]"
-                                :aria-pressed="
-                                    filterValues.status === 'rejected'
-                                "
-                                @click="setStatus('rejected')"
-                            >
-                                {{ t('oeuvres.status.rejected') }}
-                                <span class="ms-1 text-[10px] tabular-nums"
-                                    >({{ rejectedCount }})</span
-                                >
-                            </button>
-                        </div>
-                    </template>
-
-                    <template #filter-pills>
-                        <DataTableFilterPills
-                            :filters="activeFilters"
-                            @remove="removeFilter"
-                            @clear-all="resetFilters"
-                        />
-                    </template>
-                </DataTableToolbar>
-            </template>
-
-            <!-- A. No Search / Filter Results State -->
-            <DataTableEmpty
-                v-if="visibleOeuvres.length === 0"
-                :title="
-                    hasFilters
-                        ? t('oeuvres.index.noFilterResults')
-                        : t('oeuvres.index.noSearchResults')
-                "
-                :description="t('common.noResultsDescription')"
-                :has-active-filters="hasFilters"
-                @clear-filters="resetFilters"
-            />
-
-            <!-- B. Grid View Mode -->
-            <div
-                v-else-if="viewMode === 'grid'"
-                class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3"
+        <!-- 4. Filters, then the registry table or the card grid -->
+        <template v-else>
+            <GlassFilterCard
+                :active="hasFilters"
+                :results="props.oeuvres.total"
+                :chips="activeFilters"
+                @reset="resetFilters"
+                @remove="removeFilter"
             >
-                <div
-                    v-for="(oeuvre, i) in visibleOeuvres"
-                    :key="oeuvre.uuid"
-                    :style="{ '--motion-index': i }"
-                    class="group glass-soft motion-fade-up relative flex flex-col justify-between overflow-hidden p-5 transition-[translate] duration-150 hover:-translate-y-px"
-                >
-                    <!-- Top Card Bar: Category & Status Badge -->
-                    <div>
-                        <div class="flex items-center justify-between gap-2">
-                            <!-- Category Badge -->
-                            <div class="flex items-center gap-1.5">
-                                <div
-                                    :class="[
-                                        'flex size-7 items-center justify-center rounded-lg border',
-                                        getOeuvreCategoryMeta(
-                                            oeuvre.label,
-                                            oeuvre.description,
-                                        ).colorClass,
-                                    ]"
-                                >
-                                    <component
-                                        :is="
-                                            getOeuvreCategoryMeta(
-                                                oeuvre.label,
-                                                oeuvre.description,
-                                            ).icon
-                                        "
-                                        class="size-3.5"
-                                    />
-                                </div>
-                                <span
-                                    :class="[
-                                        'rounded-md border px-2 py-0.5 text-[11px] font-semibold',
-                                        getOeuvreCategoryMeta(
-                                            oeuvre.label,
-                                            oeuvre.description,
-                                        ).badgeClass,
-                                    ]"
-                                >
-                                    {{
-                                        getOeuvreCategoryMeta(
-                                            oeuvre.label,
-                                            oeuvre.description,
-                                        ).label
-                                    }}
-                                </span>
-                            </div>
-
-                            <!-- Status Badge -->
-                            <DataTableStatusBadge
-                                :status="oeuvre.status"
-                                :label="getStatusMeta(oeuvre.status).label"
-                                :pulse="getStatusMeta(oeuvre.status).pulse"
-                            />
-                        </div>
-
-                        <!-- Work Title & Description -->
-                        <div class="mt-4 space-y-1.5">
-                            <Link
-                                :href="show(oeuvre.uuid)"
-                                class="block group-hover:text-onda-blue-600 dark:group-hover:text-onda-blue-400"
-                            >
-                                <h2
-                                    class="line-clamp-2 text-base font-bold tracking-tight [overflow-wrap:anywhere] text-foreground transition-colors"
-                                    :title="oeuvre.label"
-                                >
-                                    {{ oeuvre.label }}
-                                </h2>
-                            </Link>
-                            <p
-                                class="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
-                                :title="oeuvre.description || ''"
-                            >
-                                {{
-                                    oeuvre.description ||
-                                    t('oeuvres.index.noDescription')
-                                }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Meta Pills & Footer Actions -->
-                    <div
-                        class="mt-5 space-y-3.5 border-t border-border/60 pt-4"
-                    >
-                        <!-- Files & Date Ribbon -->
-                        <div
-                            class="flex items-center justify-between text-xs text-muted-foreground"
+                <template #actions>
+                    <!-- View Mode Switcher -->
+                    <div class="pill-seg" role="group">
+                        <button
+                            type="button"
+                            class="cursor-pointer"
+                            data-test="view-list"
+                            :aria-pressed="viewMode === 'list'"
+                            :aria-label="t('oeuvres.index.list')"
+                            :title="t('oeuvres.index.list')"
+                            @click="viewMode = 'list'"
                         >
-                            <div
-                                class="glass-soft flex items-center gap-1.5 rounded-full! px-2.5 py-1 font-medium text-foreground"
-                            >
-                                <Files
-                                    class="size-3.5 text-onda-blue-600 dark:text-onda-blue-400"
-                                />
-                                <span>{{
-                                    t('oeuvres.index.fileCount', {
-                                        count: oeuvre.media_files_count || 0,
-                                    })
-                                }}</span>
-                            </div>
-
-                            <span
-                                class="font-mono text-[11px] text-muted-foreground"
-                            >
-                                {{ formatDate(oeuvre.created_at) }}
-                            </span>
-                        </div>
-
-                        <!-- Bottom Action Buttons -->
-                        <div class="flex items-center justify-between gap-2">
-                            <!-- Quick Copy UUID Button -->
-                            <button
-                                type="button"
-                                class="pill-btn cursor-pointer font-mono"
-                                :title="oeuvre.uuid"
-                                @click="copyOeuvreUuid(oeuvre.uuid)"
-                            >
-                                <component
-                                    :is="
-                                        copiedUuid === oeuvre.uuid
-                                            ? Check
-                                            : Copy
-                                    "
-                                    :class="[
-                                        'size-3 shrink-0',
-                                        copiedUuid === oeuvre.uuid
-                                            ? 'text-emerald-600 dark:text-emerald-400'
-                                            : 'text-muted-foreground',
-                                    ]"
-                                />
-                                <span
-                                    class="max-w-[75px] truncate sm:max-w-[90px]"
-                                >
-                                    {{
-                                        copiedUuid === oeuvre.uuid
-                                            ? t('oeuvres.index.uuidCopied')
-                                            : oeuvre.uuid.slice(0, 8) + '...'
-                                    }}
-                                </span>
-                            </button>
-
-                            <!-- Enter Work Details / Upload Hub -->
-                            <Button
-                                as-child
-                                size="sm"
-                                class="h-8.5 cursor-pointer gap-1.5 rounded-full bg-onda-blue-600/10 px-3 text-xs font-semibold text-onda-blue-700 transition-all hover:bg-onda-blue-600 hover:text-white dark:bg-onda-blue-500/20 dark:text-onda-blue-300 dark:hover:bg-onda-blue-500 dark:hover:text-gray-950"
-                            >
-                                <Link :href="show(oeuvre.uuid)">
-                                    <span>{{
-                                        t('oeuvres.index.manageOeuvre')
-                                    }}</span>
-                                    <ExternalLink
-                                        class="size-3 rtl:rotate-180"
-                                    />
-                                </Link>
-                            </Button>
-                        </div>
+                            <List class="size-4" />
+                        </button>
+                        <button
+                            type="button"
+                            class="cursor-pointer"
+                            data-test="view-grid"
+                            :aria-pressed="viewMode === 'grid'"
+                            :aria-label="t('oeuvres.index.grid')"
+                            :title="t('oeuvres.index.grid')"
+                            @click="viewMode = 'grid'"
+                        >
+                            <Grid3X3 class="size-4" />
+                        </button>
                     </div>
+                </template>
+
+                <GlassFilterSearch
+                    v-model="filterValues.search"
+                    :label="t('oeuvres.index.searchPlaceholder')"
+                    wide
+                    @submit="list.apply()"
+                />
+                <!-- A sort order always has a value, so no "all" option. -->
+                <div class="odt-field">
+                    <ArrowUpDown class="size-4" aria-hidden="true" />
+                    <select
+                        v-model="filterValues.sort"
+                        :aria-label="t('oeuvres.index.sortLabel')"
+                    >
+                        <option value="newest">
+                            {{ t('oeuvres.index.sortNewest') }}
+                        </option>
+                        <option value="oldest">
+                            {{ t('oeuvres.index.sortOldest') }}
+                        </option>
+                        <option value="title">
+                            {{ t('oeuvres.index.sortTitle') }}
+                        </option>
+                        <option value="files">
+                            {{ t('oeuvres.index.sortFiles') }}
+                        </option>
+                    </select>
+                    <ChevronDown
+                        class="odt-chevron size-4"
+                        aria-hidden="true"
+                    />
                 </div>
-            </div>
-
-            <!-- C. Enterprise Registry Table (Default View) -->
-            <table
-                v-else-if="viewMode === 'list'"
-                class="w-full border-collapse text-start text-xs"
-            >
-                <thead>
-                    <tr
-                        class="border-b border-border/70 font-semibold text-muted-foreground"
-                    >
-                        <th class="w-12 px-3 py-3 text-center font-medium">
-                            #
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            {{ t('oeuvres.table.colOeuvre') }}
-                        </th>
-                        <th
-                            class="hidden px-4 py-3 text-start font-medium lg:table-cell"
-                        >
-                            {{ t('oeuvres.table.colCollege') }}
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            {{ t('oeuvres.table.colDocuments') }}
-                        </th>
-                        <th class="px-4 py-3 text-start font-medium">
-                            {{ t('oeuvres.table.colStatus') }}
-                        </th>
-                        <th
-                            class="hidden px-4 py-3 text-start font-medium sm:table-cell"
-                        >
-                            {{ t('oeuvres.table.colCreated') }}
-                        </th>
-                        <th class="px-4 py-3 text-end font-medium">
-                            {{ t('oeuvres.table.colActions') }}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border/60">
-                    <tr
-                        v-for="(oeuvre, index) in visibleOeuvres"
-                        :key="oeuvre.uuid"
+                <div
+                    class="pill-seg col-span-full max-w-full justify-self-start overflow-x-auto text-xs"
+                    role="group"
+                >
+                    <button
+                        type="button"
                         :class="[
-                            'group transition-colors duration-150',
-                            oeuvre.status === 'rejected'
-                                ? 'bg-rose-500/[0.04] hover:bg-rose-500/[0.08]! dark:bg-rose-500/[0.07] dark:hover:bg-rose-500/[0.11]!'
+                            'cursor-pointer whitespace-nowrap',
+                            filterValues.status === '' ? 'font-semibold' : '',
+                        ]"
+                        :aria-pressed="filterValues.status === ''"
+                        @click="setStatus('')"
+                    >
+                        {{ t('oeuvres.index.filterAll') }}
+                        <span class="ms-1 text-[10px] tabular-nums"
+                            >({{ totalOeuvresCount }})</span
+                        >
+                    </button>
+                    <button
+                        type="button"
+                        :class="[
+                            'cursor-pointer whitespace-nowrap',
+                            filterValues.status === 'draft'
+                                ? 'font-semibold'
                                 : '',
                         ]"
+                        :aria-pressed="filterValues.status === 'draft'"
+                        @click="setStatus('draft')"
                     >
-                        <td
-                            class="w-12 px-3 py-3.5 text-center text-xs font-medium text-muted-foreground"
+                        {{ t('oeuvres.index.filterDraft') }}
+                        <span class="ms-1 text-[10px] tabular-nums"
+                            >({{ draftCount }})</span
                         >
-                            {{ (props.oeuvres.from ?? 1) + index }}
-                        </td>
+                    </button>
+                    <button
+                        type="button"
+                        :class="[
+                            'cursor-pointer whitespace-nowrap',
+                            filterValues.status === 'submitted'
+                                ? 'font-semibold'
+                                : '',
+                        ]"
+                        :aria-pressed="filterValues.status === 'submitted'"
+                        @click="setStatus('submitted')"
+                    >
+                        {{ t('oeuvres.status.submitted') }}
+                        <span class="ms-1 text-[10px] tabular-nums"
+                            >({{ counts.submitted ?? 0 }})</span
+                        >
+                    </button>
+                    <button
+                        type="button"
+                        :class="[
+                            'cursor-pointer whitespace-nowrap',
+                            filterValues.status === 'under_review'
+                                ? 'font-semibold'
+                                : '',
+                        ]"
+                        :aria-pressed="filterValues.status === 'under_review'"
+                        @click="setStatus('under_review')"
+                    >
+                        {{ t('oeuvres.index.filterUnderReview') }}
+                        <span class="ms-1 text-[10px] tabular-nums"
+                            >({{ counts.under_review ?? 0 }})</span
+                        >
+                    </button>
+                    <button
+                        type="button"
+                        :class="[
+                            'cursor-pointer whitespace-nowrap',
+                            filterValues.status === 'registered'
+                                ? 'font-semibold'
+                                : '',
+                        ]"
+                        :aria-pressed="filterValues.status === 'registered'"
+                        @click="setStatus('registered')"
+                    >
+                        {{ t('oeuvres.index.filterRegistered') }}
+                        <span class="ms-1 text-[10px] tabular-nums"
+                            >({{ registeredCount }})</span
+                        >
+                    </button>
+                    <button
+                        type="button"
+                        :class="[
+                            'cursor-pointer whitespace-nowrap',
+                            filterValues.status === 'rejected'
+                                ? 'font-semibold text-danger!'
+                                : rejectedCount > 0
+                                  ? 'text-danger!'
+                                  : '',
+                        ]"
+                        :aria-pressed="filterValues.status === 'rejected'"
+                        @click="setStatus('rejected')"
+                    >
+                        {{ t('oeuvres.status.rejected') }}
+                        <span class="ms-1 text-[10px] tabular-nums"
+                            >({{ rejectedCount }})</span
+                        >
+                    </button>
+                </div>
+            </GlassFilterCard>
 
-                        <!-- Oeuvre display label & UUID -->
-                        <td
+            <GlassDataTable
+                v-if="viewMode === 'list'"
+                data-test="oeuvres-list"
+                table-id="author-oeuvres"
+                :title="t('oeuvres.index.title')"
+                :columns="columns"
+                :rows="visibleOeuvres"
+                :row-key="(row) => row.uuid"
+                :row-name="(row) => row.label"
+                :row-class="
+                    (row) =>
+                        row.status === 'rejected' ? 'is-rejected' : undefined
+                "
+                :page="props.oeuvres"
+                :page-sizes="[10, 15, 25, 50, 100]"
+                :selectable="false"
+                :exportable="false"
+                :loading="filtering"
+                :filtered="rowsFiltered"
+                :empty-title="t('oeuvres.index.noSearchResults')"
+                :empty-description="t('common.noResultsDescription')"
+                :filtered-title="t('oeuvres.index.noFilterResults')"
+                has-actions
+                :actions="actions"
+                @action="onAction"
+                @reset="resetFilters"
+                @go="list.goTo"
+                @per-page="list.setPerPage"
+            >
+                <template #cell-oeuvre="{ row }">
+                    <div class="odt-who">
+                        <span
                             :class="[
-                                'px-4 py-3.5',
-                                oeuvre.status === 'rejected'
-                                    ? 'border-s-[3px] border-s-rose-500'
-                                    : 'border-s-[3px] border-s-transparent',
+                                'flex size-8 shrink-0 items-center justify-center rounded-lg border',
+                                getOeuvreCategoryMeta(
+                                    row.label,
+                                    row.description,
+                                ).colorClass,
                             ]"
+                            aria-hidden="true"
                         >
-                            <Link
-                                :href="show(oeuvre.uuid)"
-                                class="flex items-center gap-3"
+                            <component
+                                :is="
+                                    getOeuvreCategoryMeta(
+                                        row.label,
+                                        row.description,
+                                    ).icon
+                                "
+                                class="size-4"
+                            />
+                        </span>
+                        <div class="odt-who-text">
+                            <Link :href="show(row.uuid)" class="odt-name">
+                                <span class="line-clamp-2"
+                                    ><bdi
+                                        ><HighlightText
+                                            :text="row.label"
+                                            :query="filters.search" /></bdi
+                                ></span>
+                            </Link>
+                            <button
+                                type="button"
+                                class="odt-sub cursor-pointer font-mono"
+                                :title="row.uuid"
+                                :aria-label="
+                                    copiedUuid === row.uuid
+                                        ? t('oeuvres.index.uuidCopied')
+                                        : `UUID ${row.uuid}`
+                                "
+                                @click="copyOeuvreUuid(row.uuid)"
                             >
-                                <div
-                                    :class="[
-                                        'flex size-8 shrink-0 items-center justify-center rounded-lg border',
-                                        getOeuvreCategoryMeta(
-                                            oeuvre.label,
-                                            oeuvre.description,
-                                        ).colorClass,
-                                    ]"
-                                >
+                                <!-- .odt-sub is a block: the row lives here. -->
+                                <span class="flex items-center gap-1.5">
+                                    <bdi dir="ltr"
+                                        >{{ row.uuid.slice(0, 8) }}…</bdi
+                                    >
                                     <component
                                         :is="
+                                            copiedUuid === row.uuid
+                                                ? Check
+                                                : Copy
+                                        "
+                                        class="size-3 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <template #cell-college="{ row }">
+                    <span v-if="row.college_name" class="odt-clamp odt-muted">
+                        <bdi>{{ row.college_name }}</bdi>
+                    </span>
+                    <span v-else class="odt-muted">—</span>
+                </template>
+
+                <template #cell-documents="{ row }">
+                    <div
+                        v-if="row.documents.total > 0"
+                        class="flex min-w-[130px] flex-col gap-1"
+                    >
+                        <DataTableProgress
+                            :value="row.documents.satisfied"
+                            :max="row.documents.total"
+                            :label="`${row.documents.satisfied}/${row.documents.total}`"
+                            size="sm"
+                            :tone="
+                                row.documents.satisfied >= row.documents.total
+                                    ? 'emerald'
+                                    : 'blue'
+                            "
+                        />
+                        <p v-if="row.documents.conditional > 0" class="odt-sub">
+                            {{
+                                t('oeuvres.table.mayNotApply', {
+                                    count: row.documents.conditional,
+                                })
+                            }}
+                        </p>
+                    </div>
+                    <span v-else class="odt-tag">
+                        <Files class="size-3" aria-hidden="true" />
+                        <bdi>{{ row.media_files_count }}</bdi>
+                    </span>
+                </template>
+
+                <template #cell-status="{ row }">
+                    <DataTableStatusBadge
+                        :status="row.status"
+                        :label="getStatusMeta(row.status).label"
+                        :pulse="getStatusMeta(row.status).pulse"
+                    />
+                </template>
+
+                <template #cell-created="{ row }">
+                    <bdi>{{ formatDate(row.created_at) }}</bdi>
+                </template>
+            </GlassDataTable>
+
+            <DataTable v-else :loading="filtering" data-test="oeuvres-list">
+                <!-- A. No Search / Filter Results State -->
+                <DataTableEmpty
+                    v-if="visibleOeuvres.length === 0"
+                    :title="
+                        hasFilters
+                            ? t('oeuvres.index.noFilterResults')
+                            : t('oeuvres.index.noSearchResults')
+                    "
+                    :description="t('common.noResultsDescription')"
+                    :has-active-filters="hasFilters"
+                    @clear-filters="resetFilters"
+                />
+
+                <!-- B. Grid View Mode -->
+                <div
+                    v-else
+                    class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3"
+                >
+                    <div
+                        v-for="(oeuvre, i) in visibleOeuvres"
+                        :key="oeuvre.uuid"
+                        :style="{ '--motion-index': i }"
+                        class="group glass-soft motion-fade-up relative flex flex-col justify-between overflow-hidden p-5 transition-[translate] duration-150 hover:-translate-y-px"
+                    >
+                        <!-- Top Card Bar: Category & Status Badge -->
+                        <div>
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <!-- Category Badge -->
+                                <div class="flex items-center gap-1.5">
+                                    <div
+                                        :class="[
+                                            'flex size-7 items-center justify-center rounded-lg border',
                                             getOeuvreCategoryMeta(
                                                 oeuvre.label,
                                                 oeuvre.description,
-                                            ).icon
-                                        "
-                                        class="size-4"
-                                    />
-                                </div>
-                                <div class="min-w-0 space-y-0.5">
-                                    <bdi
-                                        class="line-clamp-2 max-w-xs min-w-40 font-bold [overflow-wrap:anywhere] text-foreground transition-colors group-hover:text-onda-blue-600 max-md:max-w-[12rem] sm:max-w-sm md:max-w-md dark:group-hover:text-onda-blue-400"
+                                            ).colorClass,
+                                        ]"
                                     >
-                                        {{ oeuvre.label }}
-                                    </bdi>
-                                    <button
-                                        type="button"
-                                        class="flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-muted-foreground transition-colors hover:text-foreground"
-                                        :title="oeuvre.uuid"
-                                        @click.prevent.stop="
-                                            copyOeuvreUuid(oeuvre.uuid)
-                                        "
-                                    >
-                                        <bdi
-                                            >{{ oeuvre.uuid.slice(0, 8) }}…</bdi
-                                        >
                                         <component
                                             :is="
-                                                copiedUuid === oeuvre.uuid
-                                                    ? Check
-                                                    : Copy
+                                                getOeuvreCategoryMeta(
+                                                    oeuvre.label,
+                                                    oeuvre.description,
+                                                ).icon
                                             "
-                                            :class="[
-                                                'size-2.5 shrink-0',
-                                                copiedUuid === oeuvre.uuid
-                                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                                    : '',
-                                            ]"
+                                            class="size-3.5"
                                         />
-                                    </button>
+                                    </div>
+                                    <span
+                                        :class="[
+                                            'rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                                            getOeuvreCategoryMeta(
+                                                oeuvre.label,
+                                                oeuvre.description,
+                                            ).badgeClass,
+                                        ]"
+                                    >
+                                        {{
+                                            getOeuvreCategoryMeta(
+                                                oeuvre.label,
+                                                oeuvre.description,
+                                            ).label
+                                        }}
+                                    </span>
                                 </div>
-                            </Link>
-                        </td>
 
-                        <!-- Collège -->
-                        <td
-                            class="hidden max-w-[14rem] px-4 py-3.5 lg:table-cell"
-                        >
-                            <bdi
-                                v-if="oeuvre.college_name"
-                                class="block truncate text-muted-foreground"
-                                >{{ oeuvre.college_name }}</bdi
-                            >
-                            <span v-else class="text-muted-foreground">—</span>
-                        </td>
-
-                        <!-- Documents progress -->
-                        <td class="px-4 py-3.5 whitespace-nowrap">
-                            <div
-                                v-if="oeuvre.documents.total > 0"
-                                class="flex min-w-[130px] flex-col gap-1"
-                            >
-                                <DataTableProgress
-                                    :value="oeuvre.documents.satisfied"
-                                    :max="oeuvre.documents.total"
-                                    :label="`${oeuvre.documents.satisfied}/${oeuvre.documents.total}`"
-                                    size="sm"
-                                    :tone="
-                                        oeuvre.documents.satisfied >=
-                                        oeuvre.documents.total
-                                            ? 'emerald'
-                                            : 'blue'
-                                    "
+                                <!-- Status Badge -->
+                                <DataTableStatusBadge
+                                    :status="oeuvre.status"
+                                    :label="getStatusMeta(oeuvre.status).label"
+                                    :pulse="getStatusMeta(oeuvre.status).pulse"
                                 />
+                            </div>
+
+                            <!-- Work Title & Description -->
+                            <div class="mt-4 space-y-1.5">
+                                <Link
+                                    :href="show(oeuvre.uuid)"
+                                    class="block group-hover:text-onda-blue-600 dark:group-hover:text-onda-blue-400"
+                                >
+                                    <h2
+                                        class="line-clamp-2 text-base font-bold tracking-tight [overflow-wrap:anywhere] text-foreground transition-colors"
+                                        :title="oeuvre.label"
+                                    >
+                                        {{ oeuvre.label }}
+                                    </h2>
+                                </Link>
                                 <p
-                                    v-if="oeuvre.documents.conditional > 0"
-                                    class="text-[10px] text-muted-foreground"
+                                    class="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+                                    :title="oeuvre.description || ''"
                                 >
                                     {{
-                                        t('oeuvres.table.mayNotApply', {
-                                            count: oeuvre.documents.conditional,
-                                        })
+                                        oeuvre.description ||
+                                        t('oeuvres.index.noDescription')
                                     }}
                                 </p>
                             </div>
-                            <span
-                                v-else
-                                class="glass-soft inline-flex items-center gap-1 rounded-full! px-2.5 py-0.5 font-mono text-muted-foreground"
-                            >
-                                <Files class="size-3 opacity-70" />
-                                <bdi>{{ oeuvre.media_files_count }}</bdi>
-                            </span>
-                        </td>
+                        </div>
 
-                        <!-- Status Badge -->
-                        <td class="px-4 py-3.5 whitespace-nowrap">
-                            <DataTableStatusBadge
-                                :status="oeuvre.status"
-                                :label="getStatusMeta(oeuvre.status).label"
-                                :pulse="getStatusMeta(oeuvre.status).pulse"
-                            />
-                        </td>
-
-                        <!-- Created date -->
-                        <td
-                            class="hidden px-4 py-3.5 whitespace-nowrap text-muted-foreground sm:table-cell"
+                        <!-- Meta Pills & Footer Actions -->
+                        <div
+                            class="mt-5 space-y-3.5 border-t border-border/60 pt-4"
                         >
-                            <bdi>{{ formatDate(oeuvre.created_at) }}</bdi>
-                        </td>
+                            <!-- Files & Date Ribbon -->
+                            <div
+                                class="flex items-center justify-between text-xs text-muted-foreground"
+                            >
+                                <div
+                                    class="glass-soft flex items-center gap-1.5 rounded-full! px-2.5 py-1 font-medium text-foreground"
+                                >
+                                    <Files
+                                        class="size-3.5 text-onda-blue-600 dark:text-onda-blue-400"
+                                    />
+                                    <span>{{
+                                        t('oeuvres.index.fileCount', {
+                                            count:
+                                                oeuvre.media_files_count || 0,
+                                        })
+                                    }}</span>
+                                </div>
 
-                        <!-- Actions -->
-                        <td class="px-4 py-3.5 text-end whitespace-nowrap">
-                            <div class="flex items-center justify-end gap-1">
-                                <ActionButton
-                                    action="view"
-                                    size="sm"
-                                    :label="t('oeuvres.table.view')"
-                                    :href="show(oeuvre.uuid).url"
-                                />
-                                <ActionButton
-                                    v-if="oeuvre.can.edit"
-                                    action="edit"
-                                    size="sm"
-                                    :label="t('oeuvres.table.edit')"
-                                    :href="show(oeuvre.uuid).url"
-                                />
-                                <ActionButton
-                                    v-if="oeuvre.can.submit"
-                                    action="submit"
-                                    size="sm"
-                                    :label="t('oeuvres.table.submit')"
-                                    @click="submitting = oeuvre"
-                                />
-                                <ActionButton
-                                    v-if="oeuvre.can.delete"
-                                    action="delete"
-                                    size="sm"
-                                    :label="t('oeuvres.table.delete')"
-                                    @click="deleting = oeuvre"
-                                />
+                                <span
+                                    class="font-mono text-[11px] text-muted-foreground"
+                                >
+                                    {{ formatDate(oeuvre.created_at) }}
+                                </span>
                             </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
 
-            <template #pagination>
-                <DataTablePagination
-                    :paginated="props.oeuvres"
-                    :show-page-size="true"
-                />
-            </template>
-        </DataTable>
+                            <!-- Bottom Action Buttons -->
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <!-- Quick Copy UUID Button -->
+                                <button
+                                    type="button"
+                                    class="pill-btn cursor-pointer font-mono"
+                                    :title="oeuvre.uuid"
+                                    @click="copyOeuvreUuid(oeuvre.uuid)"
+                                >
+                                    <component
+                                        :is="
+                                            copiedUuid === oeuvre.uuid
+                                                ? Check
+                                                : Copy
+                                        "
+                                        :class="[
+                                            'size-3 shrink-0',
+                                            copiedUuid === oeuvre.uuid
+                                                ? 'text-emerald-600 dark:text-emerald-400'
+                                                : 'text-muted-foreground',
+                                        ]"
+                                    />
+                                    <span
+                                        class="max-w-[75px] truncate sm:max-w-[90px]"
+                                    >
+                                        {{
+                                            copiedUuid === oeuvre.uuid
+                                                ? t('oeuvres.index.uuidCopied')
+                                                : oeuvre.uuid.slice(0, 8) +
+                                                  '...'
+                                        }}
+                                    </span>
+                                </button>
+
+                                <!-- Enter Work Details / Upload Hub -->
+                                <Button
+                                    as-child
+                                    size="sm"
+                                    class="h-8.5 cursor-pointer gap-1.5 rounded-full bg-onda-blue-600/10 px-3 text-xs font-semibold text-onda-blue-700 transition-all hover:bg-onda-blue-600 hover:text-white dark:bg-onda-blue-500/20 dark:text-onda-blue-300 dark:hover:bg-onda-blue-500 dark:hover:text-gray-950"
+                                >
+                                    <Link :href="show(oeuvre.uuid)">
+                                        <span>{{
+                                            t('oeuvres.index.manageOeuvre')
+                                        }}</span>
+                                        <ExternalLink
+                                            class="size-3 rtl:rotate-180"
+                                        />
+                                    </Link>
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <template #pagination>
+                    <DataTablePagination
+                        :paginated="props.oeuvres"
+                        :show-page-size="true"
+                    />
+                </template>
+            </DataTable>
+        </template>
 
         <OeuvreDeleteDialog :oeuvre="deleting" @close="deleting = null" />
         <OeuvreSubmitDialog :oeuvre="submitting" @close="submitting = null" />

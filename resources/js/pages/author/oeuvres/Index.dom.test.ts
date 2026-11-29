@@ -39,6 +39,7 @@ vi.mock('@inertiajs/vue3', () => ({
                 h('a', slots.default?.() as never),
     },
     router,
+    usePage: () => ({ props: { auth: { user: { uuid: 'author-1' } } } }),
 }));
 vi.mock('@/routes/oeuvres', () => {
     const index = () => ({ url: '/author/oeuvres', method: 'get' });
@@ -263,7 +264,7 @@ describe('author oeuvres list — filters render without a refresh', () => {
         const active = tab(w, /Enregistrées/);
         expect(active.classes()).toContain('font-semibold');
         expect(
-            (w.find('input[type="text"]').element as HTMLInputElement).value,
+            (w.find('input[type="search"]').element as HTMLInputElement).value,
         ).toBe('opus');
         expect(router.get).not.toHaveBeenCalled();
     });

@@ -195,3 +195,122 @@ Next command: sign in as a staff account with fewer permissions and open
 
 `admin/accounts/Index`, `admin/languages/Index`, `admin/authors/Show` (works list),
 `author/oeuvres/Index`, `components/dashboard/DashboardRecentWorks`.
+
+## Rollout to every table (2026-11-29)
+
+Roles: `author`; staff = `admin` (direct grants only, per permission),
+`super_admin` (all business keys), `developer` (business + technical). A
+zero-grant admin reaches no table.
+
+| Page / component | Table | Reached by | Data | Disposition |
+|---|---|---|---|---|
+| `admin/authors/Index` | authors | `authors.list` | server paginator | already glass |
+| `admin/oeuvres/Index` | works | `oeuvre.list` | server paginator | already glass |
+| `admin/referentiel/{Types,Gestions,Colleges,Membres,Documents}` | five tabs | `referentiel.*.list` | server paginator | already glass |
+| `admin/accounts/Index` | staff accounts | `admin_account.list` | server paginator, `search`, `role` | migrate |
+| `admin/languages/Index` | languages | `language.list` | full prop, no paginator | migrate |
+| `admin/authors/Show` | one author's works | `authors.view` | server paginator (fixed 15), `status` | migrate |
+| `author/oeuvres/Index` (list view) | own works | author | server paginator, `search`, `status`, `sort` | migrate |
+| `components/dashboard/DashboardRecentWorks` (`author/Dashboard`) | recent works, 5 rows | author | resolved prop | migrate |
+
+Excluded (no record-in-columns table):
+
+| Where | Why |
+|---|---|
+| `author/oeuvres/Index` grid view | cards (the other view of the migrated list) |
+| `DashboardDecisions`, `DashboardActions`, `DashboardStatusCards`, `UsageMeter`, `ShareRadial`, `admin/Dashboard` | feeds, to-do list, KPI cards, legends |
+| `admin/oeuvres/{Show,FileReview}` | file picker list, one record's `dl` |
+| `author/oeuvres/Show`, `upload/*`, `review/*`, `oeuvre/*` (incl. dialogs) | upload slots, timelines, checklists, `dl` summaries |
+| `AccountHistory`, `ManagePasskeys`, `NotificationPopover` | timeline, settings list, feed |
+| `PermissionEditor` | grouped checkboxes |
+| `consult/viewers/SheetViewer` (and other viewers) | content of an uploaded document |
+| `views/mail`, `views/vendor/mail` | e-mail layout tables |
+| settings pages, auth, `Home`, `Presentation`, vault doctor (JSON) | no table |
+
+No deferred or lazy table props exist (`Inertia::defer`/`optional`/`<Deferred>`:
+no hit), so the skeleton shows only for a table's own pending visit.
+
+Totals: 12 application tables: 7 already glass, 5 migrated (all done).
+
+### Shared changes
+
+- `GlassDataTable`: optional `page` (no footer without it), `count`,
+  `selectable`, `indexed`, `exportable`, `pageSizeControl`, `#icon` slot.
+  Defaults are the previous behaviour. Prettier still flags only the
+  `useTablePreferences` destructure it already flagged.
+- CSS: `tr.is-rejected` tint. Keys added in ar/fr/en: `admin.languages.empty`,
+  `dashboard.recent.colActivity`, `oeuvres.index.sortLabel`.
+- Block-level cell text goes in a `span` with an inline `bdi` inside; a `bdi`
+  made block takes its own direction and sits on the wrong side in Arabic.
+
+### Per table
+
+| Table id | Selection / export | Notes |
+|---|---|---|
+| `admin-accounts` | no / no | filter card; actions only with `admin_account.view` |
+| `admin-languages` | no / no | no pager; visible actions follow `language.*` |
+| `admin-author-oeuvres` | no / no | status select in toolbar; no page size (server fixes 15) |
+| `author-oeuvres` | no / no | filter card holds search, sort, status tabs, list/grid switch; grid keeps the old `DataTable`; college column no longer hidden by width |
+| `author-recent-oeuvres` | no / no, no row number | no pager; "all my works" in the toolbar |
+
+Only the seven original tables offer CSV export and row selection (the shared
+defaults). The five migrated integrations switch both off: neither capability
+existed on them before. The Columns menu is independent of row selection.
+
+No sortable headers were added: `author/oeuvres` keeps its sort select
+(`sort` = newest, oldest, title, files); accounts, languages and author detail
+have no sort parameter.
+
+### Live check (2026-11-29, built assets, `developer`, Arabic, 1536 px)
+
+| Case | Result |
+|---|---|
+| Accounts: render, hide a column, compact, both kept after reload | passed |
+| Accounts: delayed real request, 6 skeleton rows (7 cells), then rows; filtered empty (colspan 7) | passed |
+| Accounts at 390 px (frame): cards, captions, no overflow | passed |
+| Languages: no footer / selection / export, default row has no toggle | passed |
+| Languages: Arabic cell alignment | failed -> fixed, rechecked |
+| Author detail: columns, empty state, no page size / selection | passed |
+| Author detail: loading, filtered empty, populated | **unverified live** (browser stopped responding; no submitted work in local data); covered by tests |
+| Languages at 390 px; `fr`, `en` | **unverified** |
+| `admin` (limited, zero-grant) | **automated only**: no session was available (`admin/Dashboard.dom.test.ts` “empty state with no widgets and no permission”, `AppSidebar.dom.test.ts`, Languages and Accounts permission tests) |
+| `super_admin` | **unverified live** |
+
+The Accounts rows above were observed before export and selection were switched
+off there; that later change is covered by tests only (7 -> 6 cells in a row
+without actions).
+
+### Live check, author session (built assets, Arabic, light theme)
+
+| Case | Result |
+|---|---|
+| Works table: headers, 2 draft rows (view, edit, delete), no checkbox / CSV / bulk bar, page sizes 10–100 | passed |
+| Works: delete opens its dialog, Escape closes it (nothing confirmed) | passed |
+| Works: hidden column, comfortable and compact, each kept after reload | passed |
+| Works: grid view (2 cards, pager) and back keeps the saved table choices | passed |
+| Dashboard recent: 3 columns, no pager / checkbox / CSV, `span-8`, 18 px gap, storage widget in place | passed |
+| Preference isolation, both directions (works <-> recent) | passed |
+| 390 px, same-origin frame (the window would not resize): works table, grid, recent; no overflow | passed |
+| Works: copy-UUID icon dropped below the UUID (`.odt-sub` overrode `flex`) | failed -> fixed, rechecked |
+| Works: filters, filtered empty, pending request, rejected / submit rows | **not exercised live** (existing data: two drafts); tests |
+| Restore: both author table preferences back to their earlier values; language unchanged; list/grid is not saved | done |
+
+Observed, not changed: in Arabic the grid cards (markup untouched by the
+rollout) move the final period of a Latin title to its start.
+
+Leftovers, not deleted: no page or component uses `admin/Pagination.vue`,
+`ActionButton`, `TableScroll`, `DataTableToolbar`, `DataTableSearch` or
+`DataTableFilterPills` any more.
+
+Observed, not changed: `admin/oeuvres/Index` has a block `bdi.odt-name` for an
+author the viewer cannot open (same alignment fault in Arabic).
+
+### Checks after the last code edit
+
+- `npm run test:unit`: run alone after the last code edit: exit 0, 1632 of 1632 passed
+  (96 of 96 files). `ConsultViewer.test.ts` did not time out this time; the
+  earlier timeout’s cause is not established.
+- Focused table and dashboard tests (9 files, 96 tests), `types:check` and
+  `build` passed. ESLint and Prettier clean on the files touched in this pass.
+  `GlassDataTable.vue` not touched in this pass.
+- No PHP changed; backend tests not run.

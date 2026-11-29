@@ -41,7 +41,17 @@ const props = withDefaults(
         rowKey: (row: Row) => string;
         /** What a row is called, for accessible names. */
         rowName: (row: Row) => string;
-        page: TablePage;
+        /** Omit for a table the server does not paginate: no footer. */
+        page?: TablePage;
+        /** The toolbar badge of a table without a paginator. */
+        count?: number;
+        /** The row checkboxes and the bulk bar. */
+        selectable?: boolean;
+        /** The row number column. */
+        indexed?: boolean;
+        exportable?: boolean;
+        /** False when the server ignores `per_page` for this table. */
+        pageSizeControl?: boolean;
         loading?: boolean;
         /** A filter differs from its default. */
         filtered?: boolean;
@@ -59,6 +69,12 @@ const props = withDefaults(
         pageSizes?: number[];
     }>(),
     {
+        page: undefined,
+        count: undefined,
+        selectable: true,
+        indexed: true,
+        exportable: true,
+        pageSizeControl: true,
         loading: false,
         filtered: false,
         emptyDescription: undefined,
@@ -100,11 +116,15 @@ const {
 
 const isEmpty = computed(() => !props.loading && props.rows.length === 0);
 const span = computed(
-    () => visibleColumns.value.length + 2 + (props.hasActions ? 1 : 0),
+    () =>
+        visibleColumns.value.length +
+        [props.selectable, props.indexed, props.hasActions].filter(Boolean)
+            .length,
 );
+const total = computed(() => props.page?.total ?? props.count);
 
 const perPageOptions = computed(() => {
-    const current = props.page.per_page;
+    const current = props.page?.per_page;
 
     return current && !props.pageSizes.includes(current)
         ? [...props.pageSizes, current].sort((a, b) => a - b)
@@ -200,8 +220,9 @@ watch(
                 ?.querySelectorAll<HTMLElement>('thead th')
                 .forEach((th, index) => {
                     if (th.offsetWidth > 0) {
-                        widths[th.dataset.col ?? `#${index}`] =
-                            `${th.offsetWidth}px`;
+                        const key = th.dataset.col ?? th.dataset.hold;
+
+                        widths[key ?? `#${index}`] = `${th.offsetWidth}px`;
                     }
                 });
         }
@@ -272,7 +293,7 @@ watch(
     refit,
 );
 watch(
-    () => props.page.current_page,
+    () => props.page?.current_page,
     () => viewport.value?.scrollTo?.({ top: 0 }),
 );
 
@@ -344,9 +365,13 @@ if (typeof window !== 'undefined') {
     >
         <div class="odt-toolbar" data-slot="table-toolbar">
             <h2 :id="titleId" class="odt-card-title">
+                <slot name="icon" />
                 {{ title }}
-                <span class="odt-badge" data-test="table-count"
-                    ><bdi dir="ltr">{{ page.total }}</bdi></span
+                <span
+                    v-if="total !== undefined"
+                    class="odt-badge"
+                    data-test="table-count"
+                    ><bdi dir="ltr">{{ total }}</bdi></span
                 >
             </h2>
             <p class="sr-only" role="status" data-test="table-status">
@@ -386,6 +411,7 @@ if (typeof window !== 'undefined') {
                     @toggle="setVisible"
                 />
                 <button
+                    v-if="exportable"
                     type="button"
                     class="odt-btn"
                     data-test="export-page"
@@ -402,7 +428,7 @@ if (typeof window !== 'undefined') {
             <table class="odt" :aria-labelledby="titleId">
                 <thead>
                     <tr>
-                        <th scope="col" class="odt-select">
+                        <th v-if="selectable" scope="col" class="odt-select">
                             <input
                                 type="checkbox"
                                 class="odt-check"
@@ -415,9 +441,11 @@ if (typeof window !== 'undefined') {
                             />
                         </th>
                         <th
+                            v-if="indexed"
                             scope="col"
                             class="odt-index"
-                            :style="{ width: held['#1'] }"
+                            data-hold="#index"
+                            :style="{ width: held['#index'] }"
                         >
                             #
                         </th>
@@ -463,7 +491,8 @@ if (typeof window !== 'undefined') {
                             v-if="hasActions"
                             scope="col"
                             class="odt-actions"
-                            :style="{ width: held[`#${span - 1}`] }"
+                            data-hold="#actions"
+                            :style="{ width: held['#actions'] }"
                         >
                             {{ t('table.actions') }}
                         </th>
@@ -475,10 +504,10 @@ if (typeof window !== 'undefined') {
                         :key="r"
                         data-test="skeleton-row"
                     >
-                        <td class="odt-select">
+                        <td v-if="selectable" class="odt-select">
                             <span class="odt-sk odt-sk-box" />
                         </td>
-                        <td class="odt-index">
+                        <td v-if="indexed" class="odt-index">
                             <span class="odt-sk odt-sk-index" />
                         </td>
                         <td
@@ -598,7 +627,7 @@ if (typeof window !== 'undefined') {
                             { 'is-selected': selected.has(rowKey(row)) },
                         ]"
                     >
-                        <td class="odt-select">
+                        <td v-if="selectable" class="odt-select">
                             <input
                                 type="checkbox"
                                 class="odt-check"
@@ -610,8 +639,8 @@ if (typeof window !== 'undefined') {
                                 @change="toggle(rowKey(row), checked($event))"
                             />
                         </td>
-                        <td class="odt-index">
-                            {{ (page.from ?? 1) + index }}
+                        <td v-if="indexed" class="odt-index">
+                            {{ (page?.from ?? 1) + index }}
                         </td>
                         <td
                             v-for="column in visibleColumns"
@@ -645,7 +674,7 @@ if (typeof window !== 'undefined') {
             </table>
         </div>
 
-        <div class="odt-footer" data-slot="table-pagination">
+        <div v-if="page" class="odt-footer" data-slot="table-pagination">
             <i18n-t keypath="admin.pagination.showing" tag="p">
                 <template #from
                     ><bdi dir="ltr">{{ page.from ?? 0 }}</bdi></template
@@ -657,7 +686,7 @@ if (typeof window !== 'undefined') {
                     ><bdi dir="ltr">{{ page.total }}</bdi></template
                 >
             </i18n-t>
-            <label v-if="page.per_page" class="odt-per">
+            <label v-if="pageSizeControl && page.per_page" class="odt-per">
                 <span>{{ t('admin.pagination.perPage') }}</span>
                 <span class="odt-field">
                     <select
@@ -712,6 +741,7 @@ if (typeof window !== 'undefined') {
                     }}
                 </p>
                 <button
+                    v-if="exportable"
                     type="button"
                     class="odt-btn"
                     data-test="export-selection"

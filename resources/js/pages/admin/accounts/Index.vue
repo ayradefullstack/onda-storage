@@ -1,39 +1,32 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { Eye, Pencil, Plus, ShieldCheck } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    DataTable,
-    DataTableToolbar,
-    DataTableSearch,
-    DataTablePagination,
-    DataTableEmpty,
-    TableScroll,
-} from '@/components/ui/data-table';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    GlassDataTable,
+    GlassFilterCard,
+    GlassFilterSearch,
+    GlassFilterSelect,
+    GlassPageHeader,
+    HighlightText,
+} from '@/components/ui/glass-table';
+import type {
+    FilterChip,
+    GlassColumn,
+    RowAction,
+    TablePage,
+} from '@/components/ui/glass-table';
 import { useCan } from '@/composables/useCan';
+import { getInitials } from '@/composables/useInitials';
 import { useListFilters } from '@/composables/useListFilters';
 import { formatDate } from '@/lib/format';
 import { create, edit, index as accountsIndex } from '@/routes/admin/accounts';
 import type { AccountRow, StaffRole } from '@/types/access';
 
 const props = defineProps<{
-    accounts: {
-        data: AccountRow[];
-        links: { url: string | null; label: string; active: boolean }[];
-        from: number | null;
-        to: number | null;
-        total: number;
-    };
+    accounts: TablePage & { data: AccountRow[] };
     filters: { search: string; role: StaffRole | '' };
     roleOptions: StaffRole[];
 }>();
@@ -46,219 +39,248 @@ const list = useListFilters({
     filters: () => props.filters,
     defaults: { search: '', role: '' },
     only: ['accounts'],
+    debounceMs: 250,
 });
-const { values: filterValues, isActive: hasActiveFilters, loading } = list;
-
-// reka-ui refuses an empty-string SelectItem value.
-const ALL_ROLES = '__all';
+const { values: filterValues, loading } = list;
 
 const canView = computed(() => can('admin_account.view'));
 const canCreate = computed(() => can('admin_account.create'));
-const hasResults = computed(() => props.accounts.data.length > 0);
+
+const controlsActive = computed(
+    () => filterValues.search.trim() !== '' || filterValues.role !== '',
+);
+// Whether the rows on screen are a filtered set (the server's echo).
+const rowsFiltered = computed(() =>
+    Boolean(props.filters.search || props.filters.role),
+);
+
+const roleLabel = (role: string): string => t(`permissions.roles.${role}`);
+
+const roleChoices = computed(() =>
+    props.roleOptions.map((role) => ({
+        value: role,
+        label: roleLabel(role),
+    })),
+);
+
+const chips = computed(() => {
+    const result: FilterChip[] = [];
+    const search = filterValues.search.trim();
+
+    if (search) {
+        result.push({
+            key: 'search',
+            label: t('admin.accounts.columns.name'),
+            value: `“${search}”`,
+        });
+    }
+
+    if (filterValues.role) {
+        result.push({
+            key: 'role',
+            label: t('admin.accounts.filters.role'),
+            value: roleLabel(filterValues.role),
+        });
+    }
+
+    return result;
+});
+
+function removeFilter(key: string): void {
+    if (key === 'search' || key === 'role') {
+        list.set({ [key]: '' });
+    }
+}
 
 function status(row: AccountRow): {
     label: string;
-    variant: 'success' | 'warning' | 'secondary';
+    tone: 'success' | 'warning' | undefined;
 } {
     if (row.invitation_pending) {
         return {
             label: t('admin.accounts.status.invitation_pending'),
-            variant: 'warning',
+            tone: 'warning',
         };
     }
 
     return row.email_verified
-        ? { label: t('admin.accounts.status.active'), variant: 'success' }
+        ? { label: t('admin.accounts.status.active'), tone: 'success' }
         : {
               label: t('admin.accounts.status.unverified'),
-              variant: 'secondary',
+              tone: undefined,
           };
+}
+
+const permissionsLabel = (row: AccountRow): string =>
+    t(
+        'admin.accounts.permissions_count',
+        { count: row.permissions_count },
+        row.permissions_count,
+    );
+
+const columns = computed<GlassColumn<AccountRow>[]>(() => [
+    {
+        key: 'name',
+        label: t('admin.accounts.columns.name'),
+        primary: true,
+        skeleton: 'identity',
+        value: (row) => `${row.name} — ${row.email}`,
+    },
+    {
+        key: 'role',
+        label: t('admin.accounts.columns.role'),
+        nowrap: true,
+        value: (row) => roleLabel(row.role),
+    },
+    {
+        key: 'status',
+        label: t('admin.accounts.columns.status'),
+        nowrap: true,
+        value: (row) => status(row).label,
+    },
+    {
+        key: 'permissions',
+        label: t('admin.accounts.columns.permissions'),
+        nowrap: true,
+        value: permissionsLabel,
+    },
+    {
+        key: 'created',
+        label: t('admin.accounts.columns.created_at'),
+        nowrap: true,
+        value: (row) => formatDate(row.created_at, locale.value),
+    },
+]);
+
+function actions(row: AccountRow): RowAction[] {
+    if (!canView.value) {
+        return [];
+    }
+
+    return [
+        {
+            id: row.can_edit ? 'edit' : 'view',
+            label: row.can_edit
+                ? t('admin.accounts.edit')
+                : t('admin.accounts.view'),
+            icon: row.can_edit ? Pencil : Eye,
+            tone: 'primary',
+            href: edit(row.uuid),
+        },
+    ];
 }
 </script>
 
 <template>
     <Head :title="t('admin.accounts.title')" />
 
-    <div class="w-full space-y-6 py-4 md:py-6">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight">
-                    {{ t('admin.accounts.title') }}
-                </h1>
-                <p class="mt-1 text-sm text-muted-foreground">
-                    {{ t('admin.accounts.subtitle') }}
-                </p>
-            </div>
+    <div class="odt-page">
+        <GlassPageHeader
+            :title="t('admin.accounts.title')"
+            :subtitle="t('admin.accounts.subtitle')"
+            :icon="ShieldCheck"
+        >
             <Button v-if="canCreate" as-child data-testid="account-create">
                 <Link :href="create()">
                     <Plus class="size-4" />
                     {{ t('admin.accounts.create_button') }}
                 </Link>
             </Button>
-        </div>
+        </GlassPageHeader>
 
-        <DataTable :loading="loading" data-test="accounts-list">
-            <template #toolbar>
-                <DataTableToolbar
-                    :title="t('admin.accounts.title')"
-                    :count="accounts.total"
-                >
-                    <template #search>
-                        <DataTableSearch
-                            v-model="filterValues.search"
-                            :placeholder="t('admin.accounts.filters.search')"
-                            :debounce="0"
-                            :loading="loading"
-                            class="w-full sm:w-64"
-                            @submit="list.apply()"
-                            @clear="list.apply()"
-                        />
-                    </template>
-
-                    <template v-if="roleOptions.length > 1" #filters>
-                        <Select
-                            :model-value="filterValues.role || ALL_ROLES"
-                            @update:model-value="
-                                (v) =>
-                                    list.set({
-                                        role:
-                                            !v || v === ALL_ROLES
-                                                ? ''
-                                                : String(v),
-                                    })
-                            "
-                        >
-                            <SelectTrigger
-                                size="sm"
-                                class="h-9 w-44 rounded-full"
-                                :aria-label="t('admin.accounts.filters.role')"
-                            >
-                                <SelectValue
-                                    :placeholder="
-                                        t('admin.accounts.filters.all_roles')
-                                    "
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem :value="ALL_ROLES">{{
-                                    t('admin.accounts.filters.all_roles')
-                                }}</SelectItem>
-                                <SelectItem
-                                    v-for="role in roleOptions"
-                                    :key="role"
-                                    :value="role"
-                                >
-                                    {{ t(`permissions.roles.${role}`) }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </template>
-                </DataTableToolbar>
-            </template>
-
-            <DataTableEmpty
-                v-if="!hasResults"
-                :title="t('admin.accounts.empty')"
-                :has-active-filters="hasActiveFilters"
-                @clear-filters="list.clear()"
+        <GlassFilterCard
+            :active="controlsActive"
+            :results="accounts.total"
+            :chips="chips"
+            @reset="list.clear()"
+            @remove="removeFilter"
+        >
+            <GlassFilterSearch
+                v-model="filterValues.search"
+                :label="t('admin.accounts.filters.search')"
+                wide
+                @submit="list.apply()"
             />
+            <GlassFilterSelect
+                v-if="roleOptions.length > 1"
+                :model-value="filterValues.role"
+                :label="t('admin.accounts.filters.all_roles')"
+                :options="roleChoices"
+                :icon="ShieldCheck"
+                @update:model-value="
+                    (role) => list.set({ role: role as StaffRole | '' })
+                "
+            />
+        </GlassFilterCard>
 
-            <TableScroll v-else>
-                <table class="w-full border-collapse text-xs">
-                    <thead>
-                        <tr
-                            class="border-b border-border/70 font-semibold text-muted-foreground"
+        <GlassDataTable
+            data-test="accounts-list"
+            table-id="admin-accounts"
+            :title="t('admin.accounts.title')"
+            :columns="columns"
+            :rows="accounts.data"
+            :row-key="(row) => row.uuid"
+            :row-name="(row) => row.name"
+            :page="accounts"
+            :page-sizes="[10, 15, 25, 50, 100]"
+            :selectable="false"
+            :exportable="false"
+            :loading="loading"
+            :filtered="rowsFiltered"
+            :empty-title="t('admin.accounts.empty')"
+            :has-actions="canView"
+            :actions="actions"
+            @reset="list.clear()"
+            @go="list.goTo"
+            @per-page="list.setPerPage"
+        >
+            <template #cell-name="{ row }">
+                <div class="odt-who">
+                    <span
+                        class="odt-avatar"
+                        :data-tone="row.name.length % 4"
+                        aria-hidden="true"
+                        >{{ getInitials(row.name) }}</span
+                    >
+                    <div class="odt-who-text">
+                        <Link
+                            v-if="canView"
+                            :href="edit(row.uuid)"
+                            class="odt-name"
                         >
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.accounts.columns.name') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.accounts.columns.role') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.accounts.columns.status') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.accounts.columns.permissions') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.accounts.columns.created_at') }}
-                            </th>
-                            <th
-                                v-if="canView"
-                                class="px-4 py-3 text-start font-medium"
-                            >
-                                {{ t('admin.accounts.columns.actions') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border/60">
-                        <tr
-                            v-for="row in accounts.data"
-                            :key="row.uuid"
-                            :data-testid="`account-row-${row.uuid}`"
-                        >
-                            <td class="px-4 py-3.5">
-                                <div
-                                    class="max-w-[22rem] min-w-[10rem] [overflow-wrap:anywhere] max-md:max-w-[11rem]"
-                                >
-                                    <Link
-                                        v-if="canView"
-                                        :href="edit(row.uuid)"
-                                        class="font-medium text-foreground hover:text-primary-text"
-                                    >
-                                        {{ row.name }}
-                                    </Link>
-                                    <span v-else class="font-medium">{{
-                                        row.name
-                                    }}</span>
-                                    <div class="text-xs text-muted-foreground">
-                                        <bdi dir="ltr">{{ row.email }}</bdi>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-4 py-3">
-                                {{ t(`permissions.roles.${row.role}`) }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <Badge :variant="status(row).variant">{{
-                                    status(row).label
-                                }}</Badge>
-                            </td>
-                            <td class="px-4 py-3">
-                                {{
-                                    t(
-                                        'admin.accounts.permissions_count',
-                                        { count: row.permissions_count },
-                                        row.permissions_count,
-                                    )
-                                }}
-                            </td>
-                            <td class="px-4 py-3 text-muted-foreground">
-                                <bdi dir="ltr">{{
-                                    formatDate(row.created_at, locale)
-                                }}</bdi>
-                            </td>
-                            <td v-if="canView" class="px-4 py-3">
-                                <Link
-                                    :href="edit(row.uuid)"
-                                    class="pill-btn whitespace-nowrap"
-                                >
-                                    {{
-                                        row.can_edit
-                                            ? t('admin.accounts.edit')
-                                            : t('admin.accounts.view')
-                                    }}
-                                </Link>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </TableScroll>
-
-            <template #pagination>
-                <DataTablePagination :paginated="accounts" show-page-size />
+                            <bdi
+                                ><HighlightText
+                                    :text="row.name"
+                                    :query="filters.search"
+                            /></bdi>
+                        </Link>
+                        <span v-else class="odt-name">
+                            <bdi
+                                ><HighlightText
+                                    :text="row.name"
+                                    :query="filters.search"
+                            /></bdi>
+                        </span>
+                        <span class="odt-sub">
+                            <bdi dir="ltr"
+                                ><HighlightText
+                                    :text="row.email"
+                                    :query="filters.search"
+                            /></bdi>
+                        </span>
+                    </div>
+                </div>
             </template>
-        </DataTable>
+
+            <template #cell-status="{ row }">
+                <span class="odt-tag" :data-tone="status(row).tone">{{
+                    status(row).label
+                }}</span>
+            </template>
+
+            <template #cell-created="{ row }">
+                <bdi dir="ltr">{{ formatDate(row.created_at, locale) }}</bdi>
+            </template>
+        </GlassDataTable>
     </div>
 </template>

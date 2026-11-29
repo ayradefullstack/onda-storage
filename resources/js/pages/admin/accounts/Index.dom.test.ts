@@ -82,8 +82,7 @@ function mountIndex(can: string[], rows: AccountRow[]): VueWrapper {
     return wrapper;
 }
 
-const rowOf = (w: VueWrapper, uuid: string) =>
-    w.find(`[data-testid="account-row-${uuid}"]`);
+const rowOf = (w: VueWrapper, uuid: string) => w.find(`tr[data-row="${uuid}"]`);
 
 afterEach(() => {
     wrapper?.unmount();
@@ -119,7 +118,8 @@ describe('admin/accounts/Index', () => {
 
         expect(row.text()).toContain('Account a1');
         expect(row.findAll('a')).toHaveLength(0);
-        expect(w.text()).not.toContain(en['admin.accounts.columns.actions']);
+        expect(w.text()).not.toContain(en['table.actions']);
+        expect(w.find('td.odt-actions').exists()).toBe(false);
     });
 
     it('offers "edit" on an editable row and "view" on a read-only one', () => {

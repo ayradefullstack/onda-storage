@@ -933,6 +933,11 @@ html[data-shell='glass'] .odt tbody tr.is-flagged {
     background: color-mix(in srgb, var(--warning-soft) 45%, transparent);
 }
 
+/* A row sent back to its author. */
+html[data-shell='glass'] .odt tbody tr.is-rejected {
+    background: color-mix(in srgb, var(--danger-soft) 45%, transparent);
+}
+
 /* ---------- Row actions: icon + label -------------------------------------- */
 html[data-shell='glass'] .odt .odt-actions {
     text-align: end;
@@ -1386,7 +1391,10 @@ html[data-shell='glass']
 /* --muted-on-glass drops to 4.4:1 once the soft tint sits on the glass over a
    dark photo: tinted surfaces take the deeper shade. */
 html[data-shell='glass'] :is(.odt-tag, .odt-presets, .odt-tabs .odt-badge),
-html[data-shell='glass'] .odt tbody tr:is(:hover, .is-selected, .is-flagged) {
+html[data-shell='glass']
+    .odt
+    tbody
+    tr:is(:hover, .is-selected, .is-flagged, .is-rejected) {
     --muted-foreground: var(--muted-on-scene);
 }
 
