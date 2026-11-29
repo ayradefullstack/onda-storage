@@ -13,6 +13,7 @@ use App\Models\RegisterTypeCollege;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Response;
 
 /**
@@ -47,7 +48,7 @@ final class TypeController extends ReferentielController
             ->paginate($this->perPage($request, self::PER_PAGE))
             ->withQueryString();
 
-        return $this->page('admin/referentiel/Types', [
+        return Inertia::render('admin/referentiel/Types', [
             'rows' => $types->through(fn (RegisterType $type): array => [
                 'uuid' => $type->uuid,
                 'name' => $type->name,

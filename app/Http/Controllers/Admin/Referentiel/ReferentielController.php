@@ -6,27 +6,21 @@ namespace App\Http\Controllers\Admin\Referentiel;
 
 use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
-use App\Models\CollegeOeuvreFile;
 use App\Models\ReferenceDataChange;
-use App\Models\RegisterType;
-use App\Models\RegisterTypeCollege;
-use App\Models\RegisterTypeMember;
-use App\Models\TypeGestion;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Shared behaviour for the five reference-data tabs.
+ * Shared behaviour for the five reference-data pages.
  *
- * Each tab is its own route and its own controller, not a client-side tab
- * over one payload: a deep link must work, a refresh must stay put, and
- * each table needs its own pagination, search and filters. What they share
- * is the tab bar (with its counts) and the way a save is recorded.
+ * Each page is its own route and its own controller: a deep link must work, a
+ * refresh must stay put, and each table needs its own pagination, search and
+ * filters. What they share is the way a save is recorded. The sidebar entries
+ * and their counts come from `StaffNavCounts`.
  *
  * Nothing here deletes. A college with deposits filed under it must never
  * disappear, and soft-deleting one would leave those oeuvres pointing at a
@@ -38,51 +32,6 @@ abstract class ReferentielController extends Controller
     use ResolvesPerPage;
 
     protected const PER_PAGE = 25;
-
-    /**
-     * The tab bar. Five counts, five queries, computed once per request —
-     * an officer should see at a glance that colleges holds 22 and
-     * documents 69.
-     *
-     * Counted over every row including retired ones: this is the admin's
-     * inventory of the reference data, not the author-facing catalogue.
-     *
-     * @return array<int, array{key: string, route: string, count: int}>
-     */
-    protected static function tabs(): array
-    {
-        $actor = request()->user();
-
-        // key, route, list permission, counter. A tab the actor cannot list
-        // is absent, and its counter is never computed.
-        $tabs = [
-            ['types', 'admin.referentiel.types', 'referentiel.types.list', fn (): int => RegisterType::query()->count()],
-            ['gestions', 'admin.referentiel.gestions', 'referentiel.gestions.list', fn (): int => TypeGestion::query()->count()],
-            ['colleges', 'admin.referentiel.colleges', 'referentiel.colleges.list', fn (): int => RegisterTypeCollege::query()->count()],
-            ['membres', 'admin.referentiel.membres', 'referentiel.members.list', fn (): int => RegisterTypeMember::query()->count()],
-            ['documents', 'admin.referentiel.documents', 'referentiel.documents.list', fn (): int => CollegeOeuvreFile::query()->count()],
-        ];
-
-        $visible = [];
-        foreach ($tabs as [$key, $route, $permission, $count]) {
-            if ($actor?->can($permission) === true) {
-                $visible[] = ['key' => $key, 'route' => $route, 'count' => $count()];
-            }
-        }
-
-        return $visible;
-    }
-
-    /**
-     * @param  array<string, mixed>  $props
-     */
-    protected function page(string $component, array $props): Response
-    {
-        return Inertia::render($component, [
-            'tabs' => self::tabs(),
-            ...$props,
-        ]);
-    }
 
     /**
      * Apply a validated change and record it, both or neither.

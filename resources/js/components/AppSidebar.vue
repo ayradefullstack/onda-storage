@@ -6,6 +6,8 @@ import { useI18n } from 'vue-i18n';
 import AppLogo from '@/components/AppLogo.vue';
 import StorageMeterCard from '@/components/glass/StorageMeterCard.vue';
 import NavUser from '@/components/NavUser.vue';
+import SidebarNavCount from '@/components/SidebarNavCount.vue';
+import SidebarNavGroup from '@/components/SidebarNavGroup.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -121,35 +123,38 @@ async function openPalette(): Promise<void> {
                     {{ section.label }}
                 </SidebarGroupLabel>
                 <SidebarMenu class="gap-1">
-                    <SidebarMenuItem
-                        v-for="item in section.items"
-                        :key="item.key"
-                    >
-                        <SidebarMenuButton
-                            as-child
-                            :is-active="item.active"
-                            :tooltip="item.title"
-                            :tooltip-side="isRtl ? 'left' : 'right'"
-                            class="group relative h-[42px] font-medium transition-colors duration-150 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center"
-                        >
-                            <Link
-                                :href="item.href"
-                                :data-key="item.key"
-                                :aria-current="item.active ? 'page' : undefined"
-                                class="flex w-full items-center gap-3 text-start"
+                    <template v-for="item in section.items" :key="item.key">
+                        <SidebarNavGroup v-if="item.children" :item="item" />
+                        <SidebarMenuItem v-else>
+                            <SidebarMenuButton
+                                as-child
+                                :is-active="item.active"
+                                :tooltip="item.title"
+                                :tooltip-side="isRtl ? 'left' : 'right'"
+                                class="group relative h-[42px] font-medium transition-colors duration-150 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center"
                             >
-                                <component
-                                    :is="item.icon"
-                                    :stroke-width="1.75"
-                                    class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground group-data-[active=true]:text-primary-text"
-                                />
-                                <span
-                                    class="truncate group-data-[collapsible=icon]:sr-only"
-                                    >{{ item.title }}</span
+                                <Link
+                                    :href="item.href"
+                                    :data-key="item.key"
+                                    :aria-current="
+                                        item.active ? 'page' : undefined
+                                    "
+                                    class="flex w-full items-center gap-3 text-start"
                                 >
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
+                                    <component
+                                        :is="item.icon"
+                                        :stroke-width="1.75"
+                                        class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground group-data-[active=true]:text-primary-text"
+                                    />
+                                    <span
+                                        class="truncate group-data-[collapsible=icon]:sr-only"
+                                        >{{ item.title }}</span
+                                    >
+                                    <SidebarNavCount :count="item.count" />
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </template>
                     <SidebarMenuItem
                         v-if="section.key === 'system' && diagnostics"
                     >

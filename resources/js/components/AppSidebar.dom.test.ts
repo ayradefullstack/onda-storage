@@ -72,7 +72,11 @@ vi.mock('@/components/ui/sidebar', () => {
         SidebarMenu: passthrough('SidebarMenu'),
         SidebarMenuButton: passthrough('SidebarMenuButton'),
         SidebarMenuItem: passthrough('SidebarMenuItem'),
-        useSidebar: () => ({ isMobile: false, state: 'expanded' }),
+        useSidebar: () => ({
+            isMobile: false,
+            state: 'expanded',
+            setOpen: vi.fn(),
+        }),
     };
 });
 vi.mock('@/components/ui/tooltip', () => {
@@ -106,10 +110,12 @@ function mountSidebar(
     auth: { kind: 'staff' | 'author' | null; can: string[] },
     url = '/admin/dashboard',
     storageMeter: Record<string, unknown> | null = null,
+    navCounts?: Record<string, number>,
 ): VueWrapper {
     page.url = url;
     page.props = {
         storageMeter,
+        navCounts,
         auth: { user: { name: 'X' }, roles: [], ...auth },
         languages: [],
         direction: 'ltr',
@@ -223,65 +229,98 @@ describe('AppSidebar: staff navigation follows auth.can', () => {
         }
     });
 
-    it.each([
-        ['one tab: colleges', ['referentiel.colleges.list'], () => colleges()],
-        ['one tab: types', ['referentiel.types.list'], () => types()],
-        ['one tab: gestions', ['referentiel.gestions.list'], () => gestions()],
-        ['one tab: members', ['referentiel.members.list'], () => membres()],
-        [
-            'one tab: documents',
-            ['referentiel.documents.list'],
-            () => documents(),
-        ],
-        [
-            'colleges wins over every other tab',
-            [
-                'referentiel.documents.list',
-                'referentiel.members.list',
-                'referentiel.gestions.list',
-                'referentiel.types.list',
-                'referentiel.colleges.list',
-            ],
-            () => colleges(),
-        ],
-        [
-            'types before gestions, members and documents',
-            [
-                'referentiel.documents.list',
-                'referentiel.members.list',
-                'referentiel.gestions.list',
-                'referentiel.types.list',
-            ],
-            () => types(),
-        ],
-        [
-            'gestions before members and documents',
-            [
-                'referentiel.documents.list',
-                'referentiel.members.list',
-                'referentiel.gestions.list',
-            ],
-            () => gestions(),
-        ],
-        [
-            'members before documents',
-            ['referentiel.documents.list', 'referentiel.members.list'],
-            () => membres(),
-        ],
-    ])('referentiel landing, %s', (_name, can, expected) => {
-        const links = hrefs(staff(can));
-        const all = [
-            colleges().url,
-            types().url,
-            gestions().url,
-            membres().url,
-            documents().url,
-        ];
-        const landing = all.filter((u) => links.includes(u));
+    const pages = () => [
+        ['types', 'referentiel.types.list', types().url],
+        ['gestions', 'referentiel.gestions.list', gestions().url],
+        ['colleges', 'referentiel.colleges.list', colleges().url],
+        ['membres', 'referentiel.members.list', membres().url],
+        ['documents', 'referentiel.documents.list', documents().url],
+    ];
+    const parent = (w: VueWrapper) => w.find('[data-key="referentiel"]');
+    const children = (w: VueWrapper) =>
+        w.findAll('a[data-key^="referentiel-"]');
 
-        // Exactly one referentiel link, and it is the first permitted tab.
-        expect(landing).toEqual([expected().url]);
-        expect(staff(can).text()).toContain(en['admin.referentiel.title']);
+    it('lists exactly the five pages, in order, for a full grant', () => {
+        const w = staff(
+            pages()
+                .map(([, key]) => key)
+                .reverse(),
+        );
+
+        expect(children(w).map((a) => a.attributes('href'))).toEqual(
+            pages().map(([, , url]) => url),
+        );
+        expect(children(w).map((a) => a.text())).toEqual(
+            pages().map(
+                ([key]) =>
+                    en[`admin.referentiel.tabs.${key}` as keyof typeof en],
+            ),
+        );
+        // The entry that holds them is not a link itself.
+        expect(parent(w).attributes('href')).toBeUndefined();
+        expect(parent(w).text()).toContain(en['admin.referentiel.title']);
+    });
+
+    it('lists only the permitted pages of a limited admin', () => {
+        const w = staff([
+            'referentiel.documents.list',
+            'referentiel.gestions.list',
+        ]);
+
+        expect(children(w).map((a) => a.attributes('href'))).toEqual([
+            gestions().url,
+            documents().url,
+        ]);
+    });
+
+    it('draws no parent without a page to put under it', () => {
+        expect(parent(staff(['oeuvre.list'])).exists()).toBe(false);
+    });
+
+    it.each(['types', 'gestions', 'colleges', 'membres', 'documents'])(
+        'marks %s alone on direct entry, and links all five pages from it',
+        (current) => {
+            const w = mountSidebar(
+                { kind: 'staff', can: pages().map(([, key]) => key) },
+                `/admin/referentiel/${current}?search=a&page=2`,
+            );
+
+            expect(
+                w
+                    .findAll('a[aria-current="page"]')
+                    .map((a) => a.attributes('data-key')),
+            ).toEqual([`referentiel-${current}`]);
+            expect(parent(w).attributes('aria-expanded')).toBe('true');
+            expect(children(w)).toHaveLength(5);
+        },
+    );
+
+    it('puts each total at its own entry, zero included', () => {
+        const w = mountSidebar(
+            {
+                kind: 'staff',
+                can: [
+                    'authors.list',
+                    'oeuvre.list',
+                    'language.list',
+                    'referentiel.types.list',
+                    'referentiel.gestions.list',
+                ],
+            },
+            '/admin/dashboard',
+            null,
+            { authors: 12, oeuvres: 0, types: 4, gestions: 3 },
+        );
+        const total = (key: string) =>
+            w.find(`a[data-key="${key}"] [data-test="nav-count"]`);
+
+        expect(total('authors').text()).toBe('12');
+        expect(total('admin-oeuvres').text()).toBe('0');
+        expect(total('referentiel-types').text()).toBe('4');
+        expect(total('referentiel-gestions').text()).toBe('3');
+        expect(total('languages').exists()).toBe(false);
+        // Four totals and no combined one.
+        expect(w.findAll('[data-test="nav-count"]')).toHaveLength(4);
     });
 
     it('staff never sees the author section', () => {
@@ -331,7 +370,12 @@ describe('AppSidebar: section headings', () => {
     });
 
     it('keeps each entry named when the rail hides its text', () => {
-        const w = staff(business);
+        const w = mountSidebar(
+            { kind: 'staff', can: business },
+            '/admin/dashboard',
+            null,
+            { authors: 1, oeuvres: 2, colleges: 3 },
+        );
 
         for (const span of w.findAll('a[data-key] > span')) {
             expect(span.text()).not.toBe('');

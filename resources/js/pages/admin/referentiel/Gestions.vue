@@ -47,7 +47,6 @@ interface TypeOption {
 }
 
 const props = defineProps<{
-    tabs: Array<{ key: string; route: string; count: number }>;
     rows: TablePage & { data: GestionRow[] };
     filters: { search: string };
     types: TypeOption[];
@@ -258,7 +257,6 @@ function onAction(id: string, row: GestionRow): void {
 
 <template>
     <ReferentielShell
-        :tabs="tabs"
         active="gestions"
         :list="list"
         :results="rows.total"
@@ -276,7 +274,7 @@ function onAction(id: string, row: GestionRow): void {
             </Button>
         </template>
 
-        <template #default="{ switching }">
+        <template #default>
             <GlassDataTable
                 data-test="referentiel-list"
                 table-id="referentiel-gestions"
@@ -285,7 +283,7 @@ function onAction(id: string, row: GestionRow): void {
                 :rows="rows.data"
                 :row-key="(row) => row.uuid"
                 :page="rows"
-                :loading="list.loading.value || switching"
+                :loading="list.loading.value"
                 :filtered="rowsFiltered"
                 :empty-title="t('admin.referentiel.empty')"
                 :filtered-description="t('admin.referentiel.emptyDescription')"

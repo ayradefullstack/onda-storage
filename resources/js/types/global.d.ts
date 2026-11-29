@@ -30,6 +30,11 @@ declare module '@inertiajs/core' {
             dashboardBackground: DashboardBackground | null;
             /** null for guests and accounts with no storage figure. */
             storageMeter: StorageMeter | null;
+            /**
+             * Staff only: the unfiltered total of each list the account may
+             * open (`authors`, `oeuvres`, the five reference-data pages).
+             */
+            navCounts?: Partial<Record<string, number>>;
             [key: string]: unknown;
         };
     }

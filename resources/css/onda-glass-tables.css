@@ -114,49 +114,7 @@ html[data-shell='glass'][data-glass-scene='photo'] .odt-subtitle {
     color: var(--muted-foreground);
 }
 
-/* ---------- Tabs and info card (reference data) ---------------------------- */
-html[data-shell='glass'] .odt-tabs {
-    display: flex;
-    align-self: flex-start;
-    max-width: 100%;
-    gap: 2px;
-    padding: 3px;
-    overflow-x: auto;
-    border-radius: 999px;
-    scrollbar-width: none;
-}
-
-html[data-shell='glass'] .odt-tabs a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 34px;
-    padding-inline: 14px;
-    border-radius: 999px;
-    color: var(--muted-foreground);
-    font-size: 13.5px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-html[data-shell='glass'] .odt-tabs a[aria-current='page'] {
-    background: var(--lg-strong);
-    color: var(--foreground);
-    box-shadow:
-        var(--lg-inner),
-        0 4px 12px -6px rgba(0, 0, 0, 0.35);
-}
-
-html[data-shell='glass'] .odt-tabs .odt-badge {
-    background: var(--lg-soft);
-    color: var(--muted-foreground);
-}
-
-html[data-shell='glass'] .odt-tabs a[aria-current='page'] .odt-badge {
-    background: var(--primary-soft);
-    color: var(--primary-text);
-}
-
+/* ---------- Info card (reference data) ------------------------------------- */
 html[data-shell='glass'] .odt-info {
     border-radius: 20px;
 }
@@ -1390,7 +1348,7 @@ html[data-shell='glass']
 /* ---------- Muted text on a tinted fill ------------------------------------ */
 /* --muted-on-glass drops to 4.4:1 once the soft tint sits on the glass over a
    dark photo: tinted surfaces take the deeper shade. */
-html[data-shell='glass'] :is(.odt-tag, .odt-presets, .odt-tabs .odt-badge),
+html[data-shell='glass'] :is(.odt-tag, .odt-presets),
 html[data-shell='glass']
     .odt
     tbody

@@ -14,6 +14,7 @@ use App\Models\TypeGestion;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Response;
 
 /**
@@ -52,7 +53,7 @@ final class GestionController extends ReferentielController
             ->paginate($this->perPage($request, self::PER_PAGE))
             ->withQueryString();
 
-        return $this->page('admin/referentiel/Gestions', [
+        return Inertia::render('admin/referentiel/Gestions', [
             'rows' => $gestions->through(fn (TypeGestion $gestion): array => [
                 'uuid' => $gestion->uuid,
                 'name' => $gestion->name,

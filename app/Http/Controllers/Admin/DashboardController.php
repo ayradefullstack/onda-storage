@@ -11,7 +11,7 @@ use App\Models\Oeuvre;
 use App\Models\User;
 use App\Services\Access\AccountVisibility;
 use App\Services\Access\Permission;
-use App\Services\Access\RoleName;
+use App\Services\Navigation\StaffNavCounts;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +23,7 @@ use Inertia\Response;
  */
 final class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, StaffNavCounts $navCounts): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -40,13 +40,8 @@ final class DashboardController extends Controller
         }
 
         if ($user->can(Permission::AUTHORS_LIST->value)) {
-            $widgets[] = [
-                'key' => 'authors',
-                'count' => User::query()
-                    ->role(RoleName::Author->value)
-                    ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', RoleName::staffNames()))
-                    ->count(),
-            ];
+            // The sidebar badge shows the same total: counted once.
+            $widgets[] = ['key' => 'authors', 'count' => $navCounts->for($request)['authors']];
         }
 
         if ($user->can(Permission::LANGUAGE_LIST->value)) {

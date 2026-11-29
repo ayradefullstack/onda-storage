@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { ChevronDown, Info, Library } from '@lucide/vue';
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     GlassFilterCard,
@@ -9,21 +9,13 @@ import {
     GlassPageHeader,
 } from '@/components/ui/glass-table';
 import type { FilterChip } from '@/components/ui/glass-table';
-import { useCan } from '@/composables/useCan';
 import type { ListFilters } from '@/composables/useListFilters';
-import {
-    colleges,
-    documents,
-    gestions,
-    membres,
-    types,
-} from '@/routes/admin/referentiel';
 
 /**
- * The frame every reference-data tab shares: the page header, the tab bar
- * with its row counts, the filter card (search, the page's own fields,
- * reset, chips) and the flag legend. The tab's table goes in the default
- * slot.
+ * The frame every reference-data page shares: the page header, the filter card
+ * (search, the page's own fields, reset, chips) and the flag legend. The
+ * page's table goes in the default slot. Moving between the pages is the
+ * sidebar's job.
  *
  * The legend is not decoration. `status`, `is_disabled` and
  * `available_in_registration` overlap enough that an officer will
@@ -32,15 +24,9 @@ import {
  * explanation of what it actually does, taken from how the cascade and
  * StoreOeuvreRequest read them today.
  */
-interface Tab {
-    key: string;
-    route: string;
-    count: number;
-}
-
 const props = withDefaults(
     defineProps<{
-        tabs: Tab[];
+        /** `types`, `gestions`, `colleges`, `membres` or `documents`. */
         active: string;
         /**
          * The page's useListFilters: the search box here and the page's own
@@ -52,36 +38,18 @@ const props = withDefaults(
         results: number;
         /** Chips of the page's own filters; their keys are filter keys. */
         chips?: FilterChip[];
-        /** Which of the three flags this tab actually shows. */
+        /** Which of the three flags this page actually shows. */
         legend?: Array<'status' | 'is_disabled' | 'available_in_registration'>;
     }>(),
     { chips: () => [], legend: () => [] },
 );
 
 const { t } = useI18n();
-const { can } = useCan();
+const page = usePage();
 
-// The tab key `membres` is the permission entity `members`.
-const permissionEntity = (key: string) => (key === 'membres' ? 'members' : key);
-const visibleTabs = computed(() =>
-    props.tabs.filter((tab) =>
-        can(`referentiel.${permissionEntity(tab.key)}.list`),
-    ),
-);
-
-const ROUTES: Record<string, () => { url: string }> = {
-    types,
-    gestions,
-    colleges,
-    membres,
-    documents,
-};
-const tabHref = (tab: Tab) => ROUTES[tab.key]().url;
-
-// The tab's own count is every row of its table: a reliable unfiltered total.
-const total = computed(
-    () => props.tabs.find((tab) => tab.key === props.active)?.count,
-);
+// The sidebar's count for this page is every row of its table: a reliable
+// unfiltered total.
+const total = computed(() => page.props.navCounts?.[props.active]);
 
 const allChips = computed<FilterChip[]>(() => {
     const search = props.list.values.search.trim();
@@ -100,26 +68,6 @@ const allChips = computed<FilterChip[]>(() => {
 
 const remove = (key: string) =>
     props.list.set({ [key]: '' } as Partial<{ search: string }>);
-
-// On a narrow screen the bar scrolls sideways: keep the current tab in view.
-const tabBar = useTemplateRef<HTMLElement>('tabBar');
-onMounted(() => {
-    tabBar.value
-        ?.querySelector('[aria-current="page"]')
-        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-});
-
-// A tab is another page: until it arrives the table on screen is pending.
-// Counted, so a cancelled older switch does not end a newer one's state.
-const switches = ref(0);
-const switching = computed(() => switches.value > 0);
-
-const startSwitch = () => {
-    switches.value += 1;
-};
-const finishSwitch = () => {
-    switches.value = Math.max(0, switches.value - 1);
-};
 </script>
 
 <template>
@@ -131,31 +79,9 @@ const finishSwitch = () => {
             :subtitle="t('admin.referentiel.subtitle')"
             :icon="Library"
         >
-            <!-- Each tab's "create" button. -->
+            <!-- Each page's "create" button. -->
             <slot name="actions" />
         </GlassPageHeader>
-
-        <!-- One route per tab: a deep link works and a refresh stays put. -->
-        <nav
-            ref="tabBar"
-            class="odt-tabs glass-strong"
-            :aria-label="t('admin.referentiel.title')"
-        >
-            <Link
-                v-for="tab in visibleTabs"
-                :key="tab.key"
-                :href="tabHref(tab)"
-                :aria-current="tab.key === active ? 'page' : undefined"
-                :data-tab="tab.key"
-                :on-start="startSwitch"
-                :on-finish="finishSwitch"
-            >
-                <span>{{ t(`admin.referentiel.tabs.${tab.key}`) }}</span>
-                <span class="odt-badge"
-                    ><bdi>{{ tab.count }}</bdi></span
-                >
-            </Link>
-        </nav>
 
         <GlassFilterCard
             :active="list.isActive.value"
@@ -190,6 +116,6 @@ const finishSwitch = () => {
             </dl>
         </details>
 
-        <slot :switching="switching" />
+        <slot />
     </div>
 </template>

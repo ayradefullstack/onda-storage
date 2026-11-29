@@ -29,10 +29,6 @@ const toast = vi.hoisted(() => ({
     warning: vi.fn(),
     error: vi.fn(),
 }));
-// The visit callbacks the tab links were given.
-const tabVisits = vi.hoisted(
-    () => new Map<string, { start: () => void; finish: () => void }>(),
-);
 const session = vi.hoisted(() => ({
     uuid: 'user-1',
     can: [] as string[],
@@ -48,34 +44,27 @@ vi.mock('@inertiajs/vue3', () => ({
                 kind: 'staff',
                 can: session.can,
             },
+            navCounts: { types: 9, colleges: 11 },
         },
     }),
     Link: {
-        props: ['href', 'onStart', 'onFinish'],
+        props: ['href'],
         setup:
             (
-                props: {
-                    href?: string | { url: string };
-                    onStart?: () => void;
-                    onFinish?: () => void;
-                },
+                props: { href?: string | { url: string } },
                 { slots }: { slots: { default?: () => unknown } },
             ) =>
-            () => {
-                const href =
-                    typeof props.href === 'string'
-                        ? props.href
-                        : props.href?.url;
-
-                if (href && props.onStart && props.onFinish) {
-                    tabVisits.set(href, {
-                        start: props.onStart,
-                        finish: props.onFinish,
-                    });
-                }
-
-                return h('a', { href }, slots.default?.() as never);
-            },
+            () =>
+                h(
+                    'a',
+                    {
+                        href:
+                            typeof props.href === 'string'
+                                ? props.href
+                                : props.href?.url,
+                    },
+                    slots.default?.() as never,
+                ),
     },
     router,
 }));
@@ -188,10 +177,6 @@ const oeuvresProps = () => ({
     counts: { to_review: 1 },
 });
 
-const TABS = ['types', 'gestions', 'colleges', 'membres', 'documents'].map(
-    (key, index) => ({ key, route: key, count: index + 3 }),
-);
-
 const typeRow = (uuid: string, extra: Record<string, unknown> = {}) => ({
     uuid,
     name: `Type ${uuid}`,
@@ -207,7 +192,6 @@ const typeRow = (uuid: string, extra: Record<string, unknown> = {}) => ({
 });
 
 const typesProps = (rows = [typeRow('t1')], search = '') => ({
-    tabs: TABS,
     rows: paginator(rows),
     filters: { search },
 });
@@ -236,7 +220,6 @@ const college = (uuid: string, extra: Record<string, unknown> = {}) => ({
 });
 
 const collegesProps = (rows = [college('c1')]) => ({
-    tabs: TABS,
     rows: paginator(rows),
     filters: { search: '', type: null, gestion: null },
     types: [],
@@ -818,35 +801,14 @@ describe('reference text cells', () => {
     });
 });
 
-describe('reference tabs', () => {
-    it('stays pending until the newest tab switch ends', async () => {
-        show(Types, typesProps());
+describe('reference pages', () => {
+    it('draws no tab strip and takes the unfiltered total from the sidebar count', async () => {
+        show(Types, { ...typesProps(), filters: { search: 'x' } });
         await settle();
 
-        const first = tabVisits.get('/admin/referentiel/colleges')!;
-        const second = tabVisits.get('/admin/referentiel/types')!;
-        const skeleton = () => $$('[data-test="skeleton-row"]').length;
-
-        first.start();
-        await settle();
-        expect(skeleton()).toBe(6);
-        expect($('[data-test="list-empty"]')).toBeNull();
-
-        // The second click: Inertia cancels the first, then starts it.
-        first.finish();
-        second.start();
-        await settle();
-        expect(skeleton()).toBe(6);
-
-        // Two overlapping ones: the older end leaves the newer pending.
-        first.start();
-        first.finish();
-        await settle();
-        expect(skeleton()).toBe(6);
-
-        second.finish();
-        await settle();
-        expect(skeleton()).toBe(0);
+        expect($('.odt-tabs')).toBeNull();
+        expect($('[data-tab]')).toBeNull();
+        expect($('.odt-results')!.textContent).toContain('9');
     });
 });
 
@@ -859,7 +821,6 @@ describe('permissions', () => {
         expect($('.odt-actions')).toBeNull();
         expect($('[data-test="published-switch"]')).toBeNull();
         expect($('[data-test="published-state"]')).not.toBeNull();
-        expect($$('[data-tab]')).toHaveLength(1);
     });
 
     it('offers edit alone to an actor who may only update', async () => {

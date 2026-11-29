@@ -11,6 +11,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -73,6 +74,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     use HasRoles, HasUuidColumn, SoftDeletes;
+
+    /**
+     * The accounts the staff Authors list shows and counts: authors who are
+     * not also staff. Staff are never listed as authors, even when they also
+     * hold the author role.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeListedAuthors(Builder $query): Builder
+    {
+        // By name, not spatie's `role()` scope: that one looks the role up
+        // first, a second query on every staff page.
+        return $query
+            ->whereHas('roles', fn (Builder $q) => $q->where('name', RoleName::Author->value))
+            ->whereDoesntHave('roles', fn (Builder $q) => $q->whereIn('name', RoleName::staffNames()));
+    }
 
     public function isStaff(): bool
     {

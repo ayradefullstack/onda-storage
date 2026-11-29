@@ -211,6 +211,70 @@ html[data-shell='glass']
     padding: 0;
 }
 
+/* The total at the end of an entry. */
+html[data-shell='glass'] .glass-sb-count {
+    min-width: 26px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass']
+    [data-sidebar='menu-button'][data-active='true']
+    .glass-sb-count {
+    background: var(--primary-soft);
+    color: var(--primary-text);
+}
+
+/* Tighter than a top entry, so a page name keeps its room. */
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    .glass-sb-sub
+    [data-sidebar='menu-button'] {
+    gap: 8px;
+    padding-inline: 10px 8px;
+}
+
+/* The pages beneath an entry: a connector line with a dot per page, drawn on
+   the inline-start side so it mirrors in Arabic. */
+html[data-shell='glass'] .glass-sb-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-block-start: 2px;
+    margin-inline-start: 20px;
+    padding-inline-start: 11px;
+    border-inline-start: 1px solid var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-sb-sub > li {
+    position: relative;
+}
+
+html[data-shell='glass'] .glass-sb-sub > li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -14px;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--muted-foreground);
+    transform: translateY(-50%);
+}
+
+html[data-shell='glass'] .glass-sb-sub > li:has([aria-current='page'])::before {
+    background: var(--primary-text);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
 /* The account at the foot. */
 html[data-shell='glass']
     [data-sidebar='sidebar']

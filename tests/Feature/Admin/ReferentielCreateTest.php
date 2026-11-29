@@ -635,7 +635,7 @@ test('the index props carry the blast radius and never a sequential id', functio
         $this->actingAs($this->admin)->get(route("admin.referentiel.{$tab}"))->assertInertia(function (Assert $page) use ($noId, $tab) {
             $props = $page->toArray()['props'];
 
-            foreach (['rows', 'types', 'gestions', 'colleges', 'tabs'] as $key) {
+            foreach (['rows', 'types', 'gestions', 'colleges', 'navCounts'] as $key) {
                 if (isset($props[$key])) {
                     $noId($props[$key], "{$tab}.{$key}");
                 }

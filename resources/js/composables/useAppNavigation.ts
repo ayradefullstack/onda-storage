@@ -47,6 +47,13 @@ export type NavItem = {
     active: boolean;
     /** The palette and the help list already offer its pages one by one. */
     sidebarOnly?: boolean;
+    /** The unfiltered total of the list the entry opens, zero included. */
+    count?: number;
+    /**
+     * The pages the sidebar lists beneath the entry. Everything else treats the
+     * entry as one link to `href`.
+     */
+    children?: NavItem[];
 };
 
 export type NavSection = {
@@ -54,6 +61,35 @@ export type NavSection = {
     label: string;
     items: NavItem[];
 };
+
+/** The reference-data pages, in their order. */
+const REFERENTIEL_PAGES = [
+    {
+        key: 'types',
+        permission: 'referentiel.types.list',
+        route: adminReferentielTypes,
+    },
+    {
+        key: 'gestions',
+        permission: 'referentiel.gestions.list',
+        route: adminReferentielGestions,
+    },
+    {
+        key: 'colleges',
+        permission: 'referentiel.colleges.list',
+        route: adminReferentielColleges,
+    },
+    {
+        key: 'membres',
+        permission: 'referentiel.members.list',
+        route: adminReferentielMembres,
+    },
+    {
+        key: 'documents',
+        permission: 'referentiel.documents.list',
+        route: adminReferentielDocuments,
+    },
+] as const;
 
 const pathname = (url: string): string =>
     new URL(url, 'http://localhost').pathname;
@@ -98,20 +134,49 @@ export function useAppNavigation(): {
     const overview = (href: RouteDefinition<'get'>): NavItem =>
         item('overview', t('sidebar.nav.overview'), href, LayoutGrid);
 
-    // Referentiel landing: the first tab the account may list. Colleges stays
-    // first (the tab an officer wants most), then the tab-bar order.
-    const referentielLanding = (): RouteDefinition<'get'> | null => {
-        const tabs = [
-            ['referentiel.colleges.list', adminReferentielColleges],
-            ['referentiel.types.list', adminReferentielTypes],
-            ['referentiel.gestions.list', adminReferentielGestions],
-            ['referentiel.members.list', adminReferentielMembres],
-            ['referentiel.documents.list', adminReferentielDocuments],
-        ] as const;
+    // The server sends a total only for a list this account may open.
+    const counted = (entry: NavItem, key: string): NavItem => ({
+        ...entry,
+        count: page.props.navCounts?.[key],
+    });
 
-        const tab = tabs.find(([permission]) => can(permission));
+    /** Null when the account may list none of its pages. */
+    const referentiel = (): NavItem | null => {
+        const children = REFERENTIEL_PAGES.filter((entry) =>
+            can(entry.permission),
+        ).map((entry) =>
+            counted(
+                item(
+                    `referentiel-${entry.key}`,
+                    t(`admin.referentiel.tabs.${entry.key}`),
+                    entry.route(),
+                    Library,
+                ),
+                entry.key,
+            ),
+        );
 
-        return tab ? tab[1]() : null;
+        // Where the one link goes (palette, breadcrumbs, dashboard): colleges,
+        // the page an officer wants most, else the first permitted one.
+        const landing =
+            children.find((child) => child.key === 'referentiel-colleges') ??
+            children[0];
+
+        if (landing === undefined) {
+            return null;
+        }
+
+        return {
+            ...item(
+                'referentiel',
+                t('admin.referentiel.title'),
+                landing.href,
+                Library,
+                // Every referentiel page, not only the landing one.
+                pathname(page.url).startsWith('/admin/referentiel'),
+            ),
+            children,
+        };
     };
 
     const administrationItems = (): NavItem[] => {
@@ -119,39 +184,36 @@ export function useAppNavigation(): {
 
         if (can('authors.list')) {
             items.push(
-                item(
+                counted(
+                    item(
+                        'authors',
+                        t('admin.authors.title'),
+                        adminAuthorsIndex(),
+                        Users,
+                    ),
                     'authors',
-                    t('admin.authors.title'),
-                    adminAuthorsIndex(),
-                    Users,
                 ),
             );
         }
 
         if (can('oeuvre.list')) {
             items.push(
-                item(
-                    'admin-oeuvres',
-                    t('admin.oeuvres.title'),
-                    adminOeuvresIndex(),
-                    FolderOpen,
+                counted(
+                    item(
+                        'admin-oeuvres',
+                        t('admin.oeuvres.title'),
+                        adminOeuvresIndex(),
+                        FolderOpen,
+                    ),
+                    'oeuvres',
                 ),
             );
         }
 
-        const referentiel = referentielLanding();
+        const referenceData = referentiel();
 
-        if (referentiel !== null) {
-            items.push(
-                item(
-                    'referentiel',
-                    t('admin.referentiel.title'),
-                    referentiel,
-                    Library,
-                    // Every referentiel tab, not only the landing one.
-                    pathname(page.url).startsWith('/admin/referentiel'),
-                ),
-            );
+        if (referenceData !== null) {
+            items.push(referenceData);
         }
 
         if (can('language.list')) {

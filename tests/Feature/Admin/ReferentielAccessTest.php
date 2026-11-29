@@ -55,7 +55,7 @@ test('an admin reaches every referentiel route', function (string $tab) {
         ->assertOk();
 })->with(referentielTabs());
 
-test('each tab lists the seeded rows and the tab bar carries every count', function () {
+test('each page lists the seeded rows and the sidebar carries every count', function () {
     $admin = referentielAdmin();
 
     $expected = [
@@ -82,10 +82,8 @@ test('each tab lists the seeded rows and the tab bar carries every count', funct
             ->get(route("admin.referentiel.{$tab}"))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('rows.total', $total)
-                ->has('tabs', 5)
-                ->where('tabs.0.count', $expected['types'])
-                ->where('tabs.2.count', $expected['colleges'])
-                ->where('tabs.4.count', $expected['documents'])
+                ->where('navCounts', ['authors' => 0, 'oeuvres' => 0, ...$expected])
+                ->missing('tabs')
             );
     }
 });
@@ -152,17 +150,19 @@ test('a tab\'s query count does not grow with its rows', function (string $tab, 
     // extra query this fails and whoever added it has to say why.
     // Measured, then pinned. Each is: paginator count + the page itself
     // (its withCount aggregates fold into that one statement) + eager-loaded
-    // parents + the five tab counts + any filter lookup the tab renders.
+    // parents + 1 for every sidebar total (StaffNavCounts, one statement,
+    // where there used to be five tab counts) + any filter lookup the page
+    // renders.
     // `colleges` is highest because it carries four aggregates and two
     // filter dropdowns. Every tab includes 1 for the shared sidebar storage
     // meter (the platform_storage row, staff pages).
     $pinned = [
-        'types' => 8,
+        'types' => 4,
         // 'types' + 2: the declarant types for the create form's parent select.
-        'gestions' => 10,
-        'colleges' => 12,
-        'membres' => 10,
-        'documents' => 10,
+        'gestions' => 6,
+        'colleges' => 8,
+        'membres' => 6,
+        'documents' => 6,
     ];
 
     expect($fullPage)->toBe($oneRow)

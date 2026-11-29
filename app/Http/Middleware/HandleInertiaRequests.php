@@ -5,8 +5,10 @@ namespace App\Http\Middleware;
 use App\Domain\Localization\LanguageService;
 use App\Services\Access\StaffContext;
 use App\Services\Appearance\DashboardBackgroundService;
+use App\Services\Navigation\StaffNavCounts;
 use App\Services\Storage\StorageMeterService;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -40,16 +42,21 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $isStaff = $user?->isStaff() === true;
+        // kind/roles/can: permission keys only, never portal.* nor, for
+        // non-developers, technical.* (see StaffContext).
+        $auth = fn (): array => ['user' => $user, ...StaffContext::share($user)];
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'auth' => [
-                'user' => $user,
-                // kind/roles/can: permission keys only, never portal.* nor,
-                // for non-developers, technical.* (see StaffContext).
-                ...StaffContext::share($user),
-            ],
+            // For staff both travel with EVERY response, partial reloads
+            // included: the sidebar never keeps a revoked link or an old
+            // count. Non-staff pages carry no `navCounts` key at all.
+            'auth' => $isStaff ? Inertia::always($auth) : $auth(),
+            ...($isStaff ? [
+                'navCounts' => Inertia::always(fn (): array => app(StaffNavCounts::class)->for($request)),
+            ] : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'locale' => app()->getLocale(),
             'direction' => app(LanguageService::class)->direction(app()->getLocale()),

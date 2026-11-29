@@ -12,6 +12,7 @@ use App\Models\RegisterTypeMember;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Response;
 
 /**
@@ -46,7 +47,7 @@ final class MemberController extends ReferentielController
             ->paginate($this->perPage($request, self::PER_PAGE))
             ->withQueryString();
 
-        return $this->page('admin/referentiel/Membres', [
+        return Inertia::render('admin/referentiel/Membres', [
             'rows' => $members->through(fn (RegisterTypeMember $member): array => [
                 'uuid' => $member->uuid,
                 'name' => $member->name,

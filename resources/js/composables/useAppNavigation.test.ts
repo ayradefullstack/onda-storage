@@ -7,7 +7,12 @@ import en from '@/locales/en.json';
 import { vaultDoctor } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as languagesIndex } from '@/routes/admin/languages';
-import { types as referentielTypes } from '@/routes/admin/referentiel';
+import {
+    colleges as referentielColleges,
+    gestions as referentielGestions,
+    membres as referentielMembres,
+    types as referentielTypes,
+} from '@/routes/admin/referentiel';
 import { dashboard as authorDashboard } from '@/routes/author';
 import { isActivePath, useAppNavigation } from './useAppNavigation';
 
@@ -25,8 +30,12 @@ function navigation(
     kind: 'staff' | 'author' | null,
     can: string[] = [],
     url = '/admin/dashboard',
+    navCounts?: Record<string, number>,
 ): ReturnType<typeof useAppNavigation> {
-    inertia.page = reactive({ url, props: { auth: { kind, can } } });
+    inertia.page = reactive({
+        url,
+        props: { auth: { kind, can }, navCounts },
+    });
 
     let result!: ReturnType<typeof useAppNavigation>;
 
@@ -211,6 +220,53 @@ describe('useAppNavigation active state', () => {
             referentielTypes().url,
         );
         expect(activeKeys(nav)).toEqual(['referentiel']);
+    });
+
+    it('keeps the one referentiel link on colleges, else the first page', () => {
+        const link = (can: string[]) =>
+            navigation('staff', can).sections.value[1].items[0].href.url;
+
+        expect(
+            link(['referentiel.types.list', 'referentiel.colleges.list']),
+        ).toBe(referentielColleges().url);
+        expect(
+            link(['referentiel.members.list', 'referentiel.gestions.list']),
+        ).toBe(referentielGestions().url);
+        expect(link(['referentiel.members.list'])).toBe(
+            referentielMembres().url,
+        );
+    });
+
+    it('carries the totals the server sent, and follows a new set', () => {
+        const nav = navigation(
+            'staff',
+            [
+                'authors.list',
+                'oeuvre.list',
+                'referentiel.members.list',
+                'language.list',
+            ],
+            '/admin/dashboard',
+            { authors: 7, oeuvres: 0, membres: 100 },
+        );
+        const totals = () =>
+            nav.sections.value[1].items.map((item) => [item.key, item.count]);
+
+        expect(totals()).toEqual([
+            ['authors', 7],
+            ['admin-oeuvres', 0],
+            ['referentiel', undefined],
+            ['languages', undefined],
+        ]);
+        expect(nav.sections.value[1].items[2].children?.[0].count).toBe(100);
+
+        // A partial reload after a revoked grant replaces both props.
+        inertia.page!.props = {
+            auth: { kind: 'staff', can: ['authors.list'] },
+            navCounts: { authors: 8 },
+        };
+
+        expect(totals()).toEqual([['authors', 8]]);
     });
 
     it('keeps settings active on every settings page', () => {

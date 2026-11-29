@@ -45,7 +45,6 @@ interface MemberRow {
 }
 
 const props = defineProps<{
-    tabs: Array<{ key: string; route: string; count: number }>;
     rows: TablePage & { data: MemberRow[] };
     filters: { search: string; college: string | null };
     colleges: Array<{ uuid: string; name: string }>;
@@ -326,7 +325,6 @@ function onAction(id: string, row: MemberRow): void {
 
 <template>
     <ReferentielShell
-        :tabs="tabs"
         active="membres"
         :list="list"
         :results="rows.total"
@@ -361,7 +359,7 @@ function onAction(id: string, row: MemberRow): void {
             </div>
         </template>
 
-        <template #default="{ switching }">
+        <template #default>
             <GlassDataTable
                 data-test="referentiel-list"
                 table-id="referentiel-membres"
@@ -370,7 +368,7 @@ function onAction(id: string, row: MemberRow): void {
                 :rows="rows.data"
                 :row-key="(row) => row.uuid"
                 :page="rows"
-                :loading="list.loading.value || switching"
+                :loading="list.loading.value"
                 :filtered="rowsFiltered"
                 :empty-title="t('admin.referentiel.empty')"
                 :filtered-description="t('admin.referentiel.emptyDescription')"
