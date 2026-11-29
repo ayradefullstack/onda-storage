@@ -17,7 +17,6 @@ import type {
     DashboardQuota,
     DashboardRecent,
 } from '@/components/dashboard/types';
-import { dashboard } from '@/routes/author';
 
 /**
  * The author's home. Everything below comes from Author\DashboardController,
@@ -31,13 +30,6 @@ const props = defineProps<{
     quota: DashboardQuota | null;
     decisions: DashboardDecision[];
 }>();
-
-defineOptions({
-    layout: {
-        // An i18n key: Breadcrumbs.vue translates it in the reader's locale.
-        breadcrumbs: [{ title: 'dashboard.title', href: dashboard() }],
-    },
-});
 
 const { t } = useI18n();
 const page = usePage();

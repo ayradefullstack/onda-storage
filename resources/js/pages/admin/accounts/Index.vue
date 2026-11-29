@@ -23,7 +23,6 @@ import {
 import { useCan } from '@/composables/useCan';
 import { useListFilters } from '@/composables/useListFilters';
 import { formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import { create, edit, index as accountsIndex } from '@/routes/admin/accounts';
 import type { AccountRow, StaffRole } from '@/types/access';
 
@@ -41,15 +40,6 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 const { can } = useCan();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'common.admin', href: dashboard() },
-            { title: 'admin.accounts.title', href: accountsIndex() },
-        ],
-    },
-});
 
 const list = useListFilters({
     url: () => accountsIndex().url,

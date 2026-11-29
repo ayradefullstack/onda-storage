@@ -61,6 +61,7 @@ async function mountHeader(
     component = 'author/oeuvres/Index',
 ): Promise<VueWrapper> {
     page.component = component;
+    page.url = `/${component}`;
     page.props = {
         auth: {
             kind: account.kind,
@@ -74,9 +75,6 @@ async function mountHeader(
     };
 
     wrapper = mount(AppSidebarHeader, {
-        props: {
-            breadcrumbs: [{ title: 'sidebar.nav.oeuvres', href: '/x' }],
-        },
         global: {
             plugins: [
                 createI18n({ legacy: false, locale: 'en', messages: { en } }),

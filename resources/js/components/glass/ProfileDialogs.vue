@@ -71,7 +71,7 @@ const helpPages = computed(() => {
 
     return sections.value
         .flatMap((section) => section.items)
-        .filter((item) => item.href.url !== technical);
+        .filter((item) => !item.sidebarOnly && item.href.url !== technical);
 });
 
 const linkClass =

@@ -4,20 +4,8 @@ import { useI18n } from 'vue-i18n';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import SceneTabs from '@/components/glass/SceneTabs.vue';
 import Heading from '@/components/Heading.vue';
-import { edit } from '@/routes/appearance';
 
 const { t } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'settings.appearance.pageTitle',
-                href: edit(),
-            },
-        ],
-    },
-});
 </script>
 
 <template>

@@ -154,14 +154,15 @@ test('a tab\'s query count does not grow with its rows', function (string $tab, 
     // (its withCount aggregates fold into that one statement) + eager-loaded
     // parents + the five tab counts + any filter lookup the tab renders.
     // `colleges` is highest because it carries four aggregates and two
-    // filter dropdowns.
+    // filter dropdowns. Every tab includes 1 for the shared sidebar storage
+    // meter (the platform_storage row, staff pages).
     $pinned = [
-        'types' => 7,
-        // 8 + the declarant types for the create form's parent select.
-        'gestions' => 9,
-        'colleges' => 11,
-        'membres' => 9,
-        'documents' => 9,
+        'types' => 8,
+        // 'types' + 2: the declarant types for the create form's parent select.
+        'gestions' => 10,
+        'colleges' => 12,
+        'membres' => 10,
+        'documents' => 10,
     ];
 
     expect($fullPage)->toBe($oneRow)

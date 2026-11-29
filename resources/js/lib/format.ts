@@ -55,6 +55,34 @@ export function formatDate(isoString: string, locale: string): string {
         .replace(BIDI_MARKS, '');
 }
 
+/** `ratio` 0.5 is "50%". Latin digits, no invisible direction marks. */
+export function formatPercent(ratio: number, locale: string): string {
+    return new Intl.NumberFormat(locale, {
+        style: 'percent',
+        numberingSystem: 'latn',
+        maximumFractionDigits: 1,
+    })
+        .format(ratio)
+        .replace(BIDI_MARKS, '');
+}
+
+/** `formatDate` with the time of day. */
+export function formatDateTime(isoString: string, locale: string): string {
+    const date = new Date(isoString);
+
+    if (Number.isNaN(date.getTime())) {
+        return isoString;
+    }
+
+    return new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        numberingSystem: 'latn',
+    })
+        .format(date)
+        .replace(BIDI_MARKS, '');
+}
+
 export function formatDuration(totalSeconds: number | null): string {
     if (
         totalSeconds === null ||

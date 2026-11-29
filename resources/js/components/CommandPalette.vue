@@ -107,15 +107,16 @@ const options = computed<Option[]>(() => {
     const matches = (option: Option): boolean =>
         fold(option.title).includes(fold(term));
 
-    const navigation: Option[] = sections.value.flatMap((section) =>
-        section.items.map((item) => ({
+    const navigation: Option[] = sections.value
+        .flatMap((section) => section.items)
+        .filter((item) => !item.sidebarOnly)
+        .map((item) => ({
             key: item.key,
             group: 'navigation' as const,
             title: item.title,
             icon: item.icon,
             href: item.href,
-        })),
-    );
+        }));
     const settings: Option[] = settingsItems.value.map((item) => ({
         key: item.key,
         group: 'settings' as const,

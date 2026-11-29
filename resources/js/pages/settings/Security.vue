@@ -11,7 +11,6 @@ import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/security';
 
 const { t } = useI18n();
 
@@ -21,17 +20,6 @@ type Props = {
     ManageTwoFactorProps;
 
 const props = defineProps<Props>();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'settings.security.pageTitle',
-                href: edit(),
-            },
-        ],
-    },
-});
 </script>
 
 <template>

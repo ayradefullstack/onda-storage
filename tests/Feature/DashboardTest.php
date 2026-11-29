@@ -391,9 +391,10 @@ test('the query count does not grow with the shelf', function () {
     // actionable ones on, the cap holds and the count stops moving. The
     // budget is enumerated in DashboardController's doc comment. One of the
     // three is under review: its replacement item costs a fixed 4 more
-    // (oeuvres, collège, removed files, review counts).
+    // (oeuvres, collège, removed files, review counts). The shared sidebar
+    // storage meter adds 2 (quota row, live reservations).
     expect(Oeuvre::where('author_id', $author->id)->count())->toBe(60)
-        ->and($withThree)->toBe(17)
-        ->and($withThirty)->toBe(25)
+        ->and($withThree)->toBe(19)
+        ->and($withThirty)->toBe(27)
         ->and($withSixty)->toBe($withThirty);
 })->group('query-count');

@@ -112,12 +112,6 @@ const labelledOeuvres = computed(() =>
     })),
 );
 
-defineOptions({
-    layout: {
-        breadcrumbs: [{ title: 'sidebar.nav.oeuvres', href: index() }],
-    },
-});
-
 // --- Controls & filters. Server-driven: the page holds one page of rows,
 // so filtering it in the browser would only ever filter what is already
 // visible. The controls live in useListFilters (re-synced from

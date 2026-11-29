@@ -48,6 +48,8 @@ return [
         ],
     ],
     'attributes' => [
+        'capacity_amount' => 'capacité de stockage',
+        'capacity_unit' => 'unité de capacité',
         'first_name' => 'prénom',
         'last_name' => 'nom',
         'first_name_ar' => 'prénom (arabe)',

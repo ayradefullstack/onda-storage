@@ -20,6 +20,7 @@ import {
 } from '@/routes/admin/referentiel';
 import { dashboard as authorDashboard } from '@/routes/author';
 import { index as authorOeuvresIndex } from '@/routes/oeuvres';
+import { edit as editProfile } from '@/routes/profile';
 
 const page = vi.hoisted(() => ({
     url: '/admin/dashboard',
@@ -104,9 +105,11 @@ let wrapper: VueWrapper | null = null;
 function mountSidebar(
     auth: { kind: 'staff' | 'author' | null; can: string[] },
     url = '/admin/dashboard',
+    storageMeter: Record<string, unknown> | null = null,
 ): VueWrapper {
     page.url = url;
     page.props = {
+        storageMeter,
         auth: { user: { name: 'X' }, roles: [], ...auth },
         languages: [],
         direction: 'ltr',
@@ -137,12 +140,16 @@ afterEach(() => {
 });
 
 describe('AppSidebar: staff navigation follows auth.can', () => {
-    it('shows only the overview (plus the logo link) with zero permissions', () => {
+    it('shows only the overview and settings (plus the logo link) with zero permissions', () => {
         const w = staff([]);
         const links = hrefs(w);
 
-        // Header logo + overview, both to the admin dashboard.
-        expect(links).toEqual([dashboardHref, dashboardHref]);
+        // Header logo + overview, both to the admin dashboard, then settings.
+        expect(links).toEqual([
+            dashboardHref,
+            dashboardHref,
+            editProfile().url,
+        ]);
         expect(w.find('[data-test="nav-diagnostics"]').exists()).toBe(false);
         expect(w.text()).toContain(en['sidebar.nav.overview']);
     });
@@ -174,7 +181,11 @@ describe('AppSidebar: staff navigation follows auth.can', () => {
             staff(['authors.view', 'oeuvre.inspect', 'language.update']),
         );
 
-        expect(links).toEqual([dashboardHref, dashboardHref]);
+        expect(links).toEqual([
+            dashboardHref,
+            dashboardHref,
+            editProfile().url,
+        ]);
     });
 
     it('shows the diagnostics link only with technical.vault_doctor.run', () => {
@@ -283,6 +294,90 @@ describe('AppSidebar: staff navigation follows auth.can', () => {
     });
 });
 
+const headings = (w: VueWrapper): string[] =>
+    w.findAll('[id^="sidebar-group-"]').map((node) => node.text());
+
+describe('AppSidebar: section headings', () => {
+    const business = [
+        'authors.list',
+        'oeuvre.list',
+        'referentiel.colleges.list',
+        'language.list',
+        'admin_account.list',
+    ];
+    const all = [
+        en['nav.home'],
+        en['sidebar.nav.adminSection'],
+        en['sidebar.group.system'],
+    ];
+    const bare = [en['nav.home'], en['sidebar.group.system']];
+
+    it.each([
+        ['developer', [...business, 'technical.vault_doctor.run'], all],
+        ['super_admin', business, all],
+        ['a limited admin', ['oeuvre.list'], all],
+        ['a zero-grant admin', [], bare],
+    ])('%s', (_role, can, expected) => {
+        const w = staff(can);
+
+        expect(headings(w)).toEqual(expected);
+
+        // Every group is named by its heading, for the collapsed rail too.
+        for (const group of w.findAll('[role="group"]')) {
+            const id = group.attributes('aria-labelledby') as string;
+
+            expect(w.find(`#${id}`).exists()).toBe(true);
+        }
+    });
+
+    it('keeps each entry named when the rail hides its text', () => {
+        const w = staff(business);
+
+        for (const span of w.findAll('a[data-key] > span')) {
+            expect(span.text()).not.toBe('');
+            expect(span.classes()).toContain(
+                'group-data-[collapsible=icon]:sr-only',
+            );
+        }
+    });
+
+    it('marks the current page only', () => {
+        const w = mountSidebar(
+            { kind: 'staff', can: business },
+            '/admin/authors/some-author',
+        );
+
+        expect(
+            w
+                .findAll('a[aria-current="page"]')
+                .map((a) => a.attributes('data-key')),
+        ).toEqual(['authors']);
+    });
+});
+
+describe('AppSidebar: storage card', () => {
+    it('sits in the sidebar when the page shares figures', () => {
+        const w = mountSidebar({ kind: 'staff', can: [] }, '/admin/dashboard', {
+            scope: 'platform',
+            used_bytes: 1024 ** 3,
+            capacity_bytes: 4 * 1024 ** 3,
+            measured_at: null,
+            can_manage: false,
+        });
+
+        expect(w.find('[data-testid="storage-percent"]').text()).toBe('25%');
+        expect(w.find('[data-testid="storage-configure"]').exists()).toBe(
+            false,
+        );
+    });
+
+    it('is absent without figures', () => {
+        expect(staff([]).find('[data-testid="storage-meter"]').exists()).toBe(
+            false,
+        );
+    });
+});
+
 describe('AppSidebar: author', () => {
     it('shows the author section and no admin section', () => {
         const w = mountSidebar(
@@ -296,8 +391,11 @@ describe('AppSidebar: author', () => {
         expect(links).not.toContain(dashboardHref);
         expect(links).not.toContain(authorsIndex().url);
         expect(links).not.toContain(accountsIndex().url);
-        expect(w.text()).toContain(en['sidebar.nav.main']);
-        expect(w.text()).not.toContain(en['sidebar.nav.adminSection']);
+        expect(headings(w)).toEqual([
+            en['nav.home'],
+            en['sidebar.nav.repertoire'],
+        ]);
+        expect(links).not.toContain(editProfile().url);
         expect(w.find('[data-test="nav-diagnostics"]').exists()).toBe(false);
     });
 });

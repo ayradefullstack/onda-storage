@@ -48,6 +48,17 @@ Schedule::command('queue:work --stop-when-empty --max-time=3300 --timeout=3500 -
     ->runInBackground();
 
 /**
+ * The staff sidebar's storage meter: a filesystem walk and a database-size
+ * query, so it runs here and never in a web request. The command takes its
+ * own lock too, against a manual run.
+ */
+Schedule::command('onda:storage:measure')
+    ->hourly()
+    ->withoutOverlapping(120)
+    ->onOneServer()
+    ->runInBackground();
+
+/**
  * Housekeeping for the failed-password lockout table: deletes expired locks
  * and ended failure windows (never an active lock, see
  * LoginLockout::prunable()). Expired rows are inert anyway (the service

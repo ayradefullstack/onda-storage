@@ -104,17 +104,25 @@ describe('useAppNavigation sections', () => {
         const nav = navigation('staff', EVERY_STAFF_PERMISSION);
 
         expect(nav.sections.value.map((section) => section.key)).toEqual([
-            'admin',
+            'home',
+            'administration',
+            'system',
+        ]);
+        expect(nav.sections.value.map((section) => section.label)).toEqual([
+            en['nav.home'],
+            en['sidebar.nav.adminSection'],
+            en['sidebar.group.system'],
         ]);
         expect(keys(nav)).toEqual([
+            ['overview'],
             [
-                'overview',
                 'authors',
                 'admin-oeuvres',
                 'referentiel',
                 'languages',
                 'accounts',
             ],
+            ['settings'],
         ]);
         expect(nav.diagnostics.value).toEqual({ href: vaultDoctor().url });
         expect(nav.homeHref.value.url).toBe(adminDashboard().url);
@@ -123,17 +131,21 @@ describe('useAppNavigation sections', () => {
     it('gives an admin with only language.list the overview and languages', () => {
         const nav = navigation('staff', ['language.list']);
 
-        expect(keys(nav)).toEqual([['overview', 'languages']]);
-        expect(nav.sections.value[0].items[1].href.url).toBe(
+        expect(keys(nav)).toEqual([['overview'], ['languages'], ['settings']]);
+        expect(nav.sections.value[1].items[0].href.url).toBe(
             languagesIndex().url,
         );
         expect(nav.diagnostics.value).toBeNull();
     });
 
-    it('gives a staff account with no grant only the overview', () => {
+    it('gives a staff account with no grant no administration group', () => {
         const nav = navigation('staff');
 
-        expect(keys(nav)).toEqual([['overview']]);
+        expect(nav.sections.value.map((section) => section.key)).toEqual([
+            'home',
+            'system',
+        ]);
+        expect(keys(nav)).toEqual([['overview'], ['settings']]);
         expect(nav.diagnostics.value).toBeNull();
     });
 
@@ -144,19 +156,26 @@ describe('useAppNavigation sections', () => {
             'referentiel.types.create',
         ]);
 
-        expect(keys(nav)).toEqual([['overview']]);
+        expect(keys(nav)).toEqual([['overview'], ['settings']]);
     });
 
-    it('gives an author the workspace only, whatever the list claims', () => {
+    it('gives an author their own groups only, whatever the list claims', () => {
         const nav = navigation('author', EVERY_STAFF_PERMISSION, '/author/x');
 
         expect(nav.sections.value.map((section) => section.key)).toEqual([
-            'workspace',
+            'home',
+            'works',
         ]);
-        expect(keys(nav)).toEqual([['overview', 'oeuvres']]);
+        expect(keys(nav)).toEqual([['overview'], ['oeuvres']]);
         expect(nav.diagnostics.value).toBeNull();
         expect(nav.homeHref.value.url).toBe(authorDashboard().url);
-        expect(nav.sections.value[0].label).toBe(en['sidebar.nav.main']);
+        expect(nav.sections.value.map((section) => section.label)).toEqual([
+            en['nav.home'],
+            en['sidebar.nav.repertoire'],
+        ]);
+        expect(nav.sections.value[1].items[0].title).toBe(
+            en['sidebar.nav.myWorks'],
+        );
     });
 
     it('offers no section to an account of unknown kind', () => {
@@ -188,10 +207,33 @@ describe('useAppNavigation active state', () => {
             '/admin/referentiel/documents?search=a',
         );
 
-        expect(nav.sections.value[0].items[1].href.url).toBe(
+        expect(nav.sections.value[1].items[0].href.url).toBe(
             referentielTypes().url,
         );
         expect(activeKeys(nav)).toEqual(['referentiel']);
+    });
+
+    it('keeps settings active on every settings page', () => {
+        const nav = navigation('staff', [], '/settings/appearance');
+
+        expect(activeKeys(nav)).toEqual(['settings']);
+    });
+
+    it('offers the storage settings only to an account that may change it', () => {
+        const nav = navigation('staff');
+
+        expect(nav.settingsItems.value.map((item) => item.key)).not.toContain(
+            'storage',
+        );
+
+        inertia.page!.props.storageMeter = { can_manage: true };
+
+        expect(nav.settingsItems.value.map((item) => item.key)).toEqual([
+            'profile',
+            'security',
+            'appearance',
+            'storage',
+        ]);
     });
 
     it('follows the page URL', () => {

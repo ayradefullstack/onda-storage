@@ -13,11 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { silent } from '@/composables/useGlobalLoader';
 import { formatBytes } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
-import {
-    index as oeuvresIndex,
-    show as oeuvreShow,
-} from '@/routes/admin/oeuvres';
+import { show as oeuvreShow } from '@/routes/admin/oeuvres';
 import { review } from '@/routes/admin/oeuvres/files';
 import type { ConsultationDescriptor } from '@/types/consultation';
 
@@ -52,15 +48,6 @@ const props = defineProps<{
     }[];
     consultation: ConsultationDescriptor;
 }>();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.adminSection', href: dashboard() },
-            { title: 'admin.oeuvres.title', href: oeuvresIndex() },
-        ],
-    },
-});
 
 const { t, locale } = useI18n();
 

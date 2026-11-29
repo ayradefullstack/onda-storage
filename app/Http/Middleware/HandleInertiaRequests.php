@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Localization\LanguageService;
 use App\Services\Access\StaffContext;
 use App\Services\Appearance\DashboardBackgroundService;
+use App\Services\Storage\StorageMeterService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -65,6 +66,9 @@ class HandleInertiaRequests extends Middleware
             // The signed-in user's own background (null for guests). Lazy, so
             // it reflects what this request changed.
             'dashboardBackground' => fn (): ?array => app(DashboardBackgroundService::class)->shared($request->user()),
+            // The sidebar storage card: the author's own quota, or the
+            // ONDA-wide aggregate for staff. Saved values only.
+            'storageMeter' => fn (): ?array => app(StorageMeterService::class)->for($request->user()),
         ];
     }
 }

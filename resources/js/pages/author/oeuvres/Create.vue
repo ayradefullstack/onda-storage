@@ -35,22 +35,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import Spinner from '@/components/ui/spinner/Spinner.vue';
 import { silent } from '@/composables/useGlobalLoader';
-import { create, index } from '@/routes/oeuvres';
+import { index } from '@/routes/oeuvres';
 
 const props = defineProps<{
     classification: ClassificationTree;
 }>();
 
 const { t, locale } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.oeuvres', href: index() },
-            { title: 'oeuvres.create.title', href: create() },
-        ],
-    },
-});
 
 const form = useForm<ClassificationSelection>({ ...EMPTY_SELECTION });
 

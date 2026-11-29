@@ -82,24 +82,51 @@ html[data-shell='glass'] [data-sidebar='sidebar'] [data-sidebar='menu'] {
     gap: 2px;
 }
 
-/* The hidden label of the rail must not cover the items above it. */
+/* On the collapsed rail a section label is a divider: its text stays for
+   assistive technology but is never drawn, so nothing is clipped. */
 html[data-shell='glass']
     [data-slot='sidebar'][data-collapsible='icon']
     [data-sidebar='group-label'] {
     pointer-events: none;
+    flex: none;
+    height: 1px;
+    margin: 10px 8px;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--border);
+    opacity: 1;
 }
 
-/* Not on the collapsed rail: there the primitive pulls the label away. */
+html[data-shell='glass']
+    [data-slot='sidebar'][data-collapsible='icon']
+    [data-sidebar='group']:first-child
+    [data-sidebar='group-label'] {
+    margin-block: 0;
+    opacity: 0;
+}
+
+/* Expanded sidebar and mobile drawer. */
 html[data-shell='glass']
     [data-slot='sidebar']:not([data-collapsible='icon'])
+    [data-sidebar='group-label'],
+html[data-shell='glass']
+    [data-sidebar='sidebar'][data-mobile='true']
     [data-sidebar='group-label'] {
     height: auto;
-    margin: 12px 10px 6px;
+    margin: 14px 10px 6px;
     padding: 0;
     font-size: 11.5px;
     font-weight: 600;
     letter-spacing: normal;
     text-transform: none;
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    [data-sidebar='group']:first-child
+    [data-sidebar='group-label'] {
+    margin-top: 4px;
 }
 
 html[data-shell='glass'] [data-sidebar='sidebar'] [data-sidebar='menu-button'] {
@@ -1437,6 +1464,23 @@ html[data-shell='glass'] .glass-scene[data-motion='static'] * {
 @media (width <= 479px) {
     html[data-shell='glass'] .glass-greet {
         display: none;
+    }
+}
+
+/* The smallest phones: the page name needs the room. The palette stays one tap
+   away, as the quick search at the top of the drawer. */
+@media (width <= 379px) {
+    html[data-shell='glass'] .glass-header .glass-search {
+        display: none;
+    }
+}
+
+@media (width <= 339px) {
+    html[data-shell='glass'] .glass-header :is(.glass-iconbtn, .glass-me),
+    html[data-shell='glass'] .glass-tools > button {
+        min-width: 36px;
+        width: 36px;
+        height: 36px;
     }
 }
 

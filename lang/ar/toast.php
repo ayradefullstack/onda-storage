@@ -7,6 +7,7 @@ return [
     'password_updated' => 'تم تحديث كلمة المرور.',
     'reference_created' => 'تم إنشاء البيان المرجعي.',
     'reference_updated' => 'تم تحديث البيان المرجعي.',
+    'storage_capacity_updated' => 'تم حفظ سعة التخزين.',
 
     // Administrator accounts (Admin\Account controllers).
     'accounts' => [

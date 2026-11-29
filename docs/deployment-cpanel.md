@@ -247,11 +247,21 @@ no supervisor.
 * * * * * cd /home/<acct>/app && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 
-The scheduler currently runs one task, `vault:purge-temp`, hourly: it sweeps
-`work/` for plaintext temp files and variant staging files older than
-`VAULT_TEMP_TTL_MINUTES`. `CleanupTemp` is the normal path; this catches jobs
-that crashed before reaching it. It is `onOneServer()`, so it is safe to run
-the scheduler on more than one host.
+The scheduler runs the tasks in `routes/console.php`
+(`php artisan schedule:list`). Hourly, among others:
+
+- `vault:purge-temp` sweeps `work/` for plaintext temp files and variant staging
+  files older than `VAULT_TEMP_TTL_MINUTES`. `CleanupTemp` is the normal path;
+  this catches jobs that crashed before reaching it.
+- `onda:storage:measure` refreshes the staff sidebar's storage meter (see
+  [storage.md](storage.md#the-sidebar-storage-meter)). Like the queue task, it
+  is started in the background, which needs `proc_open`. Without the scheduler
+  cron entry
+  the meter stays "unavailable" or shows an old figure. After the first deploy,
+  run it once by hand, then set the capacity under *Settings → Storage*.
+
+Both are `onOneServer()`, so it is safe to run the scheduler on more than one
+host.
 
 Use absolute paths. Cron's PATH is minimal — this is the same reason
 `FFMPEG_BINARY` should be an absolute path.

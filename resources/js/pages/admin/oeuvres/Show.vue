@@ -32,9 +32,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useCan } from '@/composables/useCan';
 import { silent } from '@/composables/useGlobalLoader';
 import { formatDate, truncateFilenameMiddle } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import { show as authorShow } from '@/routes/admin/authors';
-import { index as oeuvresIndex } from '@/routes/admin/oeuvres';
 import { review } from '@/routes/admin/oeuvres/files';
 import { assets as reviewAssets } from '@/routes/admin/oeuvres/files/review';
 import type { ConsultationDescriptor } from '@/types/consultation';
@@ -107,15 +105,6 @@ const canReview = computed(() =>
     ),
 );
 const canViewFileReview = computed(() => can('file.review.view'));
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.adminSection', href: dashboard() },
-            { title: 'admin.oeuvres.title', href: oeuvresIndex() },
-        ],
-    },
-});
 
 const label = computed(() =>
     oeuvreLabel(props.oeuvre, locale.value, t('oeuvres.untitled')),

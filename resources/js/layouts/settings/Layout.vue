@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -8,11 +9,14 @@ import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { edit as editStorage } from '@/routes/storage-capacity';
 import type { NavItem } from '@/types';
 
 const { t } = useI18n();
 
-const sidebarNavItems: NavItem[] = [
+const page = usePage();
+
+const sidebarNavItems = computed<NavItem[]>(() => [
     {
         title: 'settings.nav.profile',
         href: editProfile(),
@@ -25,7 +29,10 @@ const sidebarNavItems: NavItem[] = [
         title: 'settings.nav.appearance',
         href: editAppearance(),
     },
-];
+    ...(page.props.storageMeter?.can_manage
+        ? [{ title: 'settings.nav.storage', href: editStorage() }]
+        : []),
+]);
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>

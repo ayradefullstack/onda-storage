@@ -38,7 +38,6 @@ import { getInitials } from '@/composables/useInitials';
 import { useListFilters } from '@/composables/useListFilters';
 import { daysAgo } from '@/lib/dateRange';
 import { formatBytes, formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import { show as authorShow } from '@/routes/admin/authors';
 import {
     index as oeuvresIndex,
@@ -89,15 +88,6 @@ const canReview = computed(() =>
         'oeuvre.reject',
     ),
 );
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.adminSection', href: dashboard() },
-            { title: 'admin.oeuvres.title', href: oeuvresIndex() },
-        ],
-    },
-});
 
 // The controls; the rows are read straight from `props.oeuvres`. Text
 // fields are debounced, the status select and the dates apply at once.

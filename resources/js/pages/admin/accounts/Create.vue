@@ -6,30 +6,12 @@ import AccountForm from '@/components/admin/accounts/AccountForm.vue';
 import PermissionEditor from '@/components/admin/accounts/PermissionEditor.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { dashboard } from '@/routes/admin';
-import {
-    create as accountsCreate,
-    index as accountsIndex,
-    store,
-} from '@/routes/admin/accounts';
+import { index as accountsIndex, store } from '@/routes/admin/accounts';
 import type { PermissionSection } from '@/types/access';
 
 defineProps<{ catalog: PermissionSection[]; selectAll: string[] }>();
 
 const { t } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'common.admin', href: dashboard() },
-            { title: 'admin.accounts.title', href: accountsIndex() },
-            {
-                title: 'admin.accounts.create_title',
-                href: accountsCreate(),
-            },
-        ],
-    },
-});
 
 const form = useForm({
     first_name: '',

@@ -19,11 +19,7 @@ import {
 } from '@/components/ui/select';
 import { useCan } from '@/composables/useCan';
 import { formatBytes, formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
-import {
-    index as authorsIndex,
-    show as authorShow,
-} from '@/routes/admin/authors';
+import { show as authorShow } from '@/routes/admin/authors';
 import { show as oeuvreShow } from '@/routes/admin/oeuvres';
 
 interface Author {
@@ -70,15 +66,6 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 const { can } = useCan();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'common.admin', href: dashboard() },
-            { title: 'admin.authors.title', href: authorsIndex() },
-        ],
-    },
-});
 
 function wilayaLabel(w: { name_fr: string; name_ar: string }): string {
     return locale.value === 'ar' ? w.name_ar : w.name_fr;

@@ -260,6 +260,41 @@ A restore that has not been tested is not a backup. Test it on a copy.
 
 ---
 
+## The sidebar storage meter
+
+Staff see one ONDA-wide figure in the sidebar: the **last saved measurement**
+against the **capacity allocated to ONDA**. Authors see their own quota instead.
+
+```bash
+php artisan onda:storage:measure     # measure now; prints bytes per category
+```
+
+- **Cadence:** hourly, from the Laravel scheduler (see
+  [deployment-cpanel.md](deployment-cpanel.md#cron)). No web request measures
+  anything. A lock stops two runs from overlapping.
+- **Capacity:** *Settings → Storage* (super_admin and developer), a whole number
+  of GB or TB, with 1 GB = 1024³ bytes. Changing it re-reads the last
+  measurement; it does not measure again.
+- **Failure:** if any source cannot be read, the command exits non-zero, logs
+  `storage-meter:` and keeps the previous measurement. With none yet, the meter
+  says the usage is unavailable.
+
+Used = the sum of three categories that never count the same byte twice:
+
+| Category | Counted |
+|---|---|
+| Database | The application's own schema (data and indexes, from `information_schema`; SQLite: pages and WAL). Binary logs, redo logs and other schemas are not counted. |
+| Managed files | `storage/` and the root of every `local` disk: vault (`.bin` and `.mac`), incoming, work, variants, wallpapers, public and private. |
+| Application code | The project and public directories, minus the above. `vendor/`, `node_modules/` and `.git/` count when they are on the host. |
+
+Rules: logical file sizes (not allocated blocks); symbolic links and Windows
+junctions are never followed; a hard-linked or deduplicated blob counts once; a
+disk root that contains the project is refused, so nothing else on the account
+is walked. `vault`, `incoming`, `work` and `variants` must exist. Not counted:
+the master key, PHP and MySQL themselves, mail, other sites, JetBackup copies.
+
+---
+
 ## Growth planning
 
 Storage is bounded by per-author quota, held in `storage_quotas.limit_bytes`.

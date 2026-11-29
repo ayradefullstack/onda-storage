@@ -10,24 +10,16 @@ import AppearanceMenu from '@/components/glass/AppearanceMenu.vue';
 import HeaderProfileMenu from '@/components/HeaderProfileMenu.vue';
 import LanguageSwitcher from '@/components/public/LanguageSwitcher.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useBreadcrumbs } from '@/composables/useBreadcrumbs';
 import { useCan } from '@/composables/useCan';
 import { paletteOpen, paletteShortcut } from '@/composables/useGlassShell';
 import { useScrolled } from '@/composables/useScrolled';
 import { create } from '@/routes/oeuvres';
-import type { BreadcrumbItem } from '@/types';
-
-withDefaults(
-    defineProps<{
-        breadcrumbs?: BreadcrumbItem[];
-    }>(),
-    {
-        breadcrumbs: () => [],
-    },
-);
 
 const { t, locale } = useI18n();
 const page = usePage();
 const { isAuthor } = useCan();
+const breadcrumbs = useBreadcrumbs();
 
 // A stronger fill once the page has moved under the sticky header.
 const scrolled = useScrolled();
@@ -113,7 +105,7 @@ const isoDate = computed(() => {
         class="glass-header flex shrink-0 items-center justify-between gap-2"
     >
         <!-- Start: sidebar toggle, then the greeting or the breadcrumbs -->
-        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <SidebarTrigger class="glass-iconbtn" />
             <!-- Hidden from assistive technology: the page has its own
                  heading with the same words. -->
@@ -137,7 +129,7 @@ const isoDate = computed(() => {
             <Breadcrumbs
                 v-else-if="breadcrumbs.length > 0"
                 :breadcrumbs="breadcrumbs"
-                class="hidden min-w-0 sm:block"
+                class="min-w-0 overflow-hidden"
             />
         </div>
 

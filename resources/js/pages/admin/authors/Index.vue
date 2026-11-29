@@ -23,7 +23,6 @@ import { getInitials } from '@/composables/useInitials';
 import { useListFilters } from '@/composables/useListFilters';
 import { daysAgo } from '@/lib/dateRange';
 import { formatBytes, formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import {
     index as authorsIndex,
     show as authorShow,
@@ -63,15 +62,6 @@ const { t, locale } = useI18n();
 const { can } = useCan();
 const canView = computed(() => can('authors.view'));
 const canListOeuvres = computed(() => can('oeuvre.list'));
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'common.admin', href: dashboard() },
-            { title: 'admin.authors.title', href: authorsIndex() },
-        ],
-    },
-});
 
 // The controls; the rows are read straight from `props.authors`.
 const list = useListFilters({

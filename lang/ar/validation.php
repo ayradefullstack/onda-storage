@@ -48,6 +48,8 @@ return [
         ],
     ],
     'attributes' => [
+        'capacity_amount' => 'سعة التخزين',
+        'capacity_unit' => 'وحدة السعة',
         'first_name' => 'الاسم',
         'last_name' => 'اللقب',
         'first_name_ar' => 'الاسم بالعربية',

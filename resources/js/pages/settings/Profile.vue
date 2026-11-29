@@ -10,21 +10,9 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
 const { t } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'settings.profile.pageTitle',
-                href: edit(),
-            },
-        ],
-    },
-});
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);

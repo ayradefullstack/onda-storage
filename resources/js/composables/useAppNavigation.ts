@@ -2,10 +2,12 @@ import { usePage } from '@inertiajs/vue3';
 import {
     Files,
     FolderOpen,
+    HardDrive,
     Languages,
     LayoutGrid,
     Library,
     Palette,
+    Settings,
     ShieldCheck,
     UserCog,
     UserRound,
@@ -33,6 +35,7 @@ import { dashboard as authorDashboard } from '@/routes/author';
 import { index as oeuvresIndex } from '@/routes/oeuvres';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { edit as editStorage } from '@/routes/storage-capacity';
 import type { RouteDefinition } from '@/wayfinder';
 
 export type NavItem = {
@@ -42,11 +45,12 @@ export type NavItem = {
     href: RouteDefinition<'get'>;
     icon: Component;
     active: boolean;
-    external?: boolean;
+    /** The palette and the help list already offer its pages one by one. */
+    sidebarOnly?: boolean;
 };
 
 export type NavSection = {
-    key: 'workspace' | 'admin';
+    key: 'home' | 'works' | 'administration' | 'system';
     label: string;
     items: NavItem[];
 };
@@ -67,8 +71,10 @@ export function isActivePath(currentUrl: string, href: string): boolean {
 
 /**
  * The one navigation model of the authenticated shell: sidebar, command
- * palette and the staff "areas" card all read it. Gating only hides entries;
- * every page is still authorised by the server.
+ * palette, breadcrumbs and the staff "areas" card all read it. Entries are
+ * filtered by permission first, then grouped by purpose; a group with no
+ * entry is dropped. Gating only hides entries; every page is still
+ * authorised by the server.
  */
 export function useAppNavigation(): {
     sections: ComputedRef<NavSection[]>;
@@ -89,15 +95,8 @@ export function useAppNavigation(): {
         active = isActivePath(page.url, href.url),
     ): NavItem => ({ key, title, href, icon, active });
 
-    const workspaceItems = (): NavItem[] => [
-        item(
-            'overview',
-            t('sidebar.nav.overview'),
-            authorDashboard(),
-            LayoutGrid,
-        ),
-        item('oeuvres', t('sidebar.nav.oeuvres'), oeuvresIndex(), Files),
-    ];
+    const overview = (href: RouteDefinition<'get'>): NavItem =>
+        item('overview', t('sidebar.nav.overview'), href, LayoutGrid);
 
     // Referentiel landing: the first tab the account may list. Colleges stays
     // first (the tab an officer wants most), then the tab-bar order.
@@ -115,15 +114,8 @@ export function useAppNavigation(): {
         return tab ? tab[1]() : null;
     };
 
-    const adminItems = (): NavItem[] => {
-        const items: NavItem[] = [
-            item(
-                'overview',
-                t('sidebar.nav.overview'),
-                adminDashboard(),
-                LayoutGrid,
-            ),
-        ];
+    const administrationItems = (): NavItem[] => {
+        const items: NavItem[] = [];
 
         if (can('authors.list')) {
             items.push(
@@ -187,27 +179,60 @@ export function useAppNavigation(): {
         return items;
     };
 
+    const systemItems = (): NavItem[] => [
+        {
+            ...item(
+                'settings',
+                t('settings.title'),
+                editProfile(),
+                Settings,
+                // Every settings page, not only the profile one.
+                pathname(page.url).startsWith('/settings'),
+            ),
+            sidebarOnly: true,
+        },
+    ];
+
     const sections = computed<NavSection[]>(() => {
         const result: NavSection[] = [];
+        const add = (
+            key: NavSection['key'],
+            label: string,
+            items: NavItem[],
+        ): void => {
+            if (items.length > 0) {
+                result.push({ key, label, items });
+            }
+        };
 
         if (isAuthor.value) {
-            result.push({
-                key: 'workspace',
-                label: t('sidebar.nav.main'),
-                items: workspaceItems(),
-            });
+            add('home', t('nav.home'), [overview(authorDashboard())]);
+            add('works', t('sidebar.nav.repertoire'), [
+                item(
+                    'oeuvres',
+                    t('sidebar.nav.myWorks'),
+                    oeuvresIndex(),
+                    Files,
+                ),
+            ]);
         }
 
         if (isStaff.value) {
-            result.push({
-                key: 'admin',
-                label: t('sidebar.nav.adminSection'),
-                items: adminItems(),
-            });
+            add('home', t('nav.home'), [overview(adminDashboard())]);
+            add(
+                'administration',
+                t('sidebar.nav.adminSection'),
+                administrationItems(),
+            );
+            add('system', t('sidebar.group.system'), systemItems());
         }
 
         return result;
     });
+
+    // Only the accounts the server says may change the capacity.
+    const canManageStorage = (): boolean =>
+        page.props.storageMeter?.can_manage === true;
 
     const settingsItems = computed<NavItem[]>(() => [
         item('profile', t('settings.nav.profile'), editProfile(), UserRound),
@@ -223,6 +248,16 @@ export function useAppNavigation(): {
             editAppearance(),
             Palette,
         ),
+        ...(canManageStorage()
+            ? [
+                  item(
+                      'storage',
+                      t('settings.nav.storage'),
+                      editStorage(),
+                      HardDrive,
+                  ),
+              ]
+            : []),
     ]);
 
     // An account is author XOR staff: the logo goes to its own area.

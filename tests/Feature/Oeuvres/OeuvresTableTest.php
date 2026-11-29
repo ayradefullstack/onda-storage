@@ -257,10 +257,12 @@ test('the query count does not grow as rows are added', function () {
     $withThirteenRows = $measure();
 
     expect($withThirteenRows)->toBe($withOneRow)
-        // Pinned, not merely "equal": if the page ever grows a seventh
-        // query this fails and whoever added it has to say why. The six
-        // are enumerated in OeuvreController::index()'s doc comment.
-        ->and($withOneRow)->toBe(6);
+        // Pinned, not merely "equal": if the page ever grows another
+        // query this fails and whoever added it has to say why. Six are
+        // enumerated in OeuvreController::index()'s doc comment; the other
+        // two are the shared sidebar storage meter's (quota row, live
+        // reservations).
+        ->and($withOneRow)->toBe(8);
 })->group('query-count');
 
 test('the table paginates instead of returning every row', function () {

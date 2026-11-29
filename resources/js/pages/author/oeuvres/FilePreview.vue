@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import FileReviewLayout from '@/components/consult/FileReviewLayout.vue';
-import { index, show } from '@/routes/oeuvres';
+import { show } from '@/routes/oeuvres';
 import { preview } from '@/routes/oeuvres/files';
 import type { ConsultationDescriptor } from '@/types/consultation';
 
@@ -16,12 +16,6 @@ const props = defineProps<{
     siblings: { uuid: string; original_name: string; slot: string | null }[];
     consultation: ConsultationDescriptor;
 }>();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [{ title: 'sidebar.nav.oeuvres', href: index() }],
-    },
-});
 
 // A thin wrapper around the shared layout: the author sees Preview and
 // Details only. The activity trail is admin-only and is not even sent.

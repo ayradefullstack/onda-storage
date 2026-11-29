@@ -137,13 +137,6 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 
-defineOptions({
-    layout: {
-        // An i18n key: Breadcrumbs translates it in the reader's locale.
-        breadcrumbs: [{ title: 'sidebar.nav.oeuvres', href: index() }],
-    },
-});
-
 const editable = computed(() => props.oeuvre.can.edit);
 
 // The side Viewer: the same ConsultViewer as the full preview page. The

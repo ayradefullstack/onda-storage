@@ -20,33 +20,54 @@ defineProps<Props>();
 const { t, te } = useI18n();
 
 /**
- * A page declares its breadcrumbs in `defineOptions`, where `t()` is not
- * available, so a title may be an i18n key ("sidebar.nav.oeuvres"): it is
- * translated here, in the reader's locale. Anything else (an oeuvre's own
- * title) is shown as given.
+ * A title is an i18n key ("sidebar.nav.myWorks"), translated here in the
+ * reader's locale; a record's own name (`literal`) or any other text is
+ * shown as given.
  */
-const label = (title: string): string => (te(title) ? t(title) : title);
+const label = (item: BreadcrumbItemType): string =>
+    !item.literal && te(item.title) ? t(item.title) : item.title;
 </script>
 
 <template>
-    <Breadcrumb>
-        <BreadcrumbList class="min-w-0 flex-nowrap">
+    <Breadcrumb :aria-label="t('breadcrumbs.label')">
+        <BreadcrumbList class="min-w-0 flex-nowrap gap-1.5 sm:gap-1.5">
             <template v-for="(item, index) in breadcrumbs" :key="index">
-                <BreadcrumbItem>
-                    <template v-if="index === breadcrumbs.length - 1">
-                        <BreadcrumbPage class="block max-w-[32ch] truncate">{{
-                            label(item.title)
-                        }}</BreadcrumbPage>
-                    </template>
-                    <template v-else>
-                        <BreadcrumbLink as-child>
-                            <Link :href="item.href">{{
-                                label(item.title)
-                            }}</Link>
-                        </BreadcrumbLink>
-                    </template>
+                <!-- A narrow screen keeps the current page only. -->
+                <BreadcrumbItem
+                    class="min-w-0"
+                    :class="{
+                        'max-sm:hidden': index !== breadcrumbs.length - 1,
+                    }"
+                >
+                    <!-- `dir="auto"` on the clipped box: a Latin name in an
+                         Arabic header keeps its beginning, not its end. -->
+                    <BreadcrumbPage
+                        v-if="index === breadcrumbs.length - 1"
+                        dir="auto"
+                        class="max-w-[32ch] font-semibold max-sm:line-clamp-2 max-sm:text-xs max-sm:leading-tight max-sm:break-words sm:block sm:truncate"
+                        :title="label(item)"
+                    >
+                        {{ label(item) }}
+                    </BreadcrumbPage>
+                    <BreadcrumbLink v-else-if="item.href" as-child>
+                        <Link
+                            :href="item.href"
+                            dir="auto"
+                            class="block max-w-[20ch] truncate rounded-sm"
+                            >{{ label(item) }}</Link
+                        >
+                    </BreadcrumbLink>
+                    <span
+                        v-else
+                        dir="auto"
+                        class="block max-w-[20ch] truncate"
+                        >{{ label(item) }}</span
+                    >
                 </BreadcrumbItem>
-                <BreadcrumbSeparator v-if="index !== breadcrumbs.length - 1" />
+                <BreadcrumbSeparator
+                    v-if="index !== breadcrumbs.length - 1"
+                    class="max-sm:hidden"
+                />
             </template>
         </BreadcrumbList>
     </Breadcrumb>

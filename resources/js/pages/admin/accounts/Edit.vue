@@ -13,7 +13,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import { index as accountsIndex, update } from '@/routes/admin/accounts';
 import { store as resendInvitation } from '@/routes/admin/accounts/invitation';
 import { update as updatePermissions } from '@/routes/admin/accounts/permissions';
@@ -33,16 +32,6 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'common.admin', href: dashboard() },
-            { title: 'admin.accounts.title', href: accountsIndex() },
-            { title: 'admin.accounts.edit_title', href: accountsIndex() },
-        ],
-    },
-});
 
 const readOnlyPage = computed(
     () =>

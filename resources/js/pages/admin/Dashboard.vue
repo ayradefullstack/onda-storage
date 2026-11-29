@@ -4,22 +4,10 @@ import { Compass, FolderOpen, Languages, UserCog, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAppNavigation } from '@/composables/useAppNavigation';
-import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as accountsIndex } from '@/routes/admin/accounts';
 import { index as authorsIndex } from '@/routes/admin/authors';
 import { index as languagesIndex } from '@/routes/admin/languages';
 import { index as oeuvresIndex } from '@/routes/admin/oeuvres';
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'admin.dashboard.title',
-                href: adminDashboard(),
-            },
-        ],
-    },
-});
 
 type WidgetKey =
     'oeuvres_to_review' | 'authors' | 'languages' | 'admin_accounts';
@@ -41,11 +29,10 @@ const hasAnyPermission = computed(
 // Without a counter to show, an account that does hold permissions is pointed
 // at the areas the sidebar already offers it (same model, same gates).
 const { sections } = useAppNavigation();
-const areas = computed(
-    () =>
-        sections.value
-            .find((section) => section.key === 'admin')
-            ?.items.filter((item) => item.key !== 'overview') ?? [],
+const areas = computed(() =>
+    sections.value
+        .filter((section) => section.key === 'administration')
+        .flatMap((section) => section.items),
 );
 
 const widgetIcon = {

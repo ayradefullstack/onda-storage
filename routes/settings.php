@@ -3,7 +3,9 @@
 use App\Http\Controllers\Settings\DashboardBackgroundController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\StorageCapacityController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\PlatformStorage;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +55,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:120,1,wallpaper-image')
         ->withoutMiddleware(HandleInertiaRequests::class)
         ->name('appearance.background.show');
+});
+
+// The storage capacity allocated to ONDA: staff settings, super_admin and
+// developer only (PlatformStoragePolicy, re-checked by the FormRequest).
+Route::middleware(['auth', 'verified', 'staff', 'can:updateCapacity,'.PlatformStorage::class])->group(function () {
+    Route::get('settings/storage', [StorageCapacityController::class, 'edit'])->name('storage-capacity.edit');
+    Route::put('settings/storage', [StorageCapacityController::class, 'update'])
+        ->middleware('throttle:10,1,storage-capacity')
+        ->name('storage-capacity.update');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

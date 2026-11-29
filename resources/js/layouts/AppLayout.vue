@@ -5,11 +5,6 @@ import ProfileDialogs from '@/components/glass/ProfileDialogs.vue';
 import AggregateProgressBar from '@/components/upload/AggregateProgressBar.vue';
 import { useGlassShell } from '@/composables/useGlassShell';
 import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
-import type { BreadcrumbItem } from '@/types';
-
-const { breadcrumbs = [] } = defineProps<{
-    breadcrumbs?: BreadcrumbItem[];
-}>();
 
 // The only layout of every authenticated page: public and auth pages never
 // get the glass scope.
@@ -23,7 +18,7 @@ useGlassShell();
     <!-- Decorative backdrop, behind everything -->
     <GlassScene />
 
-    <AppLayout :breadcrumbs="breadcrumbs">
+    <AppLayout>
         <slot />
     </AppLayout>
 

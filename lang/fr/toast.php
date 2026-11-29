@@ -7,6 +7,7 @@ return [
     'password_updated' => 'Mot de passe mis à jour.',
     'reference_created' => 'Donnée de référence créée.',
     'reference_updated' => 'Donnée de référence mise à jour.',
+    'storage_capacity_updated' => 'Capacité de stockage enregistrée.',
 
     // Administrator accounts (Admin\Account controllers).
     'accounts' => [
