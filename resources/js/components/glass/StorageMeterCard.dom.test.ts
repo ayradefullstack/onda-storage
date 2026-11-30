@@ -117,6 +117,39 @@ describe('StorageMeterCard', () => {
         expect(text(w, 'storage-remaining')).toBe('Over capacity by 10 GB');
     });
 
+    it.each(['ar', 'en', 'fr'] as const)(
+        'picks the remaining or over-capacity message (%s)',
+        (locale) => {
+            const messages = { ar, en, fr }[locale];
+            const cases = [
+                ['storageMeter.over', 'platform', 30],
+                ['storageMeter.over', 'account', 30],
+                ['storageMeter.remaining.platform', 'platform', 10],
+                ['storageMeter.remaining.account', 'account', 10],
+            ] as const;
+
+            for (const [key, scope, used] of cases) {
+                const w = card(
+                    { scope, used_bytes: used * GB, capacity_bytes: 20 * GB },
+                    locale,
+                );
+
+                expect(text(w, 'storage-remaining')).toBe(
+                    messages[key].replace('{size}', '10 GB'),
+                );
+                expect(
+                    w
+                        .find('[data-testid="storage-remaining"]')
+                        .classes()
+                        .includes('text-destructive'),
+                ).toBe(used > 20);
+
+                w.unmount();
+                wrapper = null;
+            }
+        },
+    );
+
     it('never rounds a small use to zero or a nearly full one to 100%', () => {
         expect(
             text(

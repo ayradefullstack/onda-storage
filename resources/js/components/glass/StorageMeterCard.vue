@@ -108,14 +108,37 @@ const usedOfCapacity = computed(
                         usedOfCapacity
                     }}</bdi>
                 </p>
+                <!-- One static keypath per message: the locale parity test
+                     checks literal keypaths only. -->
                 <i18n-t
-                    :keypath="
-                        over
-                            ? 'storageMeter.over'
-                            : `storageMeter.remaining.${meter.scope}`
-                    "
+                    v-if="over"
+                    keypath="storageMeter.over"
                     tag="p"
-                    :class="over ? 'font-medium text-destructive' : ''"
+                    class="font-medium text-destructive"
+                    data-testid="storage-remaining"
+                >
+                    <template #size>
+                        <bdi dir="ltr" class="whitespace-nowrap tabular-nums">{{
+                            size(difference)
+                        }}</bdi>
+                    </template>
+                </i18n-t>
+                <i18n-t
+                    v-else-if="meter.scope === 'platform'"
+                    keypath="storageMeter.remaining.platform"
+                    tag="p"
+                    data-testid="storage-remaining"
+                >
+                    <template #size>
+                        <bdi dir="ltr" class="whitespace-nowrap tabular-nums">{{
+                            size(difference)
+                        }}</bdi>
+                    </template>
+                </i18n-t>
+                <i18n-t
+                    v-else
+                    keypath="storageMeter.remaining.account"
+                    tag="p"
                     data-testid="storage-remaining"
                 >
                     <template #size>
