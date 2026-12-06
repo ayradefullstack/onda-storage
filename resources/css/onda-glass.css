@@ -313,6 +313,24 @@ html[data-shell='glass'] {
     /* The side margins of the header and of the page content under it. */
     --shell-gutter-start: 10px;
     --shell-gutter-end: 10px;
+
+    /* The one width cap of the dashboard frame (staff and author). Past it,
+       the room left between the gutters is split equally on both sides. The
+       100% resolves where the insets are used: the main column, which is the
+       containing block of both the header and the page. */
+    --dashboard-frame-max: 1920px;
+    --shell-frame-spare: max(
+        0px,
+        (
+                100% - var(--shell-gutter-start) - var(--shell-gutter-end) -
+                    var(--dashboard-frame-max)
+            ) /
+            2
+    );
+    --shell-inset-start: calc(
+        var(--shell-gutter-start) + var(--shell-frame-spare)
+    );
+    --shell-inset-end: calc(var(--shell-gutter-end) + var(--shell-frame-spare));
 }
 
 html[data-shell='glass'] .glass-header {
@@ -321,7 +339,7 @@ html[data-shell='glass'] .glass-header {
     z-index: 30;
     height: var(--shell-header-h);
     margin-block: var(--shell-header-top) 2px;
-    margin-inline: var(--shell-gutter-start) var(--shell-gutter-end);
+    margin-inline: var(--shell-inset-start) var(--shell-inset-end);
     padding-inline: 14px 12px;
 }
 
@@ -1131,10 +1149,10 @@ html[data-shell='glass'] .toaster [data-sonner-toast][data-styled='true'] {
 /* ---------- Page arrival --------------------------------------------------- */
 /* Transform only: an animated opacity on this wrapper would blank every blur
    below it. app.css keeps the `backwards` fill and the reduced-motion rule. */
-/* Pages share the header's outer edges: they add no side padding or width
-   cap of their own to their outer wrapper. */
+/* Pages share the header's outer edges, width cap included: they add no side
+   padding or width cap of their own to their outer wrapper. */
 html[data-shell='glass'] .motion-page {
-    padding-inline: var(--shell-gutter-start) var(--shell-gutter-end);
+    padding-inline: var(--shell-inset-start) var(--shell-inset-end);
     animation-name: glass-page-in;
 }
 
