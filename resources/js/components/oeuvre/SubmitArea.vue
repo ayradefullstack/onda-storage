@@ -54,10 +54,10 @@ const rejectedCount = computed(
         class="overflow-hidden transition-all duration-300"
         :class="[
             !submission.is_open
-                ? 'border-border/80 bg-card/60'
+                ? 'border-border/80'
                 : submission.can_submit
-                  ? 'border-emerald-500/40 bg-gradient-to-br from-emerald-500/5 via-card to-card shadow-onda-card ring-1 ring-emerald-500/20'
-                  : 'border-border/80 bg-card/70',
+                  ? 'border-emerald-500/40 ring-1 ring-emerald-500/20'
+                  : 'border-border/80',
         ]"
     >
         <CardContent class="@container space-y-4 p-5 sm:p-6">
@@ -120,7 +120,8 @@ const rejectedCount = computed(
                                 </h2>
                                 <span
                                     v-if="submission.can_submit"
-                                    class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                                    class="glass-chip rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                                    data-tone="success"
                                 >
                                     {{ t('oeuvres.gate.readyBadge') }}
                                 </span>
@@ -140,7 +141,7 @@ const rejectedCount = computed(
                     <!-- Direct Action Button when ready -->
                     <Button
                         v-if="submission.can_submit && editable"
-                        class="h-11 shrink-0 cursor-pointer gap-2 bg-emerald-600 px-5 text-xs font-semibold text-white shadow-onda-card hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
+                        class="h-11 shrink-0 cursor-pointer gap-2 bg-accent-strong px-5 text-xs font-semibold text-accent-strong-foreground shadow-onda-card hover:bg-accent-strong/90"
                         @click="$emit('submit')"
                     >
                         <Send class="size-4 rtl:rotate-180" />
@@ -154,7 +155,7 @@ const rejectedCount = computed(
                     class="space-y-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-xs"
                 >
                     <p class="font-semibold text-amber-800 dark:text-amber-300">
-                        Éléments requis avant de pouvoir soumettre :
+                        {{ t('oeuvres.submit.requiredBefore') }}
                     </p>
                     <ul class="space-y-2">
                         <li
@@ -173,7 +174,7 @@ const rejectedCount = computed(
                 <!-- Advisories: conditional slots left empty. Never blockers. -->
                 <div
                     v-if="submission.advisories.length > 0"
-                    class="space-y-2 rounded-xl border border-border/80 bg-muted/40 p-4 text-xs"
+                    class="glass-soft space-y-2 p-4 text-xs"
                 >
                     <div
                         class="flex items-center gap-2 font-semibold text-foreground"

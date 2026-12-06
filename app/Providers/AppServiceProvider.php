@@ -4,9 +4,13 @@ namespace App\Providers;
 
 use App\Models\MediaFile;
 use App\Models\Oeuvre;
+use App\Models\PlatformStorage;
 use App\Models\UploadSession;
+use App\Models\User;
+use App\Policies\Account\AdminAccountPolicy;
 use App\Policies\MediaFilePolicy;
 use App\Policies\OeuvrePolicy;
+use App\Policies\Storage\PlatformStoragePolicy;
 use App\Policies\UploadSessionPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -87,6 +91,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Oeuvre::class, OeuvrePolicy::class);
         Gate::policy(UploadSession::class, UploadSessionPolicy::class);
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
+        // Staff-account abilities (viewAny/view/create/update/manageGrants/...).
+        Gate::policy(User::class, AdminAccountPolicy::class);
+        Gate::policy(PlatformStorage::class, PlatformStoragePolicy::class);
     }
 
     /**

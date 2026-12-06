@@ -40,22 +40,23 @@ const hasFilters = computed(() => props.filters && props.filters.length > 0);
         aria-label="Filtres actifs"
     >
         <span class="text-[11px] font-medium text-muted-foreground me-1 select-none">
-            {{ t('common.activeFilters', 'Filtres actifs') }}:
+            {{ t('common.activeFilters') }}:
         </span>
 
         <!-- Filter Pills -->
         <span
             v-for="filter in filters"
             :key="filter.key"
-            class="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/60 px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-muted"
+            data-slot="table-filter-pill"
+            class="inline-flex max-w-full items-center gap-1 rounded-full border border-border/70 bg-muted/60 px-2.5 py-0.5 text-xs text-foreground transition-colors"
         >
             <span v-if="filter.value" class="text-muted-foreground">{{ filter.label }}:</span>
             <span :class="filter.value ? 'font-medium' : ''">{{ filter.value ?? filter.label }}</span>
             <button
                 type="button"
-                class="ms-0.5 -me-0.5 flex size-3.5 cursor-pointer items-center justify-center rounded-sm text-muted-foreground/80 hover:bg-background/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                :title="t('common.removeFilter', 'Supprimer ce filtre')"
-                :aria-label="t('common.removeFilter', 'Supprimer ce filtre')"
+                class="ms-0.5 -me-0.5 flex size-3.5 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:bg-background/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                :title="t('common.removeFilter')"
+                :aria-label="t('common.removeFilter')"
                 @click="emit('remove', filter.key)"
             >
                 <X :stroke-width="2" class="size-3" />
@@ -65,11 +66,11 @@ const hasFilters = computed(() => props.filters && props.filters.length > 0);
         <!-- Clear All Button -->
         <button
             type="button"
-            class="ms-1 inline-flex items-center gap-1 cursor-pointer rounded-md px-1.5 py-0.5 text-xs font-medium text-primary-text hover:text-primary-text/80 hover:underline focus-visible:outline-none"
+            class="ms-1 inline-flex items-center gap-1 cursor-pointer rounded-md px-1.5 py-0.5 text-xs font-medium text-primary-text hover:underline focus-visible:outline-none"
             @click="emit('clear'); emit('clear-all')"
         >
             <RotateCcw :stroke-width="1.75" class="size-3" />
-            <span>{{ t('common.clearAll', 'Tout effacer') }}</span>
+            <span>{{ t('common.clearAll') }}</span>
         </button>
     </div>
 </template>

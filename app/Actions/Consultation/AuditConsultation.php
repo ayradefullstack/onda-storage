@@ -45,7 +45,7 @@ final class AuditConsultation
 
         // The owner previewing their own file is recorded the way the owner's
         // media.stream access already is: action `stream`.
-        $action = ! $admin->hasRole('admin')
+        $action = ! $admin->isStaff()
             ? ActionEnum::STREAM
             : ($original ? ActionEnum::CONSULT_ORIGINAL : ActionEnum::ADMIN_CONSULT);
 

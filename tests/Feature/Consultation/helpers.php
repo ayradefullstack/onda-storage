@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 
 function consultAdmin(): User
 {
-    return User::factory()->withRole('admin')->create();
+    return User::factory()->businessAdmin()->create();
 }
 
 function consultAuthor(): User

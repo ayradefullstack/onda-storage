@@ -1,0 +1,977 @@
+/* ==========================================================================
+ * "Nouvelle oeuvre" — classification stepper, summary and bottom bar.
+ * Reference: docs/onda-redesign/oeuvre-create/oeuvre-create-glass.html.
+ *
+ * Page-only styles, namespaced `ocr-`. The material, its tokens and the
+ * opaque fallbacks come from the shell (onda-glass-material.css); the page
+ * header reuses `.odt-head`. Nothing here restyles the shell or the scene.
+ * ========================================================================== */
+
+.ocr-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lg-gap);
+    width: 100%;
+    padding-block: 24px 48px;
+}
+
+.ocr-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lg-gap);
+    align-items: start;
+}
+
+html[data-shell='glass'] .ocr-layout > .ocr-card {
+    min-width: 0;
+    padding: 24px;
+    border-radius: 28px;
+}
+
+@media (width >= 1024px) {
+    .ocr-layout {
+        grid-template-columns: minmax(0, 1fr) 360px;
+    }
+
+    /*
+     * Under the sticky header, and never past the bottom of the window: from
+     * wherever it currently starts (--ocr-summary-top, set by the component;
+     * never higher than its stuck position) down to the 48px of page padding.
+     * The details scroll; "Create draft" stays below them.
+     */
+    html[data-shell='glass'] .ocr-layout > .ocr-summary {
+        --ocr-summary-stuck: calc(var(--lg-header-space) + 8px);
+
+        position: sticky;
+        top: var(--ocr-summary-stuck);
+        display: flex;
+        flex-direction: column;
+        max-height: max(
+            240px,
+            calc(
+                100dvh -
+                    max(var(--ocr-summary-top, 0px), var(--ocr-summary-stuck)) -
+                    48px
+            )
+        );
+    }
+
+    .ocr-summary-body {
+        flex: 0 1 auto;
+        min-height: 0;
+        /* Room for the focus rings of the controls inside. */
+        margin: -4px;
+        padding: 4px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .ocr-summary-body:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 0;
+        border-radius: 12px;
+    }
+}
+
+/* Less padding on a short desktop: more of the details stays in view. */
+@media (width >= 1024px) and (height <= 760px) {
+    html[data-shell='glass'] .ocr-layout > .ocr-summary {
+        padding-block: 18px;
+    }
+
+    .ocr-summary .ocr-row {
+        padding-block: 7px;
+    }
+}
+
+/* Tinted fills take the deeper muted shade (4.5:1 over a photo). */
+.ocr-page :is(.ocr-option, .ocr-progress, .ocr-undo, .ocr-empty) {
+    --muted-foreground: var(--muted-on-scene);
+}
+
+/* ---------- Card header ---------------------------------------------------- */
+.ocr-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 6px;
+}
+
+.ocr-card-head h2,
+.ocr-summary-title {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.ocr-card-head p {
+    margin-top: 2px;
+    font-size: 13.5px;
+    color: var(--muted-foreground);
+}
+
+.ocr-chip {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    place-items: center;
+    border-radius: 14px;
+    color: var(--primary-text);
+    background: var(--primary-soft);
+}
+
+/* ---------- Banners -------------------------------------------------------- */
+.ocr-banner {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-block: 14px 4px;
+    padding: 14px 16px;
+    border-inline-start: 4px solid;
+    border-radius: 18px;
+    font-size: 13.5px;
+    scroll-margin-top: calc(var(--lg-header-space, 88px) + 8px);
+}
+
+.ocr-banner > svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.ocr-banner b {
+    display: block;
+    font-size: 14.5px;
+}
+
+.ocr-banner p {
+    margin-top: 2px;
+    color: var(--foreground);
+}
+
+.ocr-banner ul {
+    margin-top: 6px;
+    padding-inline-start: 18px;
+    list-style: disc;
+    color: var(--foreground);
+}
+
+.ocr-banner li a {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.ocr-banner.is-error {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+
+.ocr-banner.is-error > :is(svg, div > b) {
+    color: var(--danger);
+}
+
+.ocr-banner.is-warning {
+    border-color: var(--warning);
+    background: var(--warning-soft);
+}
+
+.ocr-banner.is-warning > :is(svg, div > b) {
+    color: var(--warning);
+}
+
+.ocr-banner:focus {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* ---------- Steps ---------------------------------------------------------- */
+.ocr-steps {
+    margin-top: 8px;
+    list-style: none;
+}
+
+.ocr-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 0 14px;
+    padding-block: 18px;
+    scroll-margin-bottom: 100px;
+}
+
+.ocr-step + .ocr-step {
+    border-top: 1px solid var(--lg-line);
+}
+
+/* The connector from one numbered circle to the next. */
+.ocr-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 17px;
+    top: 56px;
+    bottom: -18px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--lg-line);
+}
+
+.ocr-step[data-state='done']:not(:last-child)::before {
+    background: color-mix(in srgb, var(--accent-text) 45%, transparent);
+}
+
+.ocr-num {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    transition:
+        background-color 0.25s,
+        color 0.25s,
+        box-shadow 0.25s;
+}
+
+.ocr-step[data-state='open'] .ocr-num {
+    color: var(--primary-foreground);
+    background: var(--primary-solid);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ring) 20%, transparent);
+}
+
+.ocr-step[data-state='done'] .ocr-num {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1.5px
+        color-mix(in srgb, var(--accent-text) 50%, transparent);
+}
+
+.ocr-step[data-invalid='true'] .ocr-num {
+    color: var(--danger);
+    background: var(--danger-soft);
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+.ocr-step-main {
+    min-width: 0;
+}
+
+.ocr-step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+}
+
+.ocr-step-title {
+    flex: 1;
+    min-width: 180px;
+}
+
+.ocr-step-title h3 {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.ocr-step:is(
+        [data-state='locked'],
+        [data-state='skipped'],
+        [data-state='pending']
+    )
+    h3 {
+    font-weight: 600;
+    color: var(--muted-foreground);
+}
+
+.ocr-hint {
+    margin-top: 1px;
+    font-size: 13.5px;
+    color: var(--muted-foreground);
+}
+
+.ocr-value {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+}
+
+.ocr-auto,
+.ocr-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13.5px;
+}
+
+.ocr-auto {
+    color: var(--muted-foreground);
+}
+
+.ocr-auto svg {
+    flex: none;
+    color: var(--accent-text);
+}
+
+.ocr-error {
+    font-weight: 600;
+    color: var(--danger);
+}
+
+.ocr-error svg {
+    flex: none;
+}
+
+.ocr-undo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    background: var(--warning-soft);
+}
+
+.ocr-undo > span {
+    flex: 1;
+    min-width: 180px;
+}
+
+/* ---------- Open step ------------------------------------------------------ */
+.ocr-body {
+    margin-top: 14px;
+    animation: ocr-rise 0.35s var(--lg-ease) backwards;
+}
+
+@keyframes ocr-rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.ocr-fieldset {
+    min-width: 0;
+}
+
+.ocr-fieldset:disabled {
+    opacity: 0.6;
+}
+
+.ocr-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.ocr-option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 18px;
+    cursor: pointer;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    scroll-margin-block: calc(var(--lg-header-space, 88px) + 8px) 110px;
+    transition:
+        background-color 0.2s,
+        box-shadow 0.2s,
+        transform 0.2s var(--lg-ease);
+}
+
+.ocr-option[hidden] {
+    display: none;
+}
+
+.ocr-option:hover {
+    transform: translateY(-1px);
+    background: var(--lg-strong);
+    box-shadow: inset 0 0 0 1px var(--input-border);
+}
+
+/* The native radio covers the card: the whole card is the target. */
+.ocr-option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.ocr-option:has(input:checked) {
+    background: var(--lg-strong);
+    box-shadow:
+        inset 0 0 0 2px var(--primary),
+        0 10px 24px -14px var(--primary-solid);
+}
+
+.ocr-option:has(input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+}
+
+.ocr-option.is-disabled {
+    transform: none;
+    cursor: not-allowed;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+/* Still checked after a refresh disabled it: keep the choice visible. */
+.ocr-option.is-disabled:has(input:checked) {
+    box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.ocr-option.is-disabled .ocr-option-name {
+    color: var(--muted-foreground);
+}
+
+.ocr-option.is-disabled :is(.ocr-tile, .ocr-tag) {
+    opacity: 0.55;
+}
+
+.ocr-tile {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border-radius: 13px;
+    color: var(--primary-text);
+    background: var(--primary-soft);
+}
+
+.ocr-option:has(input:checked) .ocr-tile {
+    color: var(--primary-foreground);
+    background: var(--primary-solid);
+}
+
+.ocr-option-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.ocr-option-name {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+
+.ocr-why {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--warning);
+}
+
+.ocr-tag {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+.ocr-code {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.ocr-tick {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 50%;
+    pointer-events: none;
+    color: var(--primary-foreground);
+    background: var(--primary-solid);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+        opacity 0.2s,
+        transform 0.25s var(--lg-ease);
+}
+
+.ocr-option:has(input:checked) .ocr-tick {
+    opacity: 1;
+    transform: none;
+}
+
+/* Room for the tick beside a long name. */
+.ocr-options:not(.is-list) .ocr-option-text {
+    padding-inline-end: 18px;
+}
+
+/* ---------- Compact list (qualités) ---------------------------------------- */
+.ocr-options.is-list {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px;
+}
+
+.ocr-options.is-list .ocr-option {
+    align-items: center;
+    min-height: 44px;
+    padding: 11px 14px;
+    border-radius: 14px;
+}
+
+.ocr-dot {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--input-border);
+    transition: box-shadow 0.2s;
+}
+
+.ocr-option:has(input:checked) .ocr-dot {
+    box-shadow: inset 0 0 0 5px var(--primary-solid);
+}
+
+.ocr-options.is-scroll {
+    max-height: 360px;
+    margin: -4px;
+    padding: 4px;
+    overflow: auto;
+}
+
+.ocr-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.ocr-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 220px;
+    max-width: 420px;
+    height: 44px;
+    padding-inline: 14px 8px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--input-border) 70%, transparent);
+}
+
+.ocr-field:focus-within {
+    background: var(--lg-strong);
+    box-shadow:
+        inset 0 0 0 1.5px var(--primary),
+        0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+.ocr-field > svg {
+    flex: none;
+    color: var(--muted-foreground);
+}
+
+.ocr-field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 16px;
+}
+
+.ocr-field input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.ocr-clear {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--muted-foreground);
+}
+
+.ocr-count {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+}
+
+.ocr-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 18px;
+    border-radius: 14px;
+    text-align: center;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+}
+
+/* ---------- Buttons -------------------------------------------------------- */
+.ocr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.ocr-keyhint {
+    font-size: 12.5px;
+    color: var(--muted-foreground);
+}
+
+/* No keyboard, no keyboard hint. */
+@media (hover: none) {
+    .ocr-keyhint {
+        display: none;
+    }
+}
+
+.ocr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding-inline: 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        transform 0.15s,
+        box-shadow 0.2s,
+        background-color 0.2s;
+}
+
+.ocr-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.ocr-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.ocr-btn-primary {
+    color: var(--primary-foreground);
+    background: var(--primary-solid);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 10px 22px -12px var(--primary-solid);
+}
+
+.ocr-btn-primary:hover:not(:disabled) {
+    background: var(--primary-solid-hover);
+}
+
+.ocr-btn-ghost {
+    color: var(--foreground);
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+.ocr-btn-ghost:hover:not(:disabled) {
+    background: var(--lg-strong);
+}
+
+.ocr-link {
+    min-height: 32px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--primary-text);
+}
+
+.ocr-link:hover:not(:disabled) {
+    background: var(--lg-soft);
+}
+
+.ocr-link:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ocr-page :is(.ocr-btn, .ocr-link, .ocr-clear):focus-visible,
+.ocr-bar .ocr-btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* ---------- Summary -------------------------------------------------------- */
+.ocr-summary-title {
+    margin-bottom: 12px;
+}
+
+.ocr-rows {
+    display: grid;
+    gap: 2px;
+}
+
+.ocr-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding-block: 10px;
+}
+
+.ocr-row + .ocr-row {
+    border-top: 1px dashed var(--lg-line);
+}
+
+.ocr-row dt {
+    font-size: 12.5px;
+    color: var(--muted-foreground);
+}
+
+.ocr-row dd {
+    margin-top: 1px;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ocr-row dd .ocr-tag {
+    margin: 0;
+    margin-inline-start: 8px;
+}
+
+.ocr-row dd.is-empty {
+    font-weight: 500;
+    color: var(--muted-foreground);
+}
+
+.ocr-mark {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+.ocr-mark.is-ok {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    box-shadow: none;
+}
+
+.ocr-mark.is-error {
+    color: var(--danger);
+    background: var(--danger-soft);
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+.ocr-progress {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    background: var(--lg-soft);
+}
+
+.ocr-progress.is-ready {
+    font-weight: 600;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+}
+
+.ocr-note {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+}
+
+.ocr-note svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.ocr-lock {
+    margin-top: 12px;
+}
+
+.ocr-lock svg {
+    color: var(--warning);
+}
+
+.ocr-create {
+    flex: none;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 14px;
+    font-size: 14.5px;
+}
+
+.ocr-next {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--lg-line);
+}
+
+/* ---------- Bottom bar (below the desktop breakpoint) ---------------------- */
+html[data-shell='glass'] .ocr-bar.glass-strong,
+.ocr-bar {
+    position: fixed;
+    z-index: 30;
+    inset-inline: 12px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    padding-inline-start: 16px;
+    border-radius: 22px;
+}
+
+/* Above the upload progress strip, which owns the very bottom edge. */
+html[data-shell='glass'] .ocr-bar.glass-strong.has-uploads {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 56px);
+}
+
+.ocr-bar-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.ocr-bar-text b {
+    display: block;
+    font-size: 14px;
+}
+
+.ocr-bar .ocr-btn {
+    min-height: 44px;
+}
+
+@media (width < 1024px) {
+    /* Comfortable to tap. */
+    .ocr-link,
+    .ocr-btn {
+        min-height: 44px;
+    }
+
+    .ocr-clear {
+        width: 40px;
+        height: 40px;
+    }
+
+    /* Room for the bar and the mobile safe area. */
+    .ocr-page {
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 140px);
+    }
+
+    .ocr-page.has-uploads {
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 184px);
+    }
+
+    body:has(.ocr-bar) [data-slot='back-to-top'] {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+    }
+
+    body:has(.ocr-bar.has-uploads) [data-slot='back-to-top'] {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 156px);
+    }
+}
+
+@media (width <= 560px) {
+    html[data-shell='glass'] .ocr-layout > .ocr-card {
+        padding: 18px 16px;
+        border-radius: 24px;
+    }
+
+    .ocr-step {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 0 12px;
+    }
+
+    .ocr-num {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+    }
+
+    .ocr-step:not(:last-child)::before {
+        inset-inline-start: 14px;
+        top: 50px;
+    }
+
+    .ocr-options,
+    .ocr-options.is-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* One column, and the list scrolls with the page. */
+    .ocr-options.is-scroll {
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .ocr-bar .ocr-btn {
+        padding-inline: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ocr-page *,
+    .ocr-bar * {
+        animation: none !important;
+        transition: none !important;
+    }
+}

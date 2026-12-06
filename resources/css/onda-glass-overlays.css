@@ -1,0 +1,297 @@
+/* ==========================================================================
+ * Liquid Glass v4 — overlays, tables and form hooks. Owner: DEV-TABLES.
+ *
+ * Every selector starts with html[data-shell='glass']; the material comes
+ * from the tokens of onda-glass-material.css, so its fallbacks (reduced
+ * transparency, no backdrop-filter) apply here too. Rules are unlayered on
+ * purpose: they have to beat the Tailwind utilities of the ui primitives.
+ *
+ * The consult side Viewer renders reka's DialogContent without a data-slot,
+ * so nothing here reaches it and it stays opaque. Keep it that way.
+ * ========================================================================== */
+
+/* ---------- Portalled overlays: one material, no edge mask ---------------- */
+html[data-shell='glass']
+    :is(
+        [data-slot='dialog-content'],
+        .app-dialog-panel,
+        [data-slot='sheet-content']:not([data-sidebar]),
+        [data-slot='popover-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='app-combobox-content'],
+        [data-slot='tooltip-content']
+    ) {
+    background:
+        var(--noise), linear-gradient(var(--lg-strong), var(--lg-strong));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    border-color: transparent;
+    box-shadow:
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line),
+        var(--lg-drop);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] [data-slot='dialog-content'] {
+    border-radius: var(--lg-radius);
+}
+
+html[data-shell='glass'] .app-dialog-panel {
+    border-radius: var(--lg-radius) var(--lg-radius) 0 0;
+}
+
+@media (width >= 40rem) {
+    html[data-shell='glass'] .app-dialog-panel {
+        border-radius: var(--lg-radius);
+    }
+}
+
+html[data-shell='glass']
+    :is(
+        [data-slot='popover-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='app-combobox-content']
+    ) {
+    border-radius: var(--lg-radius-sm);
+}
+
+/* A tooltip is a small glass note, not the inverted solid chip. */
+html[data-shell='glass'] [data-slot='tooltip-content'] {
+    border-radius: 12px;
+}
+
+html[data-shell='glass'] [data-slot='tooltip-content'] > span > svg {
+    display: none;
+}
+
+html[data-shell='glass'] [data-slot='tooltip-content'] .bg-foreground {
+    display: none;
+}
+
+/* The scrims only dim: a blurred scrim under a blurred panel is two levels. */
+html[data-shell='glass']
+    :is(
+        [data-slot='dialog-overlay'],
+        [data-slot='sheet-overlay'],
+        [data-slot='app-dialog-overlay']
+    ) {
+    background: var(--overlay);
+}
+
+html[data-shell='glass']
+    :is([data-slot='app-dialog-header'], [data-slot='app-dialog-footer']) {
+    border-color: var(--lg-line);
+}
+
+/* Menu rows: rounded, with a highlight that reads on glass. */
+html[data-shell='glass']
+    :is(
+        [data-slot='dropdown-menu-item'],
+        [data-slot='dropdown-menu-checkbox-item'],
+        [data-slot='dropdown-menu-radio-item'],
+        [data-slot='dropdown-menu-sub-trigger'],
+        [data-slot='select-item'],
+        [data-slot='app-combobox-option']
+    ) {
+    border-radius: 10px;
+}
+
+html[data-shell='glass']
+    :is([data-slot='dropdown-menu-separator'], [data-slot='select-separator']) {
+    background-color: var(--lg-line);
+}
+
+/* ---------- Form fields on glass ------------------------------------------ */
+html[data-shell='glass']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        [data-slot='app-combobox-trigger'],
+        [data-slot='table-search'],
+        .glass-field
+    ) {
+    background-color: var(--lg-soft);
+    border-color: var(--input-border);
+}
+
+html[data-shell='glass']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        [data-slot='app-combobox-trigger'],
+        [data-slot='table-search'],
+        .glass-field
+    ):where(:hover:not(:disabled)) {
+    border-color: var(--primary);
+}
+
+html[data-shell='glass']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        [data-slot='app-combobox-trigger'],
+        [data-slot='table-search'],
+        .glass-field
+    ):is(:focus-visible, [aria-expanded='true']) {
+    border-color: var(--ring);
+}
+
+html[data-shell='glass']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        [data-slot='app-combobox-trigger'],
+        .glass-field
+    )[aria-invalid='true'] {
+    border-color: var(--danger);
+}
+
+/* Only the unticked box changes: ticked and indeterminate keep their fill. */
+html[data-shell='glass'] [data-slot='checkbox'][data-state='unchecked'] {
+    background-color: var(--lg-soft);
+    border-color: var(--input-border);
+}
+
+html[data-shell='glass'] [data-slot='checkbox'][data-state='indeterminate'] {
+    background-color: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary-text);
+}
+
+html[data-shell='glass']
+    [data-slot='checkbox'][data-state='unchecked']:focus-visible {
+    border-color: var(--ring);
+}
+
+/* ---------- Buttons on glass ---------------------------------------------- */
+html[data-shell='glass'] [data-slot='button'][data-variant='outline'] {
+    background-color: var(--lg-soft);
+    border-color: var(--lg-line);
+}
+
+html[data-shell='glass']
+    [data-slot='button'][data-variant='outline']:hover:not(:disabled) {
+    background-color: var(--lg-strong);
+    border-color: var(--primary);
+}
+
+html[data-shell='glass']
+    [data-slot='button'][data-variant='outline']:focus-visible {
+    border-color: var(--ring);
+}
+
+/* ---------- Table panel ---------------------------------------------------- */
+/* One .glass-strong panel per table and nothing opaque inside it: the header
+   row is a translucent wash, the rows are clear and split by hairlines. The
+   table scrolls sideways inside the panel and the page scrolls down, so
+   neither the header nor the first column is stuck (a stuck cell would need an
+   opaque fill that hides the glass). */
+html[data-shell='glass'] .glass-table {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--lg-radius);
+}
+
+html[data-shell='glass']
+    .glass-table
+    :is([data-slot='table-toolbar'], [data-slot='table-pagination']) {
+    border-color: var(--lg-line);
+    background-color: transparent;
+}
+
+html[data-shell='glass'] .glass-table [data-slot='table-scroll-viewport'] {
+    max-height: none;
+}
+
+html[data-shell='glass'] .glass-table thead tr {
+    border-block-color: var(--lg-line);
+    background-color: var(--lg-soft);
+}
+
+html[data-shell='glass'] .glass-table thead th {
+    position: static;
+    padding: 10px 16px;
+    background: transparent;
+    box-shadow: inset 0 -1px 0 var(--lg-line);
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+/* Block edges only: a row's inline-start status stripe keeps its colour. */
+html[data-shell='glass'] .glass-table tbody :is(tr, td) {
+    border-block-color: var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-table tbody > tr > td {
+    border-block-end: 1px solid var(--lg-line);
+    font-size: 13.5px;
+}
+
+/* A full-width cell (empty state) keeps its own roomy padding. */
+html[data-shell='glass'] .glass-table tbody > tr > td:not([colspan]) {
+    padding: 11px 16px;
+}
+
+html[data-shell='glass'] .glass-table tbody > tr:last-child > td {
+    border-block-end: 0;
+}
+
+html[data-shell='glass'] .glass-table tbody > tr {
+    transition: background-color 150ms ease-out;
+}
+
+html[data-shell='glass'] .glass-table tbody > tr:is(:hover, :focus-within) {
+    background-color: var(--lg-soft);
+}
+
+html[data-shell='glass'] .glass-table :is(a, button):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+@media (width < 48rem) {
+    html[data-shell='glass']
+        .glass-table
+        [data-slot='table-scroll-viewport']
+        tbody
+        tr
+        > :first-child {
+        position: static;
+        background: transparent;
+    }
+}
+
+/* Search field and filter chips of the toolbar. */
+html[data-shell='glass'] [data-slot='table-search'] {
+    border-radius: 999px;
+}
+
+html[data-shell='glass'] [data-slot='table-filter-pill'] {
+    border-radius: 999px;
+    background-color: var(--lg-soft);
+    border-color: var(--lg-line);
+}
+
+@media (forced-colors: active) {
+    html[data-shell='glass']
+        :is(
+            [data-slot='dialog-content'],
+            .app-dialog-panel,
+            [data-slot='sheet-content']:not([data-sidebar]),
+            [data-slot='popover-content'],
+            [data-slot='dropdown-menu-content'],
+            [data-slot='dropdown-menu-sub-content'],
+            [data-slot='select-content'],
+            [data-slot='app-combobox-content'],
+            [data-slot='tooltip-content']
+        ) {
+        background: Canvas;
+        border: 1px solid CanvasText;
+    }
+}

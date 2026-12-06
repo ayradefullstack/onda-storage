@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin\Referentiel;
 
 use App\Enums\Referentiel\StatusEnum as ReferentielStatus;
+use App\Http\Requests\Admin\Referentiel\Concerns\AuthorizesByChange;
 use App\Http\Requests\Admin\Referentiel\Concerns\ValidatesEditableName;
 use App\Http\Requests\Concerns\AcceptsEnumKeys;
 use App\Models\RegisterTypeMember;
@@ -25,6 +26,7 @@ use Illuminate\Validation\Rule;
 final class UpdateMemberRequest extends FormRequest
 {
     use AcceptsEnumKeys;
+    use AuthorizesByChange;
 
     /**
      * @return array<string, class-string<ReferentielStatus>>
@@ -38,7 +40,14 @@ final class UpdateMemberRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        // Update vs retire is decided on what CHANGED (AuthorizesByChange).
+        return $this->authorizeChange(
+            $this->route('registerTypeMember'),
+            'referentiel.members.update',
+            'referentiel.members.deactivate',
+            ['status', 'is_disabled'],
+            ['name', 'name_ar', 'name_en', 'available_in_registration'],
+        );
     }
 
     /**

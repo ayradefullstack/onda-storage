@@ -12,7 +12,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the works index hides drafts by default, even one belonging to the viewed author', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
 
     Oeuvre::factory()->create(['author_id' => $author->id, 'title' => 'Still drafting', 'status' => OeuvreStatus::DRAFT]);
@@ -28,7 +28,7 @@ test('the works index hides drafts by default, even one belonging to the viewed 
 });
 
 test('a work with a quarantined file is flagged as having a blocking file', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id, 'status' => OeuvreStatus::SUBMITTED]);
     MediaFile::factory()->create(['oeuvre_id' => $oeuvre->id, 'status' => MediaFileStatus::READY]);
@@ -43,7 +43,7 @@ test('a work with a quarantined file is flagged as having a blocking file', func
 });
 
 test('a work whose files are all ready is flagged accordingly', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id, 'status' => OeuvreStatus::SUBMITTED]);
     MediaFile::factory()->count(2)->create(['oeuvre_id' => $oeuvre->id, 'status' => MediaFileStatus::READY]);
@@ -57,7 +57,7 @@ test('a work whose files are all ready is flagged accordingly', function () {
 });
 
 test('the works show page never exposes a vault path, wrapped DEK, or nonce', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = User::factory()->withRole('author')->create();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id, 'status' => OeuvreStatus::SUBMITTED]);
     MediaFile::factory()->create(['oeuvre_id' => $oeuvre->id]);
@@ -72,7 +72,7 @@ test('the works show page never exposes a vault path, wrapped DEK, or nonce', fu
 });
 
 test('the works index with zero oeuvres returns 200 and the same props shape as with rows', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
 
     $empty = $this->actingAs($admin)->get(route('admin.oeuvres.index'));
     $empty->assertOk();
@@ -91,7 +91,7 @@ test('the works index with zero oeuvres returns 200 and the same props shape as 
 });
 
 test('drafts are hidden by default and shown under the Draft status filter', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $draft = Oeuvre::factory()->create(['status' => OeuvreStatus::DRAFT]);
     Oeuvre::factory()->create(['status' => OeuvreStatus::SUBMITTED, 'submitted_at' => now()]);
 
@@ -110,7 +110,7 @@ test('drafts are hidden by default and shown under the Draft status filter', fun
 });
 
 test('ordering by a null submitted_at does not error and sorts drafts last', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     Oeuvre::factory()->create(['status' => OeuvreStatus::DRAFT]);
     $older = Oeuvre::factory()->create(['status' => OeuvreStatus::SUBMITTED, 'submitted_at' => now()->subDays(2)]);
     $newer = Oeuvre::factory()->create(['status' => OeuvreStatus::UNDER_REVIEW, 'submitted_at' => now()->subDay()]);
@@ -125,7 +125,7 @@ test('ordering by a null submitted_at does not error and sorts drafts last', fun
 });
 
 test('an admin cannot start a review, approve or reject a draft directly', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $draft = Oeuvre::factory()->create(['status' => OeuvreStatus::DRAFT]);
 
     $this->actingAs($admin)->post(route('admin.oeuvres.review', $draft))->assertForbidden();
@@ -136,7 +136,7 @@ test('an admin cannot start a review, approve or reject a draft directly', funct
 });
 
 test('viewing a draft renders it read-only and writes an audit row naming the admin', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $draft = Oeuvre::factory()->create(['status' => OeuvreStatus::DRAFT]);
     $file = MediaFile::factory()->create(['oeuvre_id' => $draft->id]);
 
@@ -152,7 +152,7 @@ test('viewing a draft renders it read-only and writes an audit row naming the ad
 });
 
 test('viewing a submitted oeuvre is not flagged as a draft and writes no inspect row', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $oeuvre = Oeuvre::factory()->create(['status' => OeuvreStatus::SUBMITTED, 'submitted_at' => now()]);
     MediaFile::factory()->create(['oeuvre_id' => $oeuvre->id]);
 

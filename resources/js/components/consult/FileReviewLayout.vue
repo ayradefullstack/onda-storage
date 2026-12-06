@@ -96,6 +96,17 @@ watch(
 );
 
 function onKey(event: KeyboardEvent): void {
+    // The arrows already did something else (a tab list), or belong to the
+    // dialog or menu that is open.
+    if (
+        event.defaultPrevented ||
+        document.querySelector(
+            '[role="dialog"], [role="alertdialog"], [role="menu"]',
+        ) !== null
+    ) {
+        return;
+    }
+
     const target = event.target as HTMLElement | null;
 
     if (
@@ -135,7 +146,7 @@ async function copyHash(): Promise<void> {
 
 <template>
     <div
-        class="flex min-h-[calc(100dvh-5rem)] flex-col gap-3 p-4 xl:h-[calc(100dvh-5rem)]"
+        class="flex min-h-[calc(100dvh-5rem)] flex-col gap-3 py-4 xl:h-[calc(100dvh-5rem)]"
         :class="details && tab === 'details' ? '' : 'h-[calc(100dvh-5rem)]'"
     >
         <header class="space-y-2">

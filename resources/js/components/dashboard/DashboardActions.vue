@@ -63,33 +63,40 @@ const ACTION_KEY = {
 
 <template>
     <section
-        class="rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
+        class="glass-strong wg"
         aria-labelledby="dashboard-actions-title"
         data-testid="dashboard-actions"
     >
-        <div class="mb-3 flex items-center justify-between gap-2">
-            <h2
-                id="dashboard-actions-title"
-                class="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground sm:text-base"
+        <div class="wg-head">
+            <span class="wg-ico" aria-hidden="true">
+                <ListTodo />
+            </span>
+            <div class="wg-title">
+                <h2 id="dashboard-actions-title">
+                    {{ t('dashboard.actions.title') }}
+                </h2>
+            </div>
+            <div
+                v-if="$slots.tools || actions.total > actions.items.length"
+                class="wg-tools"
             >
-                <ListTodo class="size-4 text-muted-foreground" />
-                {{ t('dashboard.actions.title') }}
-            </h2>
-            <Link
-                v-if="actions.total > actions.items.length"
-                :href="index()"
-                class="rounded text-xs font-medium text-primary-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                data-testid="actions-more"
-            >
-                {{ t('dashboard.actions.more', { count: actions.total }) }}
-            </Link>
+                <Link
+                    v-if="actions.total > actions.items.length"
+                    :href="index()"
+                    class="pill-btn"
+                    data-testid="actions-more"
+                >
+                    {{ t('dashboard.actions.more', { count: actions.total }) }}
+                </Link>
+                <slot name="tools" />
+            </div>
         </div>
 
-        <ul class="divide-y divide-border/60">
+        <ul class="wg-list">
             <li
                 v-for="item in actions.items"
                 :key="item.uuid"
-                class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start"
+                class="flex flex-col gap-3 px-2 py-3 sm:flex-row sm:items-start"
                 :data-testid="`action-${item.kind}`"
             >
                 <span
@@ -102,7 +109,9 @@ const ACTION_KEY = {
                 </span>
 
                 <div class="min-w-0 flex-1 space-y-1">
-                    <p class="truncate text-sm font-semibold text-foreground">
+                    <p
+                        class="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] text-foreground"
+                    >
                         <bdi>{{ label(item) }}</bdi>
                     </p>
 
@@ -118,7 +127,7 @@ const ACTION_KEY = {
                         </p>
                         <p
                             v-if="item.rejection?.reason"
-                            class="line-clamp-3 rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 text-xs leading-relaxed text-foreground"
+                            class="line-clamp-3 rounded border-s-2 border-destructive/40 bg-(--lg-soft) px-2 py-1 text-xs leading-relaxed [overflow-wrap:anywhere] text-foreground"
                             data-testid="action-reason"
                         >
                             <span class="sr-only"
@@ -130,7 +139,7 @@ const ACTION_KEY = {
 
                     <p
                         v-else-if="item.kind === 'ready'"
-                        class="text-xs text-emerald-700 dark:text-emerald-400"
+                        class="text-xs text-success"
                     >
                         {{ t('dashboard.actions.ready') }}
                     </p>
@@ -172,7 +181,7 @@ const ACTION_KEY = {
                     as-child
                     size="sm"
                     :variant="item.kind === 'ready' ? 'default' : 'outline'"
-                    class="shrink-0 self-start"
+                    class="shrink-0 self-start rounded-full"
                 >
                     <Link :href="show(item.uuid)">
                         {{ t(ACTION_KEY[item.kind]) }}

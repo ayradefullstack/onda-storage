@@ -427,21 +427,21 @@ async function copyFingerprint(): Promise<void> {
 
 <template>
     <div
-        class="group/card relative overflow-hidden rounded-2xl border p-4 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        class="group/card relative overflow-hidden rounded-2xl! border p-4 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         :class="[
             reviewStatus === 'rejected'
-                ? 'border-destructive/40 bg-destructive/5'
+                ? 'glass-tint tint-danger border-destructive/40 bg-destructive/5'
                 : reviewStatus === 'accepted'
-                  ? 'border-emerald-500/30 bg-emerald-500/5'
+                  ? 'glass-tint tint-success border-emerald-500/30 bg-emerald-500/5'
                   : alertTone === 'error'
-                    ? 'border-destructive/40 bg-destructive/5'
+                    ? 'glass-tint tint-danger border-destructive/40 bg-destructive/5'
                     : alertTone === 'quarantine'
-                      ? 'border-amber-500/50 bg-amber-500/5'
+                      ? 'glass-tint tint-warning border-amber-500/50 bg-amber-500/5'
                       : isReady
-                        ? 'border-emerald-500/30 bg-card/80 shadow-xs'
+                        ? 'glass border-emerald-500/30'
                         : uploadFile?.status === 'uploading'
-                          ? 'border-onda-blue-500/50 bg-card shadow-sm ring-1 ring-onda-blue-500/20'
-                          : 'border-border/80 bg-card/60',
+                          ? 'glass border-onda-blue-500/50 ring-1 ring-onda-blue-500/20'
+                          : 'glass border-transparent',
             selected ? 'ring-2 ring-primary' : '',
             mediaFile ? 'scroll-mt-24' : '',
         ]"
@@ -679,7 +679,7 @@ async function copyFingerprint(): Promise<void> {
                     uploadFile.status === 'paused' ||
                     uploadFile.status === 'completing')
             "
-            class="mt-3.5 space-y-2 rounded-xl bg-muted/40 p-3"
+            class="mt-3.5 space-y-2 rounded-xl bg-(--lg-soft) p-3"
         >
             <div class="flex items-center justify-between text-xs">
                 <div class="flex items-center gap-2">
@@ -835,7 +835,7 @@ async function copyFingerprint(): Promise<void> {
                                 >{{ t('oeuvres.show.fingerprint') }} :</span
                             >
                             <span
-                                class="rounded border border-border/80 bg-background/80 px-1.5 py-0.5 font-mono font-medium text-foreground"
+                                class="rounded border border-(--lg-line) bg-(--lg-soft) px-1.5 py-0.5 font-mono font-medium text-foreground"
                             >
                                 <bdi dir="ltr">{{ abbreviatedHash }}</bdi>
                             </span>

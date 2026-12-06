@@ -51,7 +51,7 @@ const items = computed(() => [
 
 <template>
     <section
-        class="space-y-3 rounded-xl border border-border/80 bg-card p-4"
+        class="glass space-y-3 p-4"
         :aria-label="t('oeuvres.review.summaryTitle')"
         data-testid="review-summary"
     >
@@ -84,7 +84,7 @@ const items = computed(() => [
             </div>
         </dl>
         <div
-            class="flex h-1.5 w-full overflow-hidden rounded-full bg-muted"
+            class="flex h-2 w-full overflow-hidden rounded-full bg-(--lg-soft)"
             role="img"
             :aria-label="
                 t('oeuvres.review.barLabel', { accepted, waiting, toFix })

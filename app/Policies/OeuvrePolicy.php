@@ -7,6 +7,7 @@ namespace App\Policies;
 use App\Enums\Oeuvre\StatusEnum as OeuvreStatus;
 use App\Models\Oeuvre;
 use App\Models\User;
+use App\Services\Access\Permission;
 
 final class OeuvrePolicy
 {
@@ -91,7 +92,7 @@ final class OeuvrePolicy
      */
     public function inspect(User $user, Oeuvre $oeuvre): bool
     {
-        return $user->hasRole('admin');
+        return $user->isStaff() && $user->can(Permission::OEUVRE_INSPECT->value);
     }
 
     /**
@@ -103,6 +104,51 @@ final class OeuvrePolicy
      */
     public function decide(User $user, Oeuvre $oeuvre): bool
     {
-        return $user->hasRole('admin') && $oeuvre->status !== OeuvreStatus::DRAFT;
+        return $this->mayDecide($user, $oeuvre, [
+            Permission::OEUVRE_REVIEW_START,
+            Permission::OEUVRE_REGISTER,
+            Permission::OEUVRE_REJECT,
+            Permission::OEUVRE_REVIEW_TAKE_OVER,
+        ]);
+    }
+
+    public function openReview(User $user, Oeuvre $oeuvre): bool
+    {
+        return $this->mayDecide($user, $oeuvre, [Permission::OEUVRE_REVIEW_START]);
+    }
+
+    public function register(User $user, Oeuvre $oeuvre): bool
+    {
+        return $this->mayDecide($user, $oeuvre, [Permission::OEUVRE_REGISTER]);
+    }
+
+    public function reject(User $user, Oeuvre $oeuvre): bool
+    {
+        return $this->mayDecide($user, $oeuvre, [Permission::OEUVRE_REJECT]);
+    }
+
+    public function takeOver(User $user, Oeuvre $oeuvre): bool
+    {
+        return $this->mayDecide($user, $oeuvre, [Permission::OEUVRE_REVIEW_TAKE_OVER]);
+    }
+
+    /**
+     * Staff, a deposit that is not a draft, and at least one of the keys.
+     *
+     * @param  list<Permission>  $any
+     */
+    private function mayDecide(User $user, Oeuvre $oeuvre, array $any): bool
+    {
+        if (! $user->isStaff() || $oeuvre->status === OeuvreStatus::DRAFT) {
+            return false;
+        }
+
+        foreach ($any as $permission) {
+            if ($user->can($permission->value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

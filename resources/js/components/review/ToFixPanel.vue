@@ -58,7 +58,7 @@ function next(): void {
 <template>
     <section
         v-if="items.length > 0"
-        class="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+        class="glass-tint tint-danger space-y-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"
         :role="announce ? 'alert' : undefined"
         data-testid="to-fix-panel"
     >
@@ -128,7 +128,7 @@ function next(): void {
 
     <section
         v-else-if="allSent"
-        class="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/30 p-4 text-sm"
+        class="glass flex items-start gap-3 p-4 text-sm"
         role="status"
         data-testid="all-sent"
     >

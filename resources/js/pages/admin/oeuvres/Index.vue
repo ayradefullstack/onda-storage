@@ -3,45 +3,41 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     CheckCircle2,
+    ClipboardCheck,
+    Clock,
     Eye,
     FileText,
     FolderArchive,
     Inbox,
-    RotateCcw,
-    SlidersHorizontal,
+    ListFilter,
     User,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { oeuvreLabel } from '@/components/oeuvre/label';
-import ExamineButton from '@/components/review/ExamineButton.vue';
 import ReviewDecisionDialog from '@/components/review/ReviewDecisionDialog.vue';
-import { Button } from '@/components/ui/button';
+import { DataTableStatusBadge } from '@/components/ui/data-table';
 import {
-    DataTableFilterPills,
-    DataTablePagination,
-    DataTableSearch,
-    DataTableStatusBadge,
-    TableScroll,
-} from '@/components/ui/data-table';
-import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
+    GlassDataTable,
+    GlassDateRange,
+    GlassFilterCard,
+    GlassFilterSearch,
+    GlassFilterSelect,
+    GlassPageHeader,
+    HighlightText,
+} from '@/components/ui/glass-table';
+import type {
+    FilterChip,
+    GlassColumn,
+    RowAction,
+    TablePage,
+} from '@/components/ui/glass-table';
+import { useCan } from '@/composables/useCan';
 import { silent } from '@/composables/useGlobalLoader';
+import { getInitials } from '@/composables/useInitials';
 import { useListFilters } from '@/composables/useListFilters';
+import { daysAgo } from '@/lib/dateRange';
 import { formatBytes, formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import { show as authorShow } from '@/routes/admin/authors';
 import {
     index as oeuvresIndex,
@@ -53,7 +49,7 @@ interface OeuvreRow {
     title: string | null;
     college_name: string | null;
     status: string;
-    author: { uuid: string; name: string } | null;
+    author: { uuid: string | null; name: string } | null;
     files_count: number;
     files_size_bytes: number;
     all_ready: boolean;
@@ -69,13 +65,7 @@ const TO_REVIEW = 'to_review';
 const EXAMINABLE = ['submitted', 'under_review'];
 
 const props = defineProps<{
-    oeuvres: {
-        data: OeuvreRow[];
-        links: { url: string | null; label: string; active: boolean }[];
-        from: number | null;
-        to: number | null;
-        total: number;
-    };
+    oeuvres: TablePage & { data: OeuvreRow[] };
     filters: {
         search: string;
         status: string;
@@ -88,23 +78,16 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-
-// reka-ui refuses an empty-string SelectItem value, so "no status filter"
-// travels as this sentinel and is mapped back to '' at the boundary.
-const ALL_STATUSES = '__all';
-
-// Search + author + status + date range columns; the empty-state row spans
-// all of them.
-const COLUMN_COUNT = 9;
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.adminSection', href: dashboard() },
-            { title: 'admin.oeuvres.title', href: oeuvresIndex() },
-        ],
-    },
-});
+const { can, canAny } = useCan();
+const canInspect = computed(() => can('oeuvre.inspect'));
+const canReview = computed(() =>
+    canAny(
+        'oeuvre.review.start',
+        'oeuvre.review.take_over',
+        'oeuvre.register',
+        'oeuvre.reject',
+    ),
+);
 
 // The controls; the rows are read straight from `props.oeuvres`. Text
 // fields are debounced, the status select and the dates apply at once.
@@ -114,6 +97,7 @@ const list = useListFilters({
     defaults: { search: '', author: '', status: '', from: '', to: '' },
     only: ['oeuvres', 'counts'],
     debounced: ['search', 'author'],
+    debounceMs: 250,
 });
 const {
     values: filterValues,
@@ -144,43 +128,93 @@ function onDecision(): void {
     router.reload(silent({ only: ['oeuvres', 'counts'] }));
 }
 
-const activeFilters = computed(() => {
-    const pills: { key: string; label: string; value: string }[] = [];
+// Whether the rows on screen are a filtered set (the server's echo, not what
+// is still being typed).
+const rowsFiltered = computed(() => Object.values(props.filters).some(Boolean));
 
-    if (filterValues.search.trim()) {
-        pills.push({
+const labelOf = (oeuvre: OeuvreRow): string =>
+    oeuvreLabel(oeuvre, locale.value, t('oeuvres.untitled'));
+
+// The author filter may hold a uuid (the authors list links here with one).
+// Only the rows name that author, so a name is kept once seen and shown in the
+// field and the chip; the query keeps the uuid.
+const authorNames = ref<Record<string, string>>({});
+
+watch(
+    () => props.oeuvres.data,
+    (rows) => {
+        for (const { author } of rows) {
+            if (author?.uuid) {
+                authorNames.value[author.uuid] = author.name;
+            }
+        }
+    },
+    { immediate: true },
+);
+
+const authorFilterLabel = (value: string): string =>
+    authorNames.value[value] ?? value;
+
+const authorField = computed({
+    get: () => authorFilterLabel(filterValues.author),
+    set: (typed: string) => {
+        filterValues.author = typed;
+    },
+});
+
+const chips = computed(() => {
+    const list: FilterChip[] = [];
+    const search = filterValues.search.trim();
+    const author = filterValues.author.trim();
+
+    if (search) {
+        list.push({
             key: 'search',
-            label: t('common.search', 'Recherche'),
-            value: `"${filterValues.search.trim()}"`,
+            label: t('admin.oeuvres.colTitle'),
+            value: `“${search}”`,
         });
     }
 
-    if (filterValues.author.trim()) {
-        pills.push({
+    if (author) {
+        list.push({
             key: 'author',
-            label: t('admin.oeuvres.colAuthor', 'Auteur'),
-            value: filterValues.author.trim(),
+            label: t('admin.oeuvres.colAuthor'),
+            value: authorFilterLabel(author),
         });
     }
 
     if (filterValues.status) {
-        pills.push({
+        list.push({
             key: 'status',
-            label: t('admin.oeuvres.colStatus', 'Statut'),
+            label: t('admin.oeuvres.colStatus'),
             value: t(`oeuvres.status.${filterValues.status}`),
         });
     }
 
     if (filterValues.from || filterValues.to) {
-        pills.push({
+        const day = (value: string) =>
+            value ? formatDate(`${value}T00:00:00`, locale.value) : '…';
+
+        list.push({
             key: 'date',
-            label: t('common.date', 'Date'),
-            value: `${filterValues.from || '...'} → ${filterValues.to || '...'}`,
+            label: t('table.createdDate'),
+            value: `${day(filterValues.from)} → ${day(filterValues.to)}`,
         });
     }
 
-    return pills;
+    return list;
 });
+
+// The queue is offered by the quick button; the select shows it only while
+// it is the active value.
+const statusOptions = computed(() =>
+    [...(toReviewActive.value ? [TO_REVIEW] : []), ...props.statuses].map(
+        (status) => ({
+            value: status,
+            label: t(`oeuvres.status.${status}`),
+        }),
+    ),
+);
 
 function removeFilter(key: string): void {
     if (key === 'date') {
@@ -193,570 +227,278 @@ function removeFilter(key: string): void {
 function clearFilters(): void {
     list.clear();
 }
+
+// No header sorts: the controller has one fixed order (the review queue).
+const columns = computed<GlassColumn<OeuvreRow>[]>(() => [
+    {
+        key: 'title',
+        label: t('admin.oeuvres.colTitle'),
+        primary: true,
+        skeleton: 'identity',
+        value: labelOf,
+    },
+    {
+        key: 'author',
+        label: t('admin.oeuvres.colAuthor'),
+        skeleton: 'identity',
+        value: (row) => row.author?.name ?? '—',
+    },
+    {
+        key: 'status',
+        label: t('admin.oeuvres.colStatus'),
+        value: (row) => t(`oeuvres.status.${row.status}`),
+    },
+    {
+        key: 'files',
+        label: t('admin.oeuvres.colFiles'),
+        numeric: true,
+        value: (row) => row.files_count,
+    },
+    {
+        key: 'size',
+        label: t('admin.oeuvres.colSize'),
+        numeric: true,
+        nowrap: true,
+        value: (row) => formatBytes(row.files_size_bytes, locale.value),
+    },
+    {
+        key: 'submitted',
+        label: t('admin.oeuvres.colSubmitted'),
+        nowrap: true,
+        value: (row) =>
+            row.submitted_at ? formatDate(row.submitted_at, locale.value) : '—',
+    },
+    {
+        key: 'ready',
+        label: t('admin.oeuvres.colReady'),
+        nowrap: true,
+        value: (row) => t(row.all_ready ? 'table.yes' : 'table.no'),
+    },
+]);
+
+function actions(oeuvre: OeuvreRow): RowAction[] {
+    const label = labelOf(oeuvre);
+    const list: RowAction[] = [];
+
+    if (canReview.value && EXAMINABLE.includes(oeuvre.status)) {
+        list.push({
+            id: 'examine',
+            label: t('review.examine'),
+            ariaLabel: t('review.examineAria', { label }),
+            icon: ClipboardCheck,
+            tone: 'primary',
+            testid: 'examine',
+            opensDialog: true,
+        });
+    }
+
+    if (canInspect.value) {
+        list.push({
+            id: 'view',
+            label: t('admin.oeuvres.view'),
+            ariaLabel: `${t('admin.oeuvres.view')} : ${label}`,
+            icon: Eye,
+            href: oeuvreShow(oeuvre.uuid),
+            testid: 'view',
+        });
+    }
+
+    return list;
+}
+
+function onAction(id: string, oeuvre: OeuvreRow): void {
+    if (id === 'examine') {
+        examine(oeuvre.uuid);
+    }
+}
 </script>
 
 <template>
     <Head :title="t('admin.oeuvres.title')" />
 
-    <div
-        class="mx-auto w-full max-w-7xl animate-in space-y-6 p-4 duration-200 fade-in-50 sm:p-6 lg:p-8"
-    >
-        <!-- Page Header -->
-        <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+    <div class="odt-page">
+        <GlassPageHeader
+            :title="t('admin.oeuvres.title')"
+            :subtitle="t('admin.oeuvres.subtitle')"
+            :icon="FolderArchive"
         >
-            <div class="space-y-1">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary-text shadow-2xs"
-                    >
-                        <FolderArchive class="size-5" />
-                    </div>
-                    <div>
-                        <h1
-                            class="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-                        >
-                            {{ t('admin.oeuvres.title') }}
-                        </h1>
-                        <p class="text-xs text-muted-foreground sm:text-sm">
-                            {{ t('admin.oeuvres.subtitle') }}
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <!-- A filtered total is not "how many oeuvres there are". -->
+            <span v-if="!rowsFiltered" class="odt-stat">
+                {{ t('admin.oeuvres.title') }}:
+                <bdi dir="ltr">{{ oeuvres.total }}</bdi>
+            </span>
+        </GlassPageHeader>
 
-            <!-- Page Header Stats Counter -->
-            <div class="flex items-center gap-2 self-start sm:self-auto">
-                <div
-                    class="inline-flex items-center gap-2.5 rounded-xl border border-border/70 bg-card px-3.5 py-2 text-xs shadow-2xs"
+        <GlassFilterCard
+            :active="hasActiveFilters"
+            :results="oeuvres.total"
+            :chips="chips"
+            @reset="clearFilters"
+            @remove="removeFilter"
+        >
+            <GlassFilterSearch
+                v-model="filterValues.search"
+                :label="t('admin.oeuvres.searchPlaceholder')"
+                @submit="list.apply()"
+            />
+            <GlassFilterSearch
+                v-model="authorField"
+                :label="t('admin.oeuvres.authorPlaceholder')"
+                :icon="User"
+                @submit="list.apply()"
+            />
+            <GlassFilterSelect
+                :model-value="filterValues.status"
+                :label="t('admin.oeuvres.allStatuses')"
+                :options="statusOptions"
+                :icon="ListFilter"
+                @update:model-value="(status) => list.set({ status })"
+            />
+            <GlassDateRange
+                :from="filterValues.from"
+                :to="filterValues.to"
+                :label="t('table.createdDate')"
+                @change="(range) => list.set(range)"
+            />
+        </GlassFilterCard>
+
+        <GlassDataTable
+            data-test="oeuvres-list"
+            table-id="admin-oeuvres"
+            :title="t('admin.oeuvres.tableTitle')"
+            :columns="columns"
+            :rows="oeuvres.data"
+            :row-key="(row) => row.uuid"
+            :row-name="labelOf"
+            :page="oeuvres"
+            :loading="filtering"
+            :filtered="rowsFiltered"
+            :empty-title="t('admin.oeuvres.emptyNone')"
+            :empty-description="t('admin.oeuvres.emptyDraftsHint')"
+            :filtered-title="t('admin.oeuvres.emptyFiltered')"
+            :reset-label="t('admin.oeuvres.resetFilters')"
+            :has-actions="canInspect || canReview"
+            :actions="actions"
+            @action="onAction"
+            @reset="clearFilters"
+            @go="list.goTo"
+            @per-page="list.setPerPage"
+        >
+            <template #quick>
+                <button
+                    type="button"
+                    class="odt-btn"
+                    data-testid="to-review-chip"
+                    :aria-pressed="toReviewActive"
+                    @click="toggleToReview"
                 >
-                    <span class="text-muted-foreground"
-                        >{{ t('admin.oeuvres.title') }}:</span
+                    <Inbox class="size-3.5" aria-hidden="true" />
+                    <span>{{ t('oeuvres.status.to_review') }}</span>
+                    <span class="odt-badge"
+                        ><bdi dir="ltr">{{ counts?.to_review ?? 0 }}</bdi></span
                     >
-                    <span class="font-bold text-foreground tabular-nums">
-                        <bdi dir="ltr">{{ oeuvres.total }}</bdi>
-                    </span>
-                    <template v-if="counts?.to_review">
-                        <span class="h-3 w-px bg-border" aria-hidden="true" />
-                        <span
-                            class="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400"
-                        >
-                            <Inbox class="size-3.5" />
-                            <bdi dir="ltr">{{ counts.to_review }}</bdi>
-                            <span class="hidden sm:inline">{{
-                                t('oeuvres.status.to_review')
-                            }}</span>
-                        </span>
-                    </template>
-                </div>
-            </div>
-        </div>
+                </button>
+            </template>
 
-        <!-- CARD 1: FILTERS CARD -->
-        <section
-            aria-label="Filtres"
-            class="space-y-4 rounded-xl border border-border/75 bg-card p-4 shadow-2xs transition-shadow duration-150 sm:p-5"
-        >
-            <!-- Card Header: Title + Queue Chip + Clear -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                    <div
-                        class="flex size-7 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground"
-                    >
-                        <SlidersHorizontal class="size-3.5" />
-                    </div>
-                    <div>
-                        <h2
-                            class="text-sm font-semibold tracking-tight text-foreground"
-                        >
-                            {{ t('admin.oeuvres.filtersTitle', 'تصفية وبحث') }}
-                        </h2>
-                    </div>
-                    <span
-                        v-if="hasActiveFilters"
-                        class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary-text"
-                    >
-                        {{ activeFilters.length }}
+            <template #cell-title="{ row }">
+                <div class="odt-who">
+                    <span class="odt-avatar is-soft" aria-hidden="true">
+                        <FileText class="size-4" />
                     </span>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <!-- Review Filter Quick Toggle -->
-                    <button
-                        type="button"
-                        data-testid="to-review-chip"
-                        :aria-pressed="toReviewActive"
-                        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-95"
-                        :class="
-                            toReviewActive
-                                ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                                : 'border-border/80 bg-background text-foreground hover:bg-muted'
-                        "
-                        @click="toggleToReview"
-                    >
-                        <Inbox class="size-3.5" />
-                        <span>{{ t('oeuvres.status.to_review') }}</span>
-                        <span
-                            class="rounded-full px-1.5 py-px text-[11px] tabular-nums"
-                            :class="
-                                toReviewActive
-                                    ? 'bg-primary-foreground/20 text-primary-foreground'
-                                    : 'bg-muted text-muted-foreground'
+                    <div class="odt-who-text">
+                        <component
+                            :is="canInspect ? Link : 'span'"
+                            v-bind="
+                                canInspect ? { href: oeuvreShow(row.uuid) } : {}
                             "
+                            class="odt-name"
                         >
-                            <bdi dir="ltr">{{ counts?.to_review ?? 0 }}</bdi>
-                        </span>
-                    </button>
-
-                    <!-- Reset Filters Button (When active) -->
-                    <button
-                        v-if="hasActiveFilters"
-                        type="button"
-                        class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
-                        @click="clearFilters"
-                    >
-                        <RotateCcw class="size-3" />
-                        <span>{{ t('admin.oeuvres.resetFilters') }}</span>
-                    </button>
+                            <bdi
+                                ><HighlightText
+                                    :text="labelOf(row)"
+                                    :query="filters.search"
+                            /></bdi>
+                        </component>
+                        <span v-if="row.college_name" class="odt-sub">{{
+                            row.college_name
+                        }}</span>
+                    </div>
                 </div>
-            </div>
+            </template>
 
-            <!-- Filters Controls Grid -->
-            <div
-                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-center"
-            >
-                <!-- Search by title -->
-                <div class="sm:col-span-2 lg:col-span-4">
-                    <DataTableSearch
-                        v-model="filterValues.search"
-                        :placeholder="t('admin.oeuvres.searchPlaceholder')"
-                        :debounce="0"
-                        :loading="filtering"
-                        class="w-full max-w-none"
-                        @submit="list.apply()"
-                        @clear="list.apply()"
+            <template #cell-author="{ row }">
+                <div v-if="row.author" class="odt-who">
+                    <span class="odt-avatar" aria-hidden="true">{{
+                        getInitials(row.author.name)
+                    }}</span>
+                    <div class="odt-who-text">
+                        <Link
+                            v-if="row.author.uuid && can('authors.view')"
+                            data-testid="author-link"
+                            :href="authorShow(row.author.uuid)"
+                            class="odt-name"
+                        >
+                            <bdi>{{ row.author.name }}</bdi>
+                        </Link>
+                        <bdi v-else class="odt-name">{{ row.author.name }}</bdi>
+                    </div>
+                </div>
+                <span v-else class="odt-muted">—</span>
+            </template>
+
+            <template #cell-status="{ row }">
+                <div class="odt-tags">
+                    <DataTableStatusBadge
+                        :status="row.status"
+                        :label="t(`oeuvres.status.${row.status}`)"
                     />
-                </div>
-
-                <!-- Author Filter -->
-                <div class="relative sm:col-span-1 lg:col-span-3">
                     <span
-                        class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/70"
-                        aria-hidden="true"
+                        v-if="row.has_blocking_file"
+                        class="odt-tag"
+                        data-tone="danger"
                     >
-                        <User class="size-3.5" />
+                        <AlertTriangle class="size-3" aria-hidden="true" />
+                        {{ t('admin.oeuvres.hasBlockingFile') }}
                     </span>
-                    <Input
-                        v-model="filterValues.author"
-                        class="h-9 w-full ps-9 text-xs transition-colors focus:border-ring"
-                        :placeholder="t('admin.oeuvres.authorPlaceholder')"
-                        @keyup.enter="list.apply()"
-                    />
                 </div>
+            </template>
 
-                <!-- Status Filter -->
-                <div class="sm:col-span-1 lg:col-span-2">
-                    <Select
-                        :model-value="filterValues.status || ALL_STATUSES"
-                        @update:model-value="
-                            (v) =>
-                                list.set({
-                                    status:
-                                        !v || v === ALL_STATUSES
-                                            ? ''
-                                            : String(v),
-                                })
-                        "
-                    >
-                        <SelectTrigger class="h-9 w-full text-xs">
-                            <SelectValue
-                                :placeholder="t('admin.oeuvres.allStatuses')"
-                            />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem :value="ALL_STATUSES">
-                                {{ t('admin.oeuvres.allStatuses') }}
-                            </SelectItem>
-                            <SelectItem
-                                v-for="status in statuses"
-                                :key="status"
-                                :value="status"
-                            >
-                                {{ t(`oeuvres.status.${status}`) }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
+            <template #cell-files="{ row }">
+                <bdi dir="ltr">{{ row.files_count }}</bdi>
+            </template>
+
+            <template #cell-size="{ row }">
+                <bdi dir="ltr">{{
+                    formatBytes(row.files_size_bytes, locale)
+                }}</bdi>
+            </template>
+
+            <template #cell-submitted="{ row }">
+                <div v-if="row.submitted_at">
+                    <bdi dir="ltr">{{
+                        formatDate(row.submitted_at, locale)
+                    }}</bdi>
+                    <span class="odt-sub">{{
+                        daysAgo(row.submitted_at, locale)
+                    }}</span>
                 </div>
+                <span v-else class="odt-muted">—</span>
+            </template>
 
-                <!-- Date Range (From - To) -->
-                <div
-                    class="flex items-center gap-1.5 sm:col-span-2 lg:col-span-3"
+            <template #cell-ready="{ row }">
+                <span
+                    class="odt-tag"
+                    :data-tone="row.all_ready ? 'success' : undefined"
                 >
-                    <div class="relative w-full">
-                        <Input
-                            v-model="filterValues.from"
-                            type="date"
-                            class="h-9 w-full text-xs"
-                            :title="t('admin.oeuvres.dateRangeFrom')"
-                        />
-                    </div>
-                    <span class="shrink-0 px-0.5 text-xs text-muted-foreground">
-                        {{ t('admin.oeuvres.dateRangeTo') }}
-                    </span>
-                    <div class="relative w-full">
-                        <Input
-                            v-model="filterValues.to"
-                            type="date"
-                            class="h-9 w-full text-xs"
-                            :title="t('admin.oeuvres.dateRangeTo')"
-                        />
-                    </div>
-                </div>
-            </div>
-
-            <!-- Filter Pills -->
-            <div
-                v-if="hasActiveFilters"
-                class="border-t border-border/50 pt-2.5"
-            >
-                <DataTableFilterPills
-                    :filters="activeFilters"
-                    @remove="removeFilter"
-                    @clear-all="clearFilters"
-                />
-            </div>
-        </section>
-
-        <!-- CARD 2: WORKS TABLE CARD -->
-        <section
-            aria-label="Tableau des oeuvres"
-            class="relative overflow-hidden rounded-xl border border-border/75 bg-card shadow-2xs transition-shadow duration-150"
-        >
-            <!-- Card Header / Table Toolbar -->
-            <div
-                class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-card px-4 py-3 sm:px-5"
-            >
-                <div class="flex items-center gap-2.5">
-                    <div
-                        class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary-text"
-                    >
-                        <FileText class="size-3.5" />
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <h2
-                            class="text-sm font-semibold tracking-tight text-foreground sm:text-base"
-                        >
-                            {{ t('admin.oeuvres.tableTitle', 'قائمة الأعمال') }}
-                        </h2>
-                        <span
-                            class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary-text tabular-nums"
-                        >
-                            <bdi dir="ltr">{{ oeuvres.total }}</bdi>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="text-xs text-muted-foreground">
-                    <span v-if="oeuvres.from && oeuvres.to">
-                        <i18n-t keypath="admin.pagination.showing" tag="span">
-                            <template #from>
-                                <bdi
-                                    dir="ltr"
-                                    class="font-medium text-foreground"
-                                    >{{ oeuvres.from }}</bdi
-                                >
-                            </template>
-                            <template #to>
-                                <bdi
-                                    dir="ltr"
-                                    class="font-medium text-foreground"
-                                    >{{ oeuvres.to }}</bdi
-                                >
-                            </template>
-                            <template #total>
-                                <bdi
-                                    dir="ltr"
-                                    class="font-medium text-foreground"
-                                    >{{ oeuvres.total }}</bdi
-                                >
-                            </template>
-                        </i18n-t>
-                    </span>
-                </div>
-            </div>
-
-            <!-- Table Viewport with Horizontal Scroll & Sticky Header -->
-            <TableScroll
-                data-test="oeuvres-list"
-                :aria-busy="filtering ? 'true' : undefined"
-                :class="[
-                    'transition-opacity duration-150',
-                    filtering && 'pointer-events-none opacity-60',
-                ]"
-            >
-                <table class="w-full border-collapse text-xs">
-                    <thead>
-                        <tr
-                            class="border-b border-border/70 bg-muted/45 text-xs font-semibold text-muted-foreground"
-                        >
-                            <th class="w-12 px-3 py-3 text-center font-medium">
-                                #
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.oeuvres.colTitle') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.oeuvres.colAuthor') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.oeuvres.colStatus') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.oeuvres.colFiles') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.oeuvres.colSize') }}
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium">
-                                {{ t('admin.oeuvres.colSubmitted') }}
-                            </th>
-                            <th class="px-4 py-3 text-center font-medium">
-                                {{ t('admin.oeuvres.colReady') }}
-                            </th>
-                            <th class="px-4 py-3 text-end font-medium">
-                                {{ t('admin.oeuvres.colActions') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border/50">
-                        <!-- Empty State Row (Colspan 9) -->
-                        <tr
-                            v-if="oeuvres.data.length === 0"
-                            data-test="list-empty"
-                        >
-                            <td
-                                :colspan="COLUMN_COUNT"
-                                class="px-4 py-16 text-center"
-                            >
-                                <div
-                                    class="mx-auto flex max-w-sm flex-col items-center justify-center"
-                                >
-                                    <div
-                                        class="flex size-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground"
-                                    >
-                                        <Inbox class="size-6" />
-                                    </div>
-                                    <p
-                                        class="mt-3 text-sm font-semibold text-foreground"
-                                    >
-                                        {{
-                                            hasActiveFilters
-                                                ? t(
-                                                      'admin.oeuvres.emptyFiltered',
-                                                  )
-                                                : t('admin.oeuvres.emptyNone')
-                                        }}
-                                    </p>
-                                    <p
-                                        v-if="!hasActiveFilters"
-                                        class="mt-1 text-xs text-muted-foreground"
-                                    >
-                                        {{ t('admin.oeuvres.emptyDraftsHint') }}
-                                    </p>
-                                    <Button
-                                        v-else
-                                        variant="outline"
-                                        size="sm"
-                                        class="mt-4 h-8 gap-1.5 text-xs shadow-2xs"
-                                        data-test="list-empty-clear"
-                                        @click="clearFilters"
-                                    >
-                                        <RotateCcw class="size-3" />
-                                        {{ t('admin.oeuvres.resetFilters') }}
-                                    </Button>
-                                </div>
-                            </td>
-                        </tr>
-
-                        <!-- Table Data Rows -->
-                        <tr
-                            v-for="(oeuvre, index) in oeuvres.data"
-                            :key="oeuvre.uuid"
-                            class="group transition-colors duration-150 hover:bg-muted/35"
-                        >
-                            <!-- 1. Index -->
-                            <td
-                                class="w-12 px-3 py-3.5 text-center font-mono text-xs text-muted-foreground/75"
-                            >
-                                {{ (oeuvres.from ?? 1) + index }}
-                            </td>
-
-                            <!-- 2. Work Title -->
-                            <td class="px-4 py-3.5">
-                                <TooltipProvider :delay-duration="250">
-                                    <Tooltip>
-                                        <TooltipTrigger as-child>
-                                            <Link
-                                                :href="oeuvreShow(oeuvre.uuid)"
-                                                class="block max-w-xs truncate font-medium text-foreground transition-colors hover:text-primary-text md:max-w-sm"
-                                            >
-                                                <bdi dir="ltr">{{
-                                                    oeuvreLabel(
-                                                        oeuvre,
-                                                        locale,
-                                                        t('oeuvres.untitled'),
-                                                    )
-                                                }}</bdi>
-                                            </Link>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="top">
-                                            <p
-                                                class="max-w-xs text-xs font-normal"
-                                            >
-                                                {{
-                                                    oeuvreLabel(
-                                                        oeuvre,
-                                                        locale,
-                                                        t('oeuvres.untitled'),
-                                                    )
-                                                }}
-                                            </p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
-                                <p
-                                    v-if="oeuvre.college_name"
-                                    class="mt-0.5 max-w-xs truncate text-[11px] text-muted-foreground/75"
-                                >
-                                    {{ oeuvre.college_name }}
-                                </p>
-                            </td>
-
-                            <!-- 3. Author -->
-                            <td class="px-4 py-3 text-muted-foreground">
-                                <Link
-                                    v-if="oeuvre.author"
-                                    :href="authorShow(oeuvre.author.uuid)"
-                                    class="font-medium text-foreground/85 transition-colors hover:text-primary-text hover:underline"
-                                >
-                                    <bdi>{{ oeuvre.author.name }}</bdi>
-                                </Link>
-                                <span v-else class="text-muted-foreground/60"
-                                    >—</span
-                                >
-                            </td>
-
-                            <!-- 4. Status Badge -->
-                            <td class="px-4 py-3">
-                                <div
-                                    class="flex flex-wrap items-center gap-1.5"
-                                >
-                                    <DataTableStatusBadge
-                                        :status="oeuvre.status"
-                                        :label="
-                                            t(`oeuvres.status.${oeuvre.status}`)
-                                        "
-                                    />
-                                    <span
-                                        v-if="oeuvre.has_blocking_file"
-                                        class="inline-flex items-center gap-1 rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive"
-                                        :title="
-                                            t('admin.oeuvres.hasBlockingFile')
-                                        "
-                                    >
-                                        <AlertTriangle
-                                            class="size-3 shrink-0"
-                                        />
-                                        <span>{{
-                                            t('admin.oeuvres.hasBlockingFile')
-                                        }}</span>
-                                    </span>
-                                </div>
-                            </td>
-
-                            <!-- 5. Files Count -->
-                            <td
-                                class="px-4 py-3 font-mono text-muted-foreground"
-                            >
-                                <bdi dir="ltr">{{ oeuvre.files_count }}</bdi>
-                            </td>
-
-                            <!-- 6. Total Size -->
-                            <td
-                                class="px-4 py-3 font-mono whitespace-nowrap text-muted-foreground"
-                            >
-                                <bdi dir="ltr">{{
-                                    formatBytes(oeuvre.files_size_bytes, locale)
-                                }}</bdi>
-                            </td>
-
-                            <!-- 7. Submitted At -->
-                            <td
-                                class="px-4 py-3 whitespace-nowrap text-muted-foreground"
-                            >
-                                <bdi dir="ltr">{{
-                                    oeuvre.submitted_at
-                                        ? formatDate(
-                                              oeuvre.submitted_at,
-                                              locale,
-                                          )
-                                        : '—'
-                                }}</bdi>
-                            </td>
-
-                            <!-- 8. Ready Indicator -->
-                            <td class="px-4 py-3 text-center">
-                                <CheckCircle2
-                                    v-if="oeuvre.all_ready"
-                                    class="inline-block size-4 text-emerald-600 dark:text-emerald-400"
-                                />
-                                <span v-else class="text-muted-foreground/60"
-                                    >—</span
-                                >
-                            </td>
-
-                            <!-- 9. Actions Column -->
-                            <td class="px-4 py-3 text-end">
-                                <div
-                                    class="flex items-center justify-end gap-1.5"
-                                >
-                                    <Button
-                                        as-child
-                                        variant="outline"
-                                        size="sm"
-                                    >
-                                        <Link
-                                            :href="oeuvreShow(oeuvre.uuid)"
-                                            data-testid="view"
-                                            :aria-label="`${t('admin.oeuvres.view')} : ${oeuvreLabel(oeuvre, locale, t('oeuvres.untitled'))}`"
-                                        >
-                                            <Eye class="size-4" />
-                                            {{ t('admin.oeuvres.view') }}
-                                        </Link>
-                                    </Button>
-                                    <ExamineButton
-                                        v-if="
-                                            EXAMINABLE.includes(oeuvre.status)
-                                        "
-                                        :label="
-                                            oeuvreLabel(
-                                                oeuvre,
-                                                locale,
-                                                t('oeuvres.untitled'),
-                                            )
-                                        "
-                                        @click="examine(oeuvre.uuid)"
-                                    />
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </TableScroll>
-
-            <!-- Table Pagination Footer -->
-            <DataTablePagination :paginated="oeuvres" show-page-size />
-        </section>
+                    <component
+                        :is="row.all_ready ? CheckCircle2 : Clock"
+                        class="size-3.5"
+                        aria-hidden="true"
+                    />
+                    {{ t(row.all_ready ? 'table.yes' : 'table.no') }}
+                </span>
+            </template>
+        </GlassDataTable>
 
         <ReviewDecisionDialog
             v-model:open="dialogOpen"

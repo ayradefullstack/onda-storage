@@ -1,0 +1,1636 @@
+/* ==========================================================================
+ * Liquid Glass v4 — layout, shell, scene and responsive rules.
+ * Tokens and the material live in onda-glass-material.css (imported first).
+ * Every selector starts with html[data-shell='glass'] and the sheet is
+ * unlayered; backdrop-filter is only ever var(--lg-blur).
+ * ========================================================================== */
+
+/* ---------- Layout: pieces float on the scene (no slab) -------------------- */
+html[data-shell='glass'] [data-slot='sidebar-inset'] {
+    background: transparent;
+    box-shadow: none;
+}
+
+/* ---------- Sidebar -------------------------------------------------------- */
+/* 264px of glass, 10px clear of the edges; 68px once collapsed. */
+@media (width >= 768px) {
+    html[data-shell='glass'] [data-slot='sidebar-wrapper'] {
+        /* The provider sets both inline. */
+        --sidebar-width: 284px !important;
+        --sidebar-width-icon: 70px !important;
+    }
+}
+
+html[data-shell='glass']
+    [data-slot='sidebar'][data-variant='floating']
+    > div:last-child {
+    padding: 10px;
+}
+
+html[data-shell='glass'] [data-slot='sidebar'] [data-sidebar='sidebar'] {
+    position: relative;
+    gap: 10px;
+    padding: 14px 12px 12px;
+    border: 0;
+    border-radius: var(--lg-radius);
+    background: var(--noise), linear-gradient(160deg, var(--lg-a), var(--lg-b));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+/* Mobile drawer: a strong glass sheet. */
+html[data-shell='glass'] [data-sidebar='sidebar'][data-mobile='true'] {
+    border: 0;
+    background:
+        var(--noise),
+        linear-gradient(160deg, var(--lg-strong), var(--lg-strong));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line),
+        var(--lg-drop);
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar'][data-mobile='true']
+    > div.h-full {
+    gap: 10px;
+    padding: 14px 12px 12px;
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    :is(
+        [data-sidebar='header'],
+        [data-sidebar='footer'],
+        [data-sidebar='group']
+    ) {
+    padding: 0;
+}
+
+html[data-shell='glass'] [data-sidebar='sidebar'] [data-sidebar='header'] {
+    gap: 10px;
+}
+
+html[data-shell='glass'] [data-sidebar='sidebar'] [data-sidebar='content'] {
+    gap: 0;
+}
+
+html[data-shell='glass'] [data-sidebar='sidebar'] [data-sidebar='menu'] {
+    gap: 2px;
+}
+
+/* On the collapsed rail a section label is a divider: its text stays for
+   assistive technology but is never drawn, so nothing is clipped. */
+html[data-shell='glass']
+    [data-slot='sidebar'][data-collapsible='icon']
+    [data-sidebar='group-label'] {
+    pointer-events: none;
+    flex: none;
+    height: 1px;
+    margin: 10px 8px;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--border);
+    opacity: 1;
+}
+
+html[data-shell='glass']
+    [data-slot='sidebar'][data-collapsible='icon']
+    [data-sidebar='group']:first-child
+    [data-sidebar='group-label'] {
+    margin-block: 0;
+    opacity: 0;
+}
+
+/* Expanded sidebar and mobile drawer. */
+html[data-shell='glass']
+    [data-slot='sidebar']:not([data-collapsible='icon'])
+    [data-sidebar='group-label'],
+html[data-shell='glass']
+    [data-sidebar='sidebar'][data-mobile='true']
+    [data-sidebar='group-label'] {
+    height: auto;
+    margin: 14px 10px 6px;
+    padding: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    [data-sidebar='group']:first-child
+    [data-sidebar='group-label'] {
+    margin-top: 4px;
+}
+
+html[data-shell='glass'] [data-sidebar='sidebar'] [data-sidebar='menu-button'] {
+    gap: 12px;
+    padding-inline: 12px;
+    border-radius: 11px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    [data-sidebar='menu-button'][data-size='lg'] {
+    padding-inline: 6px;
+    color: var(--foreground);
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    [data-sidebar='menu-button']:hover {
+    background: var(--lg-soft);
+    color: var(--foreground);
+}
+
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    [data-sidebar='menu-button'][data-active='true'] {
+    background: var(--lg-strong);
+    color: var(--primary-text);
+    font-weight: 600;
+    box-shadow:
+        var(--tw-ring-shadow, 0 0 #0000),
+        var(--lg-inner),
+        0 8px 20px -14px rgba(0, 0, 0, 0.5);
+}
+
+/* Quick search: opens the command palette. */
+html[data-shell='glass'] .glass-sb-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding-inline: 12px;
+    border-radius: 11px;
+    font-size: 14px;
+    text-align: start;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .glass-sb-search:hover {
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--input-border);
+}
+
+html[data-shell='glass'] .glass-sb-search > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .glass-sb-search > kbd {
+    padding: 1px 6px;
+    border: 1px solid var(--lg-line);
+    border-radius: 6px;
+    font-family: var(--font-mono, ui-monospace), monospace;
+    font-size: 11px;
+}
+
+html[data-shell='glass']
+    [data-slot='sidebar'][data-collapsible='icon']
+    .glass-sb-search {
+    justify-content: center;
+    width: 44px;
+    margin-inline: auto;
+    padding: 0;
+}
+
+/* The total at the end of an entry. */
+html[data-shell='glass'] .glass-sb-count {
+    min-width: 26px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass']
+    [data-sidebar='menu-button'][data-active='true']
+    .glass-sb-count {
+    background: var(--primary-soft);
+    color: var(--primary-text);
+}
+
+/* Tighter than a top entry, so a page name keeps its room. */
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    .glass-sb-sub
+    [data-sidebar='menu-button'] {
+    gap: 8px;
+    padding-inline: 10px 8px;
+}
+
+/* The pages beneath an entry: a connector line with a dot per page, drawn on
+   the inline-start side so it mirrors in Arabic. */
+html[data-shell='glass'] .glass-sb-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-block-start: 2px;
+    margin-inline-start: 20px;
+    padding-inline-start: 11px;
+    border-inline-start: 1px solid var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-sb-sub > li {
+    position: relative;
+}
+
+html[data-shell='glass'] .glass-sb-sub > li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -14px;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--muted-foreground);
+    transform: translateY(-50%);
+}
+
+html[data-shell='glass'] .glass-sb-sub > li:has([aria-current='page'])::before {
+    background: var(--primary-text);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* The account at the foot. */
+html[data-shell='glass']
+    [data-sidebar='sidebar']
+    .glass-sb-user[data-sidebar='menu-button'] {
+    height: auto;
+    min-height: 52px;
+    padding: 8px;
+    border-radius: 14px;
+}
+
+html[data-shell='glass']
+    [data-slot='sidebar'][data-collapsible='icon']
+    .glass-sb-user[data-sidebar='menu-button'] {
+    min-height: 0;
+    padding: 0;
+    margin-inline: auto;
+}
+
+html[data-shell='glass']
+    [data-slot='sidebar'][data-collapsible='icon']
+    .glass-sb-user
+    > div {
+    display: none;
+}
+
+html[data-shell='glass'] [data-sidebar='sidebar'] :is(a, button):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+/* ---------- Header --------------------------------------------------------- */
+html[data-shell='glass'] {
+    --shell-header-h: 76px;
+    --shell-header-top: 10px;
+
+    /* The side margins of the header and of the page content under it. */
+    --shell-gutter-start: 10px;
+    --shell-gutter-end: 10px;
+
+    /* The one width cap of the dashboard frame (staff and author). Past it,
+       the room left between the gutters is split equally on both sides. The
+       100% resolves where the insets are used: the main column, which is the
+       containing block of both the header and the page. */
+    --dashboard-frame-max: 1920px;
+    --shell-frame-spare: max(
+        0px,
+        (
+                100% - var(--shell-gutter-start) - var(--shell-gutter-end) -
+                    var(--dashboard-frame-max)
+            ) /
+            2
+    );
+    --shell-inset-start: calc(
+        var(--shell-gutter-start) + var(--shell-frame-spare)
+    );
+    --shell-inset-end: calc(var(--shell-gutter-end) + var(--shell-frame-spare));
+}
+
+html[data-shell='glass'] .glass-header {
+    position: sticky;
+    top: var(--shell-header-top);
+    z-index: 30;
+    height: var(--shell-header-h);
+    margin-block: var(--shell-header-top) 2px;
+    margin-inline: var(--shell-inset-start) var(--shell-inset-end);
+    padding-inline: 14px 12px;
+}
+
+/* From the desktop breakpoint the sidebar already leaves the 10px gap. */
+@media (width >= 768px) {
+    html[data-shell='glass'] {
+        --shell-gutter-start: 0px;
+    }
+}
+
+html[data-shell='glass'] .glass-header[data-scrolled='true'] {
+    background:
+        var(--noise), linear-gradient(160deg, var(--lg-strong), var(--lg-b));
+}
+
+/* Dashboards: the greeting and the date. */
+html[data-shell='glass'] .glass-greet {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+html[data-shell='glass'] .glass-greet > :is(b, small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .glass-greet > b {
+    font-size: 21px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .glass-greet > small {
+    font-size: 12.5px;
+    color: var(--muted-foreground);
+}
+
+/* Round header controls. The language and theme triggers are shared with the
+   public layout, so they are styled from here only. */
+html[data-shell='glass'] .glass-iconbtn,
+html[data-shell='glass'] .glass-tools > button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--foreground);
+    background: var(--lg-soft);
+    box-shadow:
+        var(--tw-ring-shadow, 0 0 #0000),
+        inset 0 0 0 1px var(--lg-line);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .glass-iconbtn:hover,
+html[data-shell='glass'] .glass-tools > button:hover,
+html[data-shell='glass'] .glass-iconbtn[data-state='open'],
+html[data-shell='glass'] .glass-tools > button[data-state='open'] {
+    background: var(--lg-strong);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .glass-search {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .glass-search:hover {
+    background: var(--lg-strong);
+    color: var(--foreground);
+}
+
+/* Over a dark photo the muted pill labels fall just under 4.5:1. */
+html[data-shell='glass'][data-glass-scene='photo']
+    :is(.glass-search, .glass-sb-search) {
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .glass-cta {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding-inline: 16px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--primary-foreground);
+    /* The lighter top stays above 4.5:1 with the label, dark mode included. */
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary-solid) 94%, #fff),
+        var(--primary-solid)
+    );
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 10px 24px -12px var(--primary-solid);
+    transition:
+        translate 200ms var(--lg-ease),
+        background-color 200ms ease-out;
+}
+
+html[data-shell='glass'] .glass-cta:hover {
+    background: var(--primary-solid-hover);
+    translate: 0 -1px;
+}
+
+html[data-shell='glass'] .glass-me {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 4px;
+    padding-inline-end: 14px;
+    border-radius: 999px;
+    color: var(--foreground);
+    background: var(--lg-soft);
+    box-shadow: var(--lg-inner);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .glass-me:hover,
+html[data-shell='glass'] .glass-me[data-state='open'] {
+    background: var(--lg-strong);
+}
+
+html[data-shell='glass']
+    :is(
+        .glass-iconbtn,
+        .glass-search,
+        .glass-cta,
+        .glass-me,
+        .glass-tools > button
+    ):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* ---------- Segmented choices (theme and scene) ---------------------------- */
+html[data-shell='glass'] .glass-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 24px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-seg > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+html[data-shell='glass'] .glass-seg > button:hover {
+    color: var(--foreground);
+}
+
+html[data-shell='glass']
+    .glass-seg
+    > button:is([aria-pressed='true'], [aria-checked='true']) {
+    background: var(--lg-strong);
+    color: var(--foreground);
+    box-shadow:
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line),
+        0 4px 10px -6px rgba(0, 0, 0, 0.4);
+}
+
+html[data-shell='glass'] .glass-seg > button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+html[data-shell='glass'] .glass-seg > button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+/* ---------- Appearance menu ------------------------------------------------ */
+/* Size and rows only: the material is the shared overlay one. */
+html[data-shell='glass'] [data-slot='dropdown-menu-content'].glass-appearance {
+    width: min(240px, calc(100vw - 32px));
+    padding: 6px;
+    border-radius: 18px;
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-group {
+    padding: 8px 12px 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: start;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-item > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-item[data-highlighted] {
+    background: var(--lg-soft);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-item:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+html[data-shell='glass']
+    .glass-appearance
+    .glass-menu-item:is([data-highlighted], :hover)
+    > svg {
+    color: var(--primary-text);
+}
+
+html[data-shell='glass']
+    .glass-appearance
+    .glass-menu-item[data-variant='destructive'],
+html[data-shell='glass']
+    .glass-appearance
+    .glass-menu-item[data-variant='destructive']
+    > svg {
+    color: var(--danger);
+}
+
+html[data-shell='glass']
+    .glass-appearance
+    .glass-menu-item:is([data-disabled], [data-busy]) {
+    opacity: 0.55;
+    cursor: default;
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-check {
+    margin-inline-start: auto;
+    font-weight: 700;
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-spacer {
+    flex: none;
+    width: 16px;
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-question {
+    padding: 8px 12px 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+html[data-shell='glass'] .glass-appearance .glass-menu-status {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 12.5px;
+}
+
+html[data-shell='glass']
+    .glass-appearance
+    [data-slot='dropdown-menu-separator'] {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--lg-line);
+}
+
+/* Photo upload progress (the menu and the settings page). */
+html[data-shell='glass'] .glass-progress {
+    height: 6px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-progress > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary-solid);
+    transition: inline-size 200ms ease-out;
+}
+
+/* ---------- Profile menu ---------- */
+/* Size and rows only: the material is the shared overlay one. */
+html[data-shell='glass']
+    [data-slot='dropdown-menu-content'].glass-profile-menu {
+    width: min(320px, calc(100vw - 16px));
+    min-width: 0;
+    padding: 8px;
+    border-radius: 18px;
+}
+
+/* It unfolds from the edge that faces the trigger. The content element is the
+   one animated: its positioned wrapper keeps its own transform, and the origin
+   is the one the primitive computes. */
+html[data-shell='glass'] .glass-profile-menu[data-side='bottom'] {
+    --pm-rx: -14deg;
+    --pm-ty: -8px;
+}
+
+html[data-shell='glass'] .glass-profile-menu[data-side='top'] {
+    --pm-rx: 14deg;
+    --pm-ty: 8px;
+}
+
+html[data-shell='glass'] .glass-profile-menu[data-state='open'] {
+    animation: glass-pm-in 350ms var(--lg-ease) backwards;
+}
+
+html[data-shell='glass'] .glass-profile-menu[data-state='closed'] {
+    animation: glass-pm-out 200ms ease forwards;
+}
+
+@keyframes glass-pm-in {
+    from {
+        opacity: 0;
+        transform: perspective(900px) rotateX(var(--pm-rx))
+            translateY(var(--pm-ty)) scale(0.96);
+    }
+}
+
+@keyframes glass-pm-out {
+    to {
+        opacity: 0;
+        transform: perspective(900px) rotateX(var(--pm-rx))
+            translateY(var(--pm-ty)) scale(0.96);
+    }
+}
+
+/* Identity card: the brand panel is dark in both themes. */
+html[data-shell='glass'] .glass-pm-card {
+    position: relative;
+    overflow: hidden;
+    padding: 14px;
+    border-radius: 14px;
+    color: var(--brand-panel-foreground);
+    background: var(--brand-panel);
+    /* Depth in both themes: the card is the brand panel. */
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 16px 32px -18px rgba(4, 12, 24, 0.65);
+    transform: perspective(700px) rotateX(var(--pm-tilt-x, 0deg))
+        rotateY(var(--pm-tilt-y, 0deg));
+    transition: transform 250ms var(--lg-ease);
+}
+
+/* The highlight that follows the pointer, and the brand glow. */
+html[data-shell='glass'] .glass-pm-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            120px 90px at var(--pm-glow-x, 80%) var(--pm-glow-y, 0%),
+            rgba(255, 255, 255, 0.16),
+            transparent 70%
+        ),
+        radial-gradient(
+            160px 120px at 0% 120%,
+            var(--brand-panel-glow),
+            transparent 70%
+        );
+}
+
+/* The decorative ring. */
+html[data-shell='glass'] .glass-pm-card::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: -30px;
+    top: -40px;
+    width: 140px;
+    height: 140px;
+    border: 22px solid rgba(255, 255, 255, 0.05);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+html[data-shell='glass'] .glass-pm-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+html[data-shell='glass'] .glass-pm-avatar {
+    position: relative;
+    flex: none;
+    width: 54px;
+    height: 54px;
+    padding: 2px;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 200deg,
+        var(--onda-blue),
+        var(--onda-green),
+        var(--onda-blue)
+    );
+    box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.45);
+}
+
+html[data-shell='glass'] .glass-pm-avatar [data-slot='avatar'] {
+    width: 100%;
+    height: 100%;
+}
+
+html[data-shell='glass'] .glass-pm-avatar [data-slot='avatar-image'] {
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+html[data-shell='glass'] .glass-pm-avatar [data-slot='avatar-fallback'] {
+    border: 2px solid var(--surface);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--foreground);
+    background: var(--surface);
+}
+
+/* Decorative: it states no presence. */
+html[data-shell='glass'] .glass-pm-avatar::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 13px;
+    height: 13px;
+    border: 2px solid #13253a;
+    border-radius: 50%;
+    background: #22b07d;
+}
+
+html[data-shell='glass'] .glass-pm-name {
+    min-width: 0;
+}
+
+html[data-shell='glass'] .glass-pm-name :is(b, .glass-pm-email) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .glass-pm-name b {
+    font-size: 15.5px;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .glass-pm-email {
+    font-size: 12.5px;
+    font-weight: 400;
+    text-align: start;
+    color: var(--brand-panel-muted);
+}
+
+/* The menu's direction sets the alignment, not the text's: the address reads
+   left to right, and a name keeps its own direction, so a long one is cut at
+   its end, yet both line up with the menu. */
+html[data-shell='glass']
+    .glass-profile-menu[dir='rtl']
+    :is(.glass-pm-name b, .glass-pm-email) {
+    text-align: right;
+}
+
+html[data-shell='glass'] .glass-profile-menu[dir='ltr'] .glass-pm-name b {
+    text-align: left;
+}
+
+html[data-shell='glass'] .glass-pm-meta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+html[data-shell='glass'] .glass-pm-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding-inline: 10px;
+    border: 1px solid rgba(141, 217, 189, 0.28);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #a9e8d1;
+    background: rgba(141, 217, 189, 0.14);
+}
+
+html[data-shell='glass'] .glass-pm-role svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+/* Theme choice: three equal segments. */
+html[data-shell='glass'] .glass-pm-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    margin: 8px 4px 4px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-pm-seg-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    height: 32px;
+    padding-inline: 4px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    transition:
+        background-color 200ms ease,
+        color 200ms ease;
+}
+
+html[data-shell='glass'] .glass-pm-seg-item > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-shell='glass'] .glass-pm-seg-item svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+html[data-shell='glass'] .glass-pm-seg-item[data-highlighted] {
+    background: var(--lg-soft);
+}
+
+/* After the highlight, so the chosen segment keeps its fill. */
+html[data-shell='glass'] .glass-pm-seg-item[data-state='checked'] {
+    color: var(--foreground);
+    background: var(--lg-strong);
+    box-shadow: var(--onda-shadow-sm);
+}
+
+html[data-shell='glass'] .glass-pm-seg-item:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+/* Action rows. */
+html[data-shell='glass'] .glass-pm-list {
+    padding: 4px;
+}
+
+html[data-shell='glass'] .glass-pm-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 40px;
+    padding-block: 0;
+    padding-inline: 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: start;
+    color: var(--foreground);
+    background: transparent;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+html[data-shell='glass'] .glass-pm-item svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--muted-foreground);
+}
+
+html[data-shell='glass'] .glass-pm-item[data-highlighted] {
+    color: var(--foreground);
+    background: var(--lg-soft);
+}
+
+html[data-shell='glass'] .glass-pm-item[data-highlighted] svg {
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .glass-pm-item:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+html[data-shell='glass'] .glass-pm-item[data-variant='destructive'],
+html[data-shell='glass'] .glass-pm-item[data-variant='destructive'] svg {
+    color: var(--danger);
+}
+
+html[data-shell='glass']
+    .glass-pm-item[data-variant='destructive'][data-highlighted] {
+    background: var(--danger-soft);
+}
+
+html[data-shell='glass'] .glass-pm-sep {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--lg-line);
+}
+
+html[data-shell='glass'] .glass-pm-foot {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px 4px;
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+}
+
+/* The key that opens the shortcuts list, at the end of its row. */
+html[data-shell='glass'] .glass-pm-kbd {
+    margin-inline-start: auto;
+    padding: 1px 6px;
+    border: 1px solid var(--lg-line);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted-foreground);
+    background: var(--lg-soft);
+}
+
+/* Logout: the arrow leaves and settles back once each time the row is
+   highlighted (pointer or keyboard). The icon is mirrored in RTL. */
+html[data-shell='glass']
+    .glass-pm-item:is([data-highlighted], :focus-visible)
+    .glass-pm-exit {
+    animation: glass-pm-exit 560ms var(--lg-ease) 1;
+}
+
+@keyframes glass-pm-exit {
+    45% {
+        transform: translateX(3px);
+    }
+}
+
+/* Rows rise in, one after another. `translate`, not `transform`, so the card's
+   tilt is left alone; `backwards`, so nothing lingers. */
+html[data-shell='glass']
+    .glass-profile-menu[data-state='open']
+    :is(.glass-pm-card, .glass-pm-seg, .glass-pm-item, .glass-pm-foot) {
+    animation: glass-pm-rise 400ms var(--lg-ease) backwards;
+    animation-delay: calc(var(--pm-i, 0) * 35ms + 60ms);
+}
+
+@keyframes glass-pm-rise {
+    from {
+        opacity: 0;
+        translate: 0 10px;
+    }
+}
+
+/* No unfold, no tilt, no row or icon motion: the menu simply appears and
+   leaves. */
+@media (prefers-reduced-motion: reduce) {
+    html[data-shell='glass'] .glass-profile-menu[data-state] {
+        animation: none;
+    }
+
+    html[data-shell='glass'] .glass-pm-card {
+        transform: none;
+        transition: none;
+    }
+
+    html[data-shell='glass'] :is(.glass-pm-seg-item, .glass-pm-item) {
+        transition: none;
+    }
+
+    /* Same selectors as above, so these win. */
+    html[data-shell='glass']
+        .glass-profile-menu[data-state='open']
+        :is(.glass-pm-card, .glass-pm-seg, .glass-pm-item, .glass-pm-foot),
+    html[data-shell='glass']
+        .glass-pm-item:is([data-highlighted], :focus-visible)
+        .glass-pm-exit {
+        animation: none;
+    }
+}
+
+@media (forced-colors: active) {
+    html[data-shell='glass'] .glass-pm-card {
+        border: 1px solid CanvasText;
+        color: CanvasText;
+        background: Canvas;
+    }
+
+    html[data-shell='glass'] .glass-pm-card::before,
+    html[data-shell='glass'] .glass-pm-card::after,
+    html[data-shell='glass'] .glass-pm-avatar::after {
+        content: none;
+    }
+
+    html[data-shell='glass'] .glass-pm-role {
+        border: 1px solid CanvasText;
+    }
+
+    html[data-shell='glass'] .glass-pm-seg-item[data-state='checked'],
+    html[data-shell='glass'] .glass-pm-item[data-highlighted] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+
+    /* Highlighted but not chosen: lighter than the chosen segment's line. */
+    html[data-shell='glass']
+        .glass-pm-seg-item[data-highlighted]:not([data-state='checked']) {
+        outline: 1px dashed Highlight;
+        outline-offset: -2px;
+    }
+}
+
+/* ---------- Command palette rows ------------------------------------------- */
+html[data-shell='glass'] .glass-option[aria-selected='true'] {
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1.5px var(--ring);
+}
+
+/* ---------- Floating helpers (outside every glass ancestor) ---------------- */
+html[data-shell='glass'] [data-slot='back-to-top'] {
+    border-color: transparent;
+    background:
+        var(--noise), linear-gradient(var(--lg-strong), var(--lg-strong));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+        var(--tw-ring-shadow, 0 0 #0000),
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line),
+        var(--lg-drop);
+}
+
+html[data-shell='glass'] .toaster [data-sonner-toast][data-styled='true'] {
+    border-color: transparent;
+    border-radius: var(--lg-radius-sm);
+    background:
+        var(--noise), linear-gradient(var(--lg-strong), var(--lg-strong));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow:
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line),
+        var(--lg-drop);
+}
+
+/* ---------- Page arrival --------------------------------------------------- */
+/* Transform only: an animated opacity on this wrapper would blank every blur
+   below it. app.css keeps the `backwards` fill and the reduced-motion rule. */
+/* Pages share the header's outer edges, width cap included: they add no side
+   padding or width cap of their own to their outer wrapper. */
+html[data-shell='glass'] .motion-page {
+    padding-inline: var(--shell-inset-start) var(--shell-inset-end);
+    animation-name: glass-page-in;
+}
+
+@keyframes glass-page-in {
+    from {
+        transform: translateY(4px);
+    }
+}
+
+/* ---------- Scene ---------------------------------------------------------- */
+html[data-shell='glass'] .glass-scene {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100%; /* fallback: initial containing block */
+    height: 100lvh; /* never an uncovered strip when the URL bar hides */
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    contain: strict;
+    background-color: var(--scene-base);
+    background-image: var(--scene);
+}
+
+html[data-shell='glass'] .glass-scene[data-scene='plain'] {
+    background-image: none;
+}
+
+/* The page behind the scene (overscroll) is plain too. */
+html[data-shell='glass'][data-glass-scene='plain'] {
+    background-image: none;
+}
+
+/* The reader's photo, over the gradient, under a theme-aware veil. The whole
+   image is shown sharp, over a blurred copy that fills the rest; both layers
+   paint the one resource in `--gs-photo`. */
+html[data-shell='glass'] .gs-photo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+html[data-shell='glass'] .gs-photo-fill {
+    position: absolute;
+    inset: -64px; /* 2 x blur: no transparent fringe */
+    background: var(--gs-photo) center / cover no-repeat;
+    filter: blur(32px) saturate(1.1);
+}
+
+html[data-shell='glass'] .gs-photo-main {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100%;
+    height: 100dvh; /* the whole image always inside the visible viewport */
+    background: var(--gs-photo) center / contain no-repeat;
+}
+
+html[data-shell='glass'] .gs-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--wall-dim);
+}
+
+/* Reduced effects: no blur layer; the scene's own --scene-base/--scene fill
+   shows around the photo, under the veil. */
+html[data-shell='glass'] .glass-scene[data-motion='static'] .gs-photo-fill {
+    display: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    html[data-shell='glass'] .gs-photo-fill {
+        display: none;
+    }
+}
+
+@supports (not (backdrop-filter: blur(1px))) and
+    (not (-webkit-backdrop-filter: blur(1px))) {
+    html[data-shell='glass'] .gs-photo-fill {
+        display: none;
+    }
+}
+
+html[data-shell='glass'] .gs-photo-enter-active,
+html[data-shell='glass'] .gs-photo-leave-active {
+    transition: opacity 600ms ease;
+}
+
+html[data-shell='glass'] .gs-photo-enter-from,
+html[data-shell='glass'] .gs-photo-leave-to {
+    opacity: 0;
+}
+
+html[data-shell='glass'] .gs-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    perspective: 1200px;
+    perspective-origin: 50% 30%;
+}
+
+html[data-shell='glass'] .gs-tilt {
+    --r: clamp(240px, 34vw, 560px);
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(-8deg + var(--py, 0) * -6deg))
+        rotateY(calc(var(--px, 0) * 10deg));
+    will-change: transform;
+}
+
+html[data-shell='glass'] .gs-wm {
+    position: relative;
+    transform-style: preserve-3d;
+    font:
+        700 clamp(110px, 15vw, 290px) / 0.95 'IBM Plex Sans Arabic',
+        'Segoe UI',
+        sans-serif;
+    letter-spacing: 0.04em;
+    text-align: center;
+    white-space: nowrap;
+    direction: ltr;
+    animation: gs-sway 24s ease-in-out infinite;
+}
+
+/* Twelve layers, 4px apart: the extrusion. */
+html[data-shell='glass'] .gs-wm span {
+    display: block;
+    color: var(--wm-side);
+    transform: translateZ(calc(var(--i) * -4px));
+}
+
+html[data-shell='glass'] .gs-wm span + span {
+    position: absolute;
+    inset: 0;
+}
+
+html[data-shell='glass'] .gs-wm .front {
+    background: var(--wm-front);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--wm-stroke);
+}
+
+html[data-shell='glass'] .gs-wm b {
+    display: block;
+    font-weight: 700;
+}
+
+html[data-shell='glass'] .gs-wm small {
+    display: block;
+    margin-top: 0.14em;
+    padding-inline-start: 0.62em;
+    font-size: 0.29em;
+    font-weight: 600;
+    letter-spacing: 0.62em;
+}
+
+@keyframes gs-sway {
+    0%,
+    100% {
+        transform: rotateX(14deg) rotateY(-20deg) translateY(0);
+    }
+
+    25% {
+        transform: rotateX(8deg) rotateY(0deg) translateY(-12px);
+    }
+
+    50% {
+        transform: rotateX(12deg) rotateY(20deg) translateY(0);
+    }
+
+    75% {
+        transform: rotateX(6deg) rotateY(0deg) translateY(-10px);
+    }
+}
+
+html[data-shell='glass'] .gs-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--r) * 2);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 1.5px dashed var(--wm-ring);
+    border-radius: 50%;
+    transform: rotateX(90deg);
+    animation: gs-ring 90s linear infinite;
+}
+
+html[data-shell='glass'] .gs-ring.inner {
+    width: calc(var(--r) * 1.35);
+    border-style: dotted;
+    opacity: 0.7;
+    animation-duration: 60s;
+    animation-direction: reverse;
+}
+
+@keyframes gs-ring {
+    from {
+        transform: rotateX(90deg) rotateZ(0deg);
+    }
+
+    to {
+        transform: rotateX(90deg) rotateZ(360deg);
+    }
+}
+
+html[data-shell='glass'] .gs-orbit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    animation: gs-orbit 44s linear infinite;
+    will-change: transform;
+}
+
+@keyframes gs-orbit {
+    to {
+        transform: rotateY(360deg);
+    }
+}
+
+html[data-shell='glass'] .gs-tok {
+    position: absolute;
+    transform-style: preserve-3d;
+    transform: rotateY(calc(var(--k) * 60deg)) translateZ(var(--r))
+        rotateY(calc(var(--k) * -60deg));
+}
+
+html[data-shell='glass'] .gs-tok-spin {
+    transform-style: preserve-3d;
+    animation: gs-counter 44s linear infinite;
+}
+
+@keyframes gs-counter {
+    to {
+        transform: rotateY(-360deg);
+    }
+}
+
+html[data-shell='glass'] .gs-tok-face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 70px;
+    height: 70px;
+    margin: -35px;
+    border: 1px solid var(--tile-border);
+    border-radius: 22px;
+    color: var(--primary-text);
+    background: var(--tile-face);
+    box-shadow:
+        0 1px 0 var(--tile-edge),
+        0 2px 0 var(--tile-edge),
+        0 3px 0 var(--tile-edge),
+        0 4px 0 var(--tile-edge),
+        0 5px 0 var(--tile-edge),
+        0 6px 0 var(--tile-edge),
+        0 22px 30px -14px var(--tile-shadow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+html[data-shell='glass'] .gs-tok:nth-child(even) .gs-tok-face {
+    color: var(--accent-text);
+}
+
+html[data-shell='glass'] .gs-tok-face svg {
+    width: 32px;
+    height: 32px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Hidden tab, or a machine too slow for it: nothing moves. */
+html[data-shell='glass'] .glass-scene[data-paused='true'] *,
+html[data-shell='glass'] .glass-scene[data-motion='static'] * {
+    animation-play-state: paused !important;
+}
+
+/* ---------- Responsive ----------------------------------------------------- */
+@media (width <= 1180px) {
+    html[data-shell='glass'] .glass-header .glass-cta {
+        width: 44px;
+        padding-inline: 0;
+    }
+
+    html[data-shell='glass'] .glass-header .glass-cta > span,
+    html[data-shell='glass'] .glass-me > bdi {
+        display: none;
+    }
+
+    html[data-shell='glass'] .glass-me {
+        padding-inline-end: 4px;
+    }
+
+    html[data-shell='glass'] .glass-greet > b {
+        font-size: 18px;
+    }
+}
+
+@media (width <= 1023px) {
+    html[data-shell='glass'] .gs-tilt {
+        --r: clamp(130px, 34vw, 260px);
+    }
+
+    html[data-shell='glass'] .gs-tok-face {
+        width: 54px;
+        height: 54px;
+        margin: -27px;
+        border-radius: 17px;
+    }
+
+    html[data-shell='glass'] .gs-tok-face svg {
+        width: 25px;
+        height: 25px;
+    }
+}
+
+/* Cheaper blur on small screens. */
+@media (width <= 760px) {
+    html[data-shell='glass'] {
+        --lg-blur: blur(16px) saturate(1.4);
+        --noise: none;
+    }
+}
+
+@media (width <= 640px) {
+    html[data-shell='glass'] {
+        --lg-header-space: 74px;
+        --shell-header-h: 64px;
+        --shell-gutter-start: 8px;
+        --shell-gutter-end: 8px;
+    }
+
+    html[data-shell='glass'] .glass-header {
+        padding-inline: 8px;
+        border-radius: 22px;
+    }
+
+    html[data-shell='glass'] .glass-greet > b {
+        font-size: 15px;
+    }
+
+    html[data-shell='glass'] .glass-greet > small {
+        display: none;
+    }
+
+    html[data-shell='glass'] .glass-iconbtn,
+    html[data-shell='glass'] .glass-tools > button {
+        width: 40px;
+        height: 40px;
+    }
+
+    html[data-shell='glass'] .glass-search {
+        height: 40px;
+        min-width: 40px;
+    }
+
+    html[data-shell='glass'] .glass-header .glass-cta {
+        display: none;
+    }
+
+    html[data-shell='glass'] .glass-me {
+        height: 40px;
+        padding-inline-end: 4px;
+    }
+
+    /* No parallax, a smaller wordmark. */
+    html[data-shell='glass'] .gs-tilt {
+        --r: 40vw;
+        transform: rotateX(-8deg);
+    }
+
+    html[data-shell='glass'] .gs-wm {
+        font-size: clamp(56px, 19vw, 96px);
+    }
+}
+
+@media (width <= 479px) {
+    html[data-shell='glass'] .glass-greet {
+        display: none;
+    }
+}
+
+/* The smallest phones: the page name needs the room. The palette stays one tap
+   away, as the quick search at the top of the drawer. */
+@media (width <= 379px) {
+    html[data-shell='glass'] .glass-header .glass-search {
+        display: none;
+    }
+}
+
+@media (width <= 339px) {
+    html[data-shell='glass'] .glass-header :is(.glass-iconbtn, .glass-me),
+    html[data-shell='glass'] .glass-tools > button {
+        min-width: 36px;
+        width: 36px;
+        height: 36px;
+    }
+}
+
+/* ---------- Reduced motion: a still scene ---------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    html[data-shell='glass'] .glass-scene * {
+        animation: none !important;
+    }
+
+    html[data-shell='glass'] .gs-photo,
+    html[data-shell='glass'] .glass-progress > i {
+        transition: none;
+    }
+
+    html[data-shell='glass'] .gs-tilt {
+        transform: rotateX(-8deg);
+    }
+
+    html[data-shell='glass'] .gs-wm {
+        transform: rotateX(10deg) rotateY(-14deg);
+    }
+
+    html[data-shell='glass'] .glass-cta {
+        transition: none;
+    }
+}
+
+/* ---------- Fallbacks: scene and shell ------------------------------------- */
+@media (forced-colors: active) {
+    html[data-shell='glass'] .glass-scene {
+        display: none;
+    }
+
+    html[data-shell='glass']
+        :is(
+            .glass,
+            .glass-strong,
+            .glass-soft,
+            [data-slot='card'],
+            .glass-header,
+            [data-sidebar='sidebar']
+        ) {
+        background: Canvas;
+        border: 1px solid CanvasText;
+        box-shadow: none;
+    }
+
+    html[data-shell='glass']
+        :is(
+            .glass,
+            .glass-strong,
+            [data-slot='card'],
+            .glass-header,
+            [data-sidebar='sidebar'],
+            .glass-me
+        )::after {
+        content: none;
+    }
+
+    html[data-shell='glass']
+        :is(
+            [data-sidebar='menu-button'][data-active='true'],
+            .glass-seg > button[aria-pressed='true'],
+            .glass-seg > button[aria-checked='true'],
+            .glass-option[aria-selected='true'],
+            .glass-menu-item[data-highlighted]
+        ) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

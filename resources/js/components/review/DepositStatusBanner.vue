@@ -37,10 +37,10 @@ const rejection = computed(
 );
 
 const TONES: Record<string, string> = {
-    submitted: 'border-sky-500/30 bg-sky-500/5',
-    under_review: 'border-amber-500/30 bg-amber-500/5',
-    registered: 'border-emerald-500/30 bg-emerald-500/5',
-    rejected: 'border-destructive/30 bg-destructive/5',
+    submitted: 'tint-info border-sky-500/30 bg-sky-500/5',
+    under_review: 'tint-warning border-amber-500/30 bg-amber-500/5',
+    registered: 'tint-success border-emerald-500/30 bg-emerald-500/5',
+    rejected: 'tint-danger border-destructive/30 bg-destructive/5',
 };
 
 const ICON_TONES: Record<string, string> = {
@@ -64,7 +64,7 @@ const icon = computed(() => ICONS[props.status as keyof typeof ICONS]);
 <template>
     <section
         v-if="known"
-        class="motion-fade-up rounded-xl border p-4 sm:p-5"
+        class="glass-tint motion-fade-up rounded-2xl border p-4 sm:p-5"
         :class="TONES[status]"
         :role="status === 'rejected' ? 'alert' : 'status'"
         data-testid="deposit-status-banner"
@@ -124,7 +124,7 @@ const icon = computed(() => ICONS[props.status as keyof typeof ICONS]);
 
                     <div
                         v-if="rejection?.reason"
-                        class="mt-2 rounded-lg border border-destructive/20 bg-background p-3"
+                        class="mt-2 rounded-lg border border-destructive/20 bg-(--lg-strong) p-3 [overflow-wrap:anywhere]"
                         data-testid="rejection-reason"
                     >
                         <p

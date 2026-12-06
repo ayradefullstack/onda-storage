@@ -40,7 +40,7 @@ const { t, locale } = useI18n();
 <template>
     <Collapsible
         v-if="files.length > 0"
-        class="rounded-md border border-border"
+        class="glass-soft"
         data-testid="removed-files"
     >
         <CollapsibleTrigger
@@ -80,7 +80,7 @@ const { t, locale } = useI18n();
                         >
                         <span
                             v-if="file.withdrawn_replacement"
-                            class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                            class="glass-soft rounded-full! px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
                             data-testid="withdrawn-replacement"
                             >{{ t('review.replacement.withdrawn') }}</span
                         >
@@ -97,7 +97,7 @@ const { t, locale } = useI18n();
                     </div>
                     <p
                         v-if="file.review_reason"
-                        class="rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 whitespace-pre-line text-foreground"
+                        class="rounded-lg border-s-2 border-danger bg-danger-soft px-2 py-1 [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
                     >
                         <bdi dir="auto">{{ file.review_reason }}</bdi>
                     </p>

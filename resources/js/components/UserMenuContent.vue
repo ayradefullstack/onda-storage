@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { LogOut, Palette, Settings } from '@lucide/vue';
+import { useI18n } from 'vue-i18n';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,8 +10,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
+import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
+
+const { t } = useI18n();
 
 type Props = {
     user: User;
@@ -28,7 +32,7 @@ const handleLogout = () => {
 
 <template>
     <DropdownMenuLabel class="p-0 font-normal">
-        <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+        <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
             <UserInfo :user="user" :show-email="true" />
         </div>
     </DropdownMenuLabel>
@@ -36,8 +40,18 @@ const handleLogout = () => {
     <DropdownMenuGroup>
         <DropdownMenuItem :as-child="true">
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
-                <Settings class="mr-2 h-4 w-4" />
-                Settings
+                <Settings class="me-2 h-4 w-4" />
+                {{ t('common.settings') }}
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link
+                class="block w-full cursor-pointer"
+                :href="editAppearance()"
+                prefetch
+            >
+                <Palette class="me-2 h-4 w-4" />
+                {{ t('settings.nav.appearance') }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>
@@ -50,8 +64,8 @@ const handleLogout = () => {
             as="button"
             data-test="logout-button"
         >
-            <LogOut class="mr-2 h-4 w-4" />
-            Log out
+            <LogOut class="me-2 h-4 w-4" />
+            {{ t('auth.logOut') }}
         </Link>
     </DropdownMenuItem>
 </template>

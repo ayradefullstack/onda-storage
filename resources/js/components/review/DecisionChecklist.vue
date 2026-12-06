@@ -158,7 +158,7 @@ const filesOk = computed(
 
         <div
             v-if="openReplacements.length > 0"
-            class="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground"
+            class="glass-soft flex items-start gap-2 p-3 text-xs text-muted-foreground"
             data-testid="check-open-replacements"
         >
             <Info class="mt-0.5 size-3.5 shrink-0" />
@@ -177,7 +177,7 @@ const filesOk = computed(
 
         <div
             v-if="checklist.conditionalMissing.length > 0"
-            class="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground"
+            class="glass-soft flex items-start gap-2 p-3 text-xs text-muted-foreground"
             data-testid="check-conditional"
         >
             <Info class="mt-0.5 size-3.5 shrink-0" />

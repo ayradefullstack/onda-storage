@@ -3,6 +3,8 @@ import { HardDrive, TriangleAlert } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DashboardQuota } from '@/components/dashboard/types';
+import UsageMeter from '@/components/dashboard/UsageMeter.vue';
+import type { UsageSegment } from '@/components/dashboard/UsageMeter.vue';
 import { formatBytes } from '@/lib/format';
 
 const props = defineProps<{ quota: DashboardQuota }>();
@@ -24,27 +26,65 @@ const percent = computed(() =>
 );
 
 const warning = computed(() => percent.value > 80);
+
+const segments = computed<UsageSegment[]>(() => {
+    const result: UsageSegment[] = [
+        {
+            key: 'used',
+            value: props.quota.used_bytes,
+            tone: warning.value ? 'warning' : 'primary',
+            label: t('dashboard.storage.legendUsed'),
+        },
+    ];
+
+    if (props.quota.reserved_bytes > 0) {
+        result.push({
+            key: 'reserved',
+            value: props.quota.reserved_bytes,
+            tone: 'accent',
+            label: t('dashboard.storage.legendReserved'),
+        });
+    }
+
+    return result;
+});
+
+const meterLabel = computed(() => {
+    const share = new Intl.NumberFormat(locale.value, {
+        style: 'percent',
+        numberingSystem: 'latn',
+    }).format(percent.value / 100);
+
+    return `${t('dashboard.storage.title')} — ${share}`;
+});
 </script>
 
 <template>
     <section
-        class="space-y-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
+        class="glass wg"
         aria-labelledby="dashboard-storage-title"
         data-testid="dashboard-storage"
         :data-warning="warning"
     >
-        <h2
-            id="dashboard-storage-title"
-            class="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground sm:text-base"
-        >
-            <HardDrive class="size-4 text-muted-foreground" />
-            {{ t('dashboard.storage.title') }}
-        </h2>
+        <div class="wg-head">
+            <span
+                class="wg-ico"
+                :data-tone="warning ? 'warning' : undefined"
+                aria-hidden="true"
+            >
+                <HardDrive />
+            </span>
+            <div class="wg-title">
+                <h2 id="dashboard-storage-title">
+                    {{ t('dashboard.storage.title') }}
+                </h2>
+            </div>
+        </div>
 
         <i18n-t
             keypath="dashboard.storage.usage"
             tag="p"
-            class="text-sm font-semibold text-foreground"
+            class="text-xl font-bold text-foreground"
             data-testid="storage-usage"
         >
             <template #used>
@@ -59,26 +99,20 @@ const warning = computed(() => percent.value > 80);
             </template>
         </i18n-t>
 
-        <div
-            class="h-2 w-full overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            :aria-valuenow="percent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-label="t('dashboard.storage.title')"
-        >
-            <div
-                :class="[
-                    'h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none',
-                    warning ? 'bg-amber-500' : 'bg-primary',
-                ]"
-                :style="{ width: `${percent}%` }"
-            />
-        </div>
+        <UsageMeter
+            :segments="segments"
+            :max="quota.limit_bytes"
+            :label="meterLabel"
+            :remainder-label="
+                taken < quota.limit_bytes
+                    ? t('dashboard.storage.legendFree')
+                    : undefined
+            "
+        />
 
         <p
             v-if="quota.reserved_bytes > 0"
-            class="text-[11px] text-muted-foreground"
+            class="text-xs text-muted-foreground"
             data-testid="storage-reserved"
         >
             {{
@@ -90,14 +124,14 @@ const warning = computed(() => percent.value > 80);
 
         <p
             v-if="warning"
-            class="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400"
+            class="flex items-start gap-1.5 text-xs text-warning"
             data-testid="storage-warning"
         >
             <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
             {{ t('dashboard.storage.warning') }}
         </p>
 
-        <p class="text-[11px] leading-relaxed text-muted-foreground">
+        <p class="text-xs leading-relaxed text-muted-foreground">
             {{ t('dashboard.storage.removedNote') }}
         </p>
     </section>

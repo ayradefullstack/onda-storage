@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { PlusCircle } from '@lucide/vue';
+import { Head, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DashboardActions from '@/components/dashboard/DashboardActions.vue';
@@ -9,6 +8,8 @@ import DashboardFirstRun from '@/components/dashboard/DashboardFirstRun.vue';
 import DashboardRecentWorks from '@/components/dashboard/DashboardRecentWorks.vue';
 import DashboardStatusCards from '@/components/dashboard/DashboardStatusCards.vue';
 import DashboardStorage from '@/components/dashboard/DashboardStorage.vue';
+import NewDepositLink from '@/components/dashboard/NewDepositLink.vue';
+import ShareRadial from '@/components/dashboard/ShareRadial.vue';
 import type {
     DashboardActions as Actions,
     DashboardCounts,
@@ -16,10 +17,6 @@ import type {
     DashboardQuota,
     DashboardRecent,
 } from '@/components/dashboard/types';
-import { Button } from '@/components/ui/button';
-import { vReveal } from '@/composables/useReveal';
-import { dashboard } from '@/routes/author';
-import { create } from '@/routes/oeuvres';
 
 /**
  * The author's home. Everything below comes from Author\DashboardController,
@@ -34,14 +31,6 @@ const props = defineProps<{
     decisions: DashboardDecision[];
 }>();
 
-defineOptions({
-    layout: {
-        // Untranslated like every other page's: Breadcrumbs.vue prints the
-        // title as given, and defineOptions cannot reach vue-i18n.
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
-    },
-});
-
 const { t } = useI18n();
 const page = usePage();
 
@@ -51,72 +40,96 @@ const name = computed(() => page.props.auth.user?.name ?? '');
 // count. One who has only drafts is already under way, and the actions
 // block guides them better than the three-step introduction.
 const firstRun = computed(() => (props.counts.all ?? 0) === 0);
+
+// Bento widths. Which blocks exist depends on the data, so they are chosen to
+// leave no hole in a row, on wide and on mid-width screens.
+const spans = computed(() => {
+    const hasActions = props.actions.items.length > 0;
+    const hasQuota = props.quota !== null;
+    const hasDecisions = props.decisions.length > 0;
+
+    const share = ['span-4', !hasQuota && 'mid-12'];
+
+    if (hasActions) {
+        return {
+            share,
+            storage: 'span-4',
+            recent: hasQuota ? 'span-8' : hasDecisions ? 'span-6' : 'span-12',
+            decisions: hasQuota ? 'span-12' : 'span-6',
+        };
+    }
+
+    return {
+        share,
+        storage: 'span-8 mid-6',
+        recent: !hasQuota ? 'span-8' : hasDecisions ? 'span-6' : 'span-12',
+        decisions: hasQuota ? 'span-6' : 'span-12',
+    };
+});
 </script>
 
 <template>
     <Head :title="t('dashboard.title')" />
 
-    <div class="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-        <header
-            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-            <div class="min-w-0 space-y-1">
-                <h1
-                    class="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-                    data-testid="dashboard-greeting"
-                >
-                    <template v-if="name">
-                        {{ t('dashboard.welcome', { name }) }}
-                    </template>
-                    <template v-else>{{ t('dashboard.title') }}</template>
-                </h1>
-                <p class="text-sm leading-relaxed text-muted-foreground">
-                    {{ t('dashboard.intro') }}
-                </p>
-            </div>
-            <Button v-if="!firstRun" as-child class="w-full shrink-0 sm:w-auto">
-                <Link :href="create()" data-testid="new-deposit">
-                    <PlusCircle class="size-4" />
-                    {{ t('dashboard.newDepositBtn') }}
-                </Link>
-            </Button>
+    <div class="flex w-full flex-1 flex-col gap-(--lg-gap) py-4 sm:py-6">
+        <!-- The greeting is drawn in the app header; these stay for
+             assistive technology. -->
+        <header class="sr-only">
+            <h1 data-testid="dashboard-greeting">
+                <template v-if="name">
+                    {{ t('dashboard.welcome', { name }) }}
+                </template>
+                <template v-else>{{ t('dashboard.title') }}</template>
+            </h1>
+            <p>{{ t('dashboard.intro') }}</p>
         </header>
 
         <DashboardFirstRun v-if="firstRun" />
 
-        <template v-else>
-            <DashboardStatusCards :counts="counts" />
+        <div v-else class="bento">
+            <DashboardStatusCards :counts="counts" class="span-12" />
 
             <DashboardActions
                 v-if="actions.items.length > 0"
-                v-reveal
                 :actions="actions"
+                class="span-8"
+            >
+                <template #tools>
+                    <NewDepositLink />
+                </template>
+            </DashboardActions>
+
+            <ShareRadial
+                :value="counts.registered ?? 0"
+                :total="counts.all ?? 0"
+                :label="t('dashboard.share.title')"
+                :summary="
+                    t('dashboard.share.summary', {
+                        registered: counts.registered ?? 0,
+                        all: counts.all ?? 0,
+                    })
+                "
+                :class="spans.share"
+            >
+                <!-- Without an action list this is the first widget head. -->
+                <template v-if="actions.items.length === 0" #tools>
+                    <NewDepositLink />
+                </template>
+            </ShareRadial>
+
+            <DashboardStorage
+                v-if="quota !== null"
+                :quota="quota"
+                :class="spans.storage"
             />
 
-            <div
-                :class="[
-                    'grid grid-cols-1 gap-6',
-                    quota !== null && 'lg:grid-cols-3',
-                ]"
-            >
-                <DashboardRecentWorks
-                    v-reveal
-                    :recent="recent"
-                    :class="quota !== null && 'lg:col-span-2'"
-                />
-                <DashboardStorage
-                    v-if="quota !== null"
-                    v-reveal
-                    :quota="quota"
-                    class="self-start"
-                />
-            </div>
+            <DashboardRecentWorks :recent="recent" :class="spans.recent" />
 
             <DashboardDecisions
                 v-if="decisions.length > 0"
-                v-reveal
                 :decisions="decisions"
+                :class="spans.decisions"
             />
-        </template>
+        </div>
     </div>
 </template>

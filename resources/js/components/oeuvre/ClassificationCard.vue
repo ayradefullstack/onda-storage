@@ -108,7 +108,7 @@ const rows = computed<Row[]>(() => {
                 <div
                     v-for="row in rows"
                     :key="row.key"
-                    class="min-w-0 rounded-xl border border-border/70 bg-muted/30 p-3"
+                    class="glass-soft min-w-0 p-3"
                 >
                     <dt
                         class="flex items-center gap-1.5 text-xs text-muted-foreground"
@@ -121,7 +121,7 @@ const rows = computed<Row[]>(() => {
                     </dd>
                     <dd v-if="row.code" class="mt-1.5">
                         <span
-                            class="rounded-md border border-border/70 bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+                            class="rounded-md border border-(--lg-line) bg-(--lg-soft) px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
                             ><bdi dir="ltr">{{ row.code }}</bdi></span
                         >
                     </dd>

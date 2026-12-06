@@ -44,7 +44,8 @@ function toggleSidebar() {
 }
 
 useEventListener("keydown", (event: KeyboardEvent) => {
-  if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+  // The key code covers non-Latin layouts (Arabic), never a Latin letter elsewhere on the board.
+  if ((event.key === SIDEBAR_KEYBOARD_SHORTCUT || (event.code === "KeyB" && !event.altKey && !event.shiftKey && !/^[a-z]$/i.test(event.key))) && (event.metaKey || event.ctrlKey)) {
     event.preventDefault()
     toggleSidebar()
   }

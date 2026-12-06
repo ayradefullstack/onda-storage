@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Staff Invitation Expiry
+    |--------------------------------------------------------------------------
+    |
+    | Minutes an account invitation (set-your-password link) stays valid.
+    | Default 4320 = 3 days. A constant, not an env value: no deployment
+    | difference justifies one.
+    |
+    */
+
+    'invitation_expire' => 4320,
+
 ];

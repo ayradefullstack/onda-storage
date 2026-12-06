@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 test('e2e:cleanup purges only the e2e author\'s e2e-* deposits, frees their bytes and returns the quota', function () {
-    $e2e = User::factory()->withRole('author')->create(['email' => 'author1@onda.dz']);
+    $e2e = User::factory()->withRole('author')->create(['email' => 'author1@onda-storage.dz']);
     $oeuvre = Oeuvre::factory()->create(['author_id' => $e2e->id]);
     $mine = pipelineFile($e2e, $oeuvre, 'e2e upload bytes', 'e2e-abcd-large.mp4', 'video/mp4');
     $real = pipelineFile($e2e, $oeuvre, 'a real deposit by the same author', 'contract.pdf', 'application/pdf');
@@ -39,7 +39,7 @@ test('e2e:cleanup purges only the e2e author\'s e2e-* deposits, frees their byte
 });
 
 test('e2e:cleanup keeps bytes that another row still references', function () {
-    $e2e = User::factory()->withRole('author')->create(['email' => 'author1@onda.dz']);
+    $e2e = User::factory()->withRole('author')->create(['email' => 'author1@onda-storage.dz']);
     $oeuvre = Oeuvre::factory()->create(['author_id' => $e2e->id]);
     $mine = pipelineFile($e2e, $oeuvre, 'shared bytes', 'e2e-shared.pdf', 'application/pdf');
     $other = pipelineFile($this->author, $this->oeuvre, 'shared bytes', 'shared.pdf', 'application/pdf');

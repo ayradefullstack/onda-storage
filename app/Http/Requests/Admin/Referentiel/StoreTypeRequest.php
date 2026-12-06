@@ -32,7 +32,7 @@ final class StoreTypeRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('referentiel.types.create') === true;
     }
 
     protected function prepareForValidation(): void

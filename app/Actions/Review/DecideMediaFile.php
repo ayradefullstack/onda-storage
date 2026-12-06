@@ -16,6 +16,7 @@ use App\Models\MediaFileReview;
 use App\Models\Oeuvre;
 use App\Models\User;
 use App\Notifications\MediaFileRejected;
+use App\Services\Access\Permission;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -104,7 +105,7 @@ final class DecideMediaFile
             if ($oeuvre->reviewed_by !== $reviewer->id) {
                 $holder = $oeuvre->reviewed_by === null ? null : User::query()->find($oeuvre->reviewed_by);
 
-                throw $holder === null ? ReviewConflict::statusMoved($oeuvre->status) : ReviewConflict::heldBy($holder);
+                throw $holder === null ? ReviewConflict::statusMoved($oeuvre->status) : ReviewConflict::heldBy($holder, $reviewer);
             }
 
             $this->assertFileAllows($locked, $to);
@@ -165,7 +166,7 @@ final class DecideMediaFile
             return ['actions' => [], 'reason' => self::OEUVRE_DECIDED];
         }
 
-        if ($oeuvre->status !== OeuvreStatus::UNDER_REVIEW || ! $officer->hasRole('admin')) {
+        if ($oeuvre->status !== OeuvreStatus::UNDER_REVIEW || ! $officer->isStaff()) {
             return ['actions' => [], 'reason' => self::NOT_UNDER_REVIEW];
         }
 
@@ -189,6 +190,17 @@ final class DecideMediaFile
         if ($current !== ReviewStatusEnum::PENDING && in_array($file->status, self::REJECTABLE, true)) {
             $actions[] = self::RESET;
         }
+
+        // Only the decisions this officer holds the permission for.
+        $permissions = [
+            self::ACCEPT => Permission::FILE_ACCEPT,
+            self::REJECT => Permission::FILE_REJECT,
+            self::RESET => Permission::FILE_RESET_DECISION,
+        ];
+        $actions = array_values(array_filter(
+            $actions,
+            fn (string $action): bool => $officer->can($permissions[$action]->value),
+        ));
 
         return ['actions' => $actions, 'reason' => $actions === [] ? self::FILE_NOT_READY : null];
     }

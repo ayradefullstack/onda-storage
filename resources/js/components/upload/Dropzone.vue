@@ -171,7 +171,7 @@ function onInputChange(event: Event): void {
             </p>
             <p
                 v-if="reminder"
-                class="line-clamp-2 rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 text-[11px] text-foreground"
+                class="line-clamp-2 rounded border-s-2 border-destructive/40 bg-(--lg-soft) px-2 py-1 text-[11px] text-foreground"
                 data-testid="replacement-reminder"
             >
                 <span class="font-medium"
@@ -190,7 +190,7 @@ function onInputChange(event: Event): void {
                     ? 'scale-[1.008] border-onda-blue-500 bg-onda-blue-500/10 shadow-lg shadow-onda-blue-500/10'
                     : replacement
                       ? 'border-destructive/40 bg-destructive/5 hover:border-onda-blue-500/50 hover:bg-muted/35'
-                      : 'border-border/80 bg-muted/20 hover:border-onda-blue-500/50 hover:bg-muted/35',
+                      : 'border-primary/45 bg-(--lg-soft) hover:border-primary hover:bg-primary/10',
                 replacement && appeared ? 'motion-pulse-once' : '',
                 disabled
                     ? 'pointer-events-none cursor-not-allowed opacity-40'

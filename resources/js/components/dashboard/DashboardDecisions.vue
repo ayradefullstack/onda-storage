@@ -32,23 +32,26 @@ const ICON_CLASS = {
 
 <template>
     <section
-        class="rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
+        class="glass-strong wg"
         aria-labelledby="dashboard-decisions-title"
         data-testid="dashboard-decisions"
     >
-        <h2
-            id="dashboard-decisions-title"
-            class="mb-3 flex items-center gap-2 text-sm font-bold tracking-tight text-foreground sm:text-base"
-        >
-            <Gavel class="size-4 text-muted-foreground" />
-            {{ t('dashboard.decisions.title') }}
-        </h2>
+        <div class="wg-head">
+            <span class="wg-ico" aria-hidden="true">
+                <Gavel />
+            </span>
+            <div class="wg-title">
+                <h2 id="dashboard-decisions-title">
+                    {{ t('dashboard.decisions.title') }}
+                </h2>
+            </div>
+        </div>
 
-        <ul class="-mx-2 divide-y divide-border/60">
+        <ul class="wg-list">
             <li v-for="item in decisions" :key="item.uuid">
                 <Link
                     :href="show(item.oeuvre_uuid)"
-                    class="flex items-start gap-3 rounded-lg px-2 py-2.5 outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                    class="flex items-start gap-3 rounded-xl px-2 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     :data-testid="`decision-${item.to_status}`"
                 >
                     <span
@@ -60,7 +63,9 @@ const ICON_CLASS = {
                         <component :is="ICONS[item.to_status]" class="size-4" />
                     </span>
                     <div class="min-w-0 flex-1 space-y-0.5">
-                        <p class="truncate text-sm font-medium text-foreground">
+                        <p
+                            class="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] text-foreground"
+                        >
                             <bdi>{{ label(item) }}</bdi>
                         </p>
                         <p class="text-xs text-muted-foreground">

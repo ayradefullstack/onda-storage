@@ -1,0 +1,646 @@
+/* ==========================================================================
+ * Liquid Glass v4 — dashboard bento and widgets. Owner: DEV-CARDS.
+ *
+ * Every selector starts with html[data-shell='glass']; the material comes
+ * from the tokens of onda-glass-material.css (.glass / .glass-strong /
+ * .glass-soft), so its fallbacks apply here too. This file is LAYOUT: bento
+ * grid, widget anatomy, pills, chips, radial, meter and the widget entry
+ * animation. Rules are unlayered on purpose, to beat Tailwind utilities.
+ * ========================================================================== */
+
+/* ---------- Bento: 12 columns ---------------------------------------------- */
+html[data-shell='glass'] .bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--lg-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+html[data-shell='glass'] .bento > * {
+    grid-column: span 12;
+    min-width: 0;
+}
+
+html[data-shell='glass'] .bento > .span-3 {
+    grid-column: span 3;
+}
+
+html[data-shell='glass'] .bento > .span-4 {
+    grid-column: span 4;
+}
+
+html[data-shell='glass'] .bento > .span-5 {
+    grid-column: span 5;
+}
+
+html[data-shell='glass'] .bento > .span-6 {
+    grid-column: span 6;
+}
+
+html[data-shell='glass'] .bento > .span-7 {
+    grid-column: span 7;
+}
+
+html[data-shell='glass'] .bento > .span-8 {
+    grid-column: span 8;
+}
+
+html[data-shell='glass'] .bento > .span-12 {
+    grid-column: span 12;
+}
+
+/* ---------- Widget anatomy ------------------------------------------------- */
+html[data-shell='glass'] .wg {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px 20px;
+    overflow: hidden;
+    border-radius: var(--lg-radius);
+}
+
+html[data-shell='glass'] .wg.wg-roomy {
+    padding: 32px 24px;
+}
+
+html[data-shell='glass'] a.wg {
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.2s var(--lg-ease);
+}
+
+html[data-shell='glass'] a.wg:hover {
+    transform: translateY(-1px);
+}
+
+html[data-shell='glass'] a.wg:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+html[data-shell='glass'] .wg-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+html[data-shell='glass'] .wg-ico {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .wg-ico > svg {
+    width: 17px;
+    height: 17px;
+}
+
+html[data-shell='glass'] .wg-ico[data-tone='primary'] {
+    background: var(--primary-soft);
+    color: var(--primary-text);
+}
+
+html[data-shell='glass'] .wg-ico[data-tone='success'] {
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+html[data-shell='glass'] .wg-ico[data-tone='warning'] {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+html[data-shell='glass'] .wg-ico[data-tone='danger'] {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+html[data-shell='glass'] .wg-title {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+html[data-shell='glass'] .wg-title :is(h2, h3) {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+html[data-shell='glass'] .wg-title p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+}
+
+html[data-shell='glass'] .wg-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+}
+
+/* The header pill used inside a widget head: the page's only "new deposit"
+   there, so it keeps its label and never hides on a narrow screen. */
+html[data-shell='glass'] .wg-tools > .glass-cta {
+    display: inline-flex;
+    width: auto;
+    padding-inline: 16px 18px;
+}
+
+html[data-shell='glass'] .wg-tools > .glass-cta > span {
+    display: inline;
+}
+
+/* ---------- KPI: label row + one real number ------------------------------- */
+html[data-shell='glass'] .wg.kpi {
+    gap: 10px;
+}
+
+html[data-shell='glass'] .kpi .wg-head {
+    gap: 8px;
+}
+
+html[data-shell='glass'] .kpi-label {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+html[data-shell='glass'] .kpi-value {
+    font-size: clamp(26px, 2.4vw, 34px);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Pills ---------------------------------------------------------- */
+html[data-shell='glass'] .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+}
+
+html[data-shell='glass'] .pill-btn:is(:hover, [aria-expanded='true']) {
+    background: var(--lg-strong);
+}
+
+html[data-shell='glass'] .pill-btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+html[data-shell='glass'] .pill-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    max-width: 100%;
+    padding: 3px;
+    border-radius: 20px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .pill-seg > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+html[data-shell='glass'] .pill-seg > :is(a, button):hover {
+    color: var(--foreground);
+}
+
+html[data-shell='glass']
+    .pill-seg
+    > :is(a, button):is(
+        [aria-pressed='true'],
+        [aria-selected='true'],
+        [aria-current='page'],
+        [data-active='true']
+    ) {
+    background: var(--lg-strong);
+    box-shadow:
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line);
+    color: var(--foreground);
+}
+
+html[data-shell='glass'] .pill-seg > :is(a, button):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+}
+
+/* ---------- Status chips and badges ---------------------------------------- */
+/* The text is the tone's text token at full opacity, over a thin tint of the
+   same tone on the strong fill, so it reads on any surface behind it. */
+html[data-shell='glass']
+    :is(.glass-chip, [data-slot='badge']):is(
+        [data-tone='primary'],
+        [data-variant='info']
+    ) {
+    --chip-tone: var(--primary-text);
+}
+
+html[data-shell='glass']
+    :is(.glass-chip, [data-slot='badge']):is(
+        [data-tone='success'],
+        [data-variant='success']
+    ) {
+    --chip-tone: var(--accent-text);
+}
+
+html[data-shell='glass']
+    :is(.glass-chip, [data-slot='badge']):is(
+        [data-tone='warning'],
+        [data-variant='warning']
+    ) {
+    --chip-tone: var(--warning);
+}
+
+html[data-shell='glass']
+    :is(.glass-chip, [data-slot='badge']):is(
+        [data-tone='danger'],
+        [data-variant='destructive']
+    ) {
+    --chip-tone: var(--danger);
+}
+
+html[data-shell='glass']
+    :is(.glass-chip, [data-slot='badge']):is(
+        [data-tone='primary'],
+        [data-tone='success'],
+        [data-tone='warning'],
+        [data-tone='danger'],
+        [data-variant='info'],
+        [data-variant='success'],
+        [data-variant='warning'],
+        [data-variant='destructive']
+    ) {
+    border-color: color-mix(in srgb, var(--chip-tone) 30%, transparent);
+    background-color: color-mix(in srgb, var(--chip-tone) 7%, var(--lg-strong));
+    color: var(--chip-tone);
+}
+
+html[data-shell='glass'] .glass-chip[data-tone='neutral'] {
+    border-color: var(--lg-line);
+    background-color: var(--lg-soft);
+    color: var(--foreground);
+}
+
+/* ---------- Widget lists --------------------------------------------------- */
+html[data-shell='glass'] .wg-list {
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+}
+
+html[data-shell='glass'] .wg-list > li {
+    border-block-start: 1px solid var(--lg-line);
+    border-radius: 12px;
+    transition: background-color 0.2s;
+}
+
+html[data-shell='glass'] .wg-list > li:first-child {
+    border-block-start: 0;
+}
+
+html[data-shell='glass'] .wg-list > li:hover {
+    background: var(--lg-soft);
+}
+
+/* ---------- Radial share --------------------------------------------------- */
+html[data-shell='glass'] .radial {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+}
+
+html[data-shell='glass'] .radial-ring {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 128px;
+    height: 128px;
+}
+
+html[data-shell='glass'] .radial-ring svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+html[data-shell='glass'] .radial-track {
+    fill: none;
+    stroke: var(--lg-soft);
+    stroke-width: 8;
+}
+
+html[data-shell='glass'] .radial-arc {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.2s var(--lg-ease);
+}
+
+html[data-shell='glass'] .radial-value {
+    position: relative;
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-shell='glass'] .radial p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+/* ---------- Usage meter ---------------------------------------------------- */
+html[data-shell='glass'] .usage-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+html[data-shell='glass'] .usage-bar {
+    display: flex;
+    gap: 3px;
+    height: 14px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
+}
+
+html[data-shell='glass'] .usage-bar > i {
+    display: block;
+    min-width: 4px;
+    height: 100%;
+    border-radius: 4px;
+    transform-origin: left;
+    animation: glass-grow-x 1.2s var(--lg-ease) both;
+}
+
+html[data-shell='glass'][dir='rtl'] .usage-bar > i {
+    transform-origin: right;
+}
+
+@keyframes glass-grow-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+html[data-shell='glass'] .usage-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    list-style: none;
+}
+
+html[data-shell='glass'] .usage-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+html[data-shell='glass'] .usage-legend i {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--lg-soft);
+    box-shadow: inset 0 0 0 1px var(--input-border);
+}
+
+html[data-shell='glass']
+    :is(.usage-bar > i, .usage-legend i)[data-tone='primary'] {
+    background: var(--c1);
+    box-shadow: none;
+}
+
+html[data-shell='glass']
+    :is(.usage-bar > i, .usage-legend i)[data-tone='accent'] {
+    background: var(--c2);
+    box-shadow: none;
+}
+
+html[data-shell='glass']
+    :is(.usage-bar > i, .usage-legend i)[data-tone='warning'] {
+    background: var(--c4);
+    box-shadow: none;
+}
+
+html[data-shell='glass']
+    :is(.usage-bar > i, .usage-legend i)[data-tone='danger'] {
+    background: var(--danger);
+    box-shadow: none;
+}
+
+/* ---------- Status surfaces sitting on the scene --------------------------- */
+/* A status tint over a near-opaque glass fill: readable on any backdrop,
+   without a blur of its own. Sets no position, so it is safe on any box. */
+html[data-shell='glass'] .glass-tint {
+    background-color: var(--lg-strong);
+    background-image: linear-gradient(
+        var(--glass-tint, transparent),
+        var(--glass-tint, transparent)
+    );
+}
+
+html[data-shell='glass'] .tint-info {
+    --glass-tint: var(--primary-soft);
+}
+
+html[data-shell='glass'] .tint-success {
+    --glass-tint: var(--success-soft);
+}
+
+html[data-shell='glass'] .tint-warning {
+    --glass-tint: var(--warning-soft);
+}
+
+html[data-shell='glass'] .tint-danger {
+    --glass-tint: var(--danger-soft);
+}
+
+/* ---------- Settings navigation -------------------------------------------- */
+html[data-shell='glass'] .settings-nav a {
+    border-radius: 999px;
+}
+
+html[data-shell='glass'] .settings-nav a:hover {
+    background: var(--lg-soft);
+}
+
+html[data-shell='glass'] .settings-nav a[aria-current='page'] {
+    background: var(--lg-strong);
+    box-shadow:
+        var(--lg-inner),
+        inset 0 0 0 1px var(--lg-line);
+}
+
+/* ---------- Entry: widgets rise one after the other ------------------------ */
+/* Opacity is animated on the widget itself (never on a wrapper of several
+   glass pieces, which would turn it into a backdrop root). `backwards` fill:
+   nothing persists once the animation ends. */
+@keyframes glass-wg-rise {
+    from {
+        opacity: 0;
+        translate: 0 12px;
+    }
+}
+
+html[data-shell='glass'] .bento > .wg,
+html[data-shell='glass'] .bento > li > .wg {
+    animation: glass-wg-rise 0.6s var(--lg-ease) backwards;
+    animation-delay: var(--wg-delay, 0ms);
+}
+
+html[data-shell='glass'] .bento > :nth-child(2) {
+    --wg-delay: 45ms;
+}
+
+html[data-shell='glass'] .bento > :nth-child(3) {
+    --wg-delay: 90ms;
+}
+
+html[data-shell='glass'] .bento > :nth-child(4) {
+    --wg-delay: 135ms;
+}
+
+html[data-shell='glass'] .bento > :nth-child(5) {
+    --wg-delay: 180ms;
+}
+
+html[data-shell='glass'] .bento > :nth-child(6) {
+    --wg-delay: 225ms;
+}
+
+html[data-shell='glass'] .bento > :nth-child(n + 7) {
+    --wg-delay: 270ms;
+}
+
+/* ---------- Responsive ----------------------------------------------------- */
+@media (max-width: 1320px) {
+    html[data-shell='glass'] .bento > :is(.span-3, .span-4, .span-5) {
+        grid-column: span 6;
+    }
+
+    html[data-shell='glass'] .bento > :is(.span-7, .span-8) {
+        grid-column: span 12;
+    }
+
+    /* Per-widget overrides, so that a mid-width row never keeps a hole. */
+    html[data-shell='glass'] .bento > .mid-6 {
+        grid-column: span 6;
+    }
+
+    html[data-shell='glass'] .bento > .mid-12 {
+        grid-column: span 12;
+    }
+}
+
+@media (max-width: 760px) {
+    html[data-shell='glass']
+        .bento
+        > :is(
+            .span-3,
+            .span-4,
+            .span-5,
+            .span-6,
+            .span-7,
+            .span-8,
+            .span-12,
+            .mid-6,
+            .mid-12
+        ) {
+        grid-column: span 12;
+    }
+}
+
+@media (max-width: 640px) {
+    html[data-shell='glass'] .wg {
+        padding: 16px;
+        border-radius: 22px;
+    }
+
+    html[data-shell='glass'] .wg.wg-roomy {
+        padding: 24px 16px;
+    }
+
+    html[data-shell='glass'] .wg-head:has(> .wg-tools) {
+        flex-wrap: wrap;
+    }
+
+    html[data-shell='glass'] .wg-tools {
+        order: 3;
+        flex-wrap: wrap;
+        width: 100%;
+        margin-inline-start: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-shell='glass'] .bento > .wg,
+    html[data-shell='glass'] .bento > li > .wg,
+    html[data-shell='glass'] .usage-bar > i {
+        animation: none;
+    }
+
+    html[data-shell='glass'] a.wg:hover {
+        transform: none;
+    }
+}

@@ -36,7 +36,7 @@ const barColor = computed(() => {
 
 <template>
     <div class="w-full">
-        <div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div class="glass-soft h-2 w-full overflow-hidden rounded-full!">
             <div
                 class="h-full rounded-full transition-[width]"
                 :class="barColor"

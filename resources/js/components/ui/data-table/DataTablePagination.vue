@@ -97,9 +97,10 @@ const handlePageSizeChange = (val: unknown) => {
 
 <template>
     <nav
+        data-slot="table-pagination"
         :class="
             cn(
-                'flex flex-col gap-3 border-t border-border/70 bg-muted/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between select-none',
+                'flex flex-col gap-3 border-t border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between select-none',
                 $props.class,
             )
         "
@@ -121,7 +122,7 @@ const handlePageSizeChange = (val: unknown) => {
                 </i18n-t>
             </p>
             <p v-else>
-                0 {{ t('common.results', 'résultats') }}
+                0 {{ t('common.results') }}
             </p>
 
             <!-- Optional Page Size Selector (Flowbite PM Table style) -->
@@ -129,7 +130,7 @@ const handlePageSizeChange = (val: unknown) => {
                 v-if="showPageSize && resolvedPerPage"
                 class="flex items-center gap-1.5"
             >
-                <span class="text-muted-foreground/60">·</span>
+                <span class="text-muted-foreground">·</span>
                 <span class="text-[11px] text-muted-foreground">{{ t('admin.pagination.perPage') }}</span>
                 <Select
                     :model-value="String(resolvedPerPage)"
@@ -163,16 +164,16 @@ const handlePageSizeChange = (val: unknown) => {
                 preserve-scroll
                 :class="
                     cn(
-                        'inline-flex h-8 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150',
+                        'inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors duration-150',
                         prevLink?.url
-                            ? 'cursor-pointer border-border/80 bg-background text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring'
-                            : 'pointer-events-none cursor-not-allowed border-transparent text-muted-foreground/40',
+                            ? 'glass-field cursor-pointer text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                            : 'pointer-events-none cursor-not-allowed border-transparent text-muted-foreground',
                     )
                 "
                 :aria-disabled="!prevLink?.url"
             >
                 <ChevronLeft class="size-3.5 rtl:rotate-180" />
-                <span class="hidden sm:inline">{{ t('dashboard.table.prev', 'Précédent') }}</span>
+                <span class="hidden sm:inline">{{ t('dashboard.table.prev') }}</span>
             </component>
 
             <!-- Numeric Page Buttons -->
@@ -181,7 +182,7 @@ const handlePageSizeChange = (val: unknown) => {
                     <!-- Ellipsis / Inactive link -->
                     <span
                         v-if="link.url === null"
-                        class="inline-flex h-8 min-w-8 items-center justify-center px-1 text-xs text-muted-foreground/60 select-none"
+                        class="inline-flex h-8 min-w-8 items-center justify-center px-1 text-xs text-muted-foreground select-none"
                     >
                         ...
                     </span>
@@ -193,7 +194,7 @@ const handlePageSizeChange = (val: unknown) => {
                         preserve-scroll
                         :class="
                             cn(
-                                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                                'inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                                 link.active
                                     ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -213,15 +214,15 @@ const handlePageSizeChange = (val: unknown) => {
                 preserve-scroll
                 :class="
                     cn(
-                        'inline-flex h-8 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150',
+                        'inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors duration-150',
                         nextLink?.url
-                            ? 'cursor-pointer border-border/80 bg-background text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring'
-                            : 'pointer-events-none cursor-not-allowed border-transparent text-muted-foreground/40',
+                            ? 'glass-field cursor-pointer text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                            : 'pointer-events-none cursor-not-allowed border-transparent text-muted-foreground',
                     )
                 "
                 :aria-disabled="!nextLink?.url"
             >
-                <span class="hidden sm:inline">{{ t('dashboard.table.next', 'Suivant') }}</span>
+                <span class="hidden sm:inline">{{ t('dashboard.table.next') }}</span>
                 <ChevronRight class="size-3.5 rtl:rotate-180" />
             </component>
         </div>

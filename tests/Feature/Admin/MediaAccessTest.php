@@ -102,7 +102,7 @@ function adminMediaTestPosterVariant(MediaFile $mediaFile): MediaVariant
 // original stream is owner-only (MediaFilePolicy::streamOriginal), so even a
 // validly signed URL issued for the admin is refused.
 test('an admin can no longer stream the original of another author', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = adminMediaTestAuthor();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id]);
     $mediaFile = adminMediaTestFile($author, $oeuvre);
@@ -129,7 +129,7 @@ test('a second author cannot stream a deposit they do not own', function () {
 });
 
 test('an admin previewing a variant writes a file_access_logs row naming the admin', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = adminMediaTestAuthor();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id]);
     $mediaFile = adminMediaTestFile($author, $oeuvre);
@@ -150,7 +150,7 @@ test('an admin previewing a variant writes a file_access_logs row naming the adm
 });
 
 test('a variant preview never touches the vault original', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = adminMediaTestAuthor();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id]);
     $mediaFile = adminMediaTestFile($author, $oeuvre);
@@ -172,7 +172,7 @@ test('a variant preview never touches the vault original', function () {
 });
 
 test('previewing a variant kind with no stored variant 404s instead of falling back to the original', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = adminMediaTestAuthor();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id]);
     $mediaFile = adminMediaTestFile($author, $oeuvre);
@@ -198,7 +198,7 @@ test('an author cannot reach the admin variant preview endpoint', function () {
 });
 
 test('a variant preview stays inline but is never sniffed', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
     $author = adminMediaTestAuthor();
     $oeuvre = Oeuvre::factory()->create(['author_id' => $author->id]);
     $mediaFile = adminMediaTestFile($author, $oeuvre);

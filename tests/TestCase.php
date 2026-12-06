@@ -64,12 +64,12 @@ abstract class TestCase extends BaseTestCase
 
         $this->storageRoot = str_replace('\\', '/', sys_get_temp_dir()).'/onda-test-'.getmypid().'-'.bin2hex(random_bytes(4));
 
-        foreach (['vault', 'incoming', 'work', 'variants'] as $disk) {
+        foreach (['vault', 'incoming', 'work', 'variants', 'wallpapers'] as $disk) {
             @mkdir("{$this->storageRoot}/{$disk}", 0700, true);
             config(["filesystems.disks.{$disk}.root" => "{$this->storageRoot}/{$disk}"]);
         }
 
-        Storage::forgetDisk(['vault', 'incoming', 'work', 'variants']);
+        Storage::forgetDisk(['vault', 'incoming', 'work', 'variants', 'wallpapers']);
     }
 
     protected function tearDown(): void

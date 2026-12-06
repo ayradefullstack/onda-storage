@@ -9,6 +9,25 @@ import fr from '@/locales/fr.json';
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { render: () => null },
+    usePage: () => ({
+        props: {
+            auth: {
+                user: { name: 'Officer' },
+                roles: ['admin'],
+                kind: 'staff',
+                can: [
+                    'oeuvre.list',
+                    'oeuvre.inspect',
+                    'oeuvre.review.start',
+                    'oeuvre.review.take_over',
+                    'oeuvre.register',
+                    'oeuvre.reject',
+                    'authors.list',
+                    'authors.view',
+                ],
+            },
+        },
+    }),
     Link: {
         props: ['href'],
         setup:
@@ -92,7 +111,8 @@ describe('admin/oeuvres/Index', () => {
         expect(html).toContain(en['admin.oeuvres.colTitle']);
         expect(html).toContain('No oeuvres to show yet.');
         expect(html).toContain(en['admin.oeuvres.emptyDraftsHint']);
-        expect(html).toContain('colspan="9"');
+        // Selection + index + 7 data columns + actions.
+        expect(html).toContain('colspan="10"');
         expect(html).not.toContain(en['admin.oeuvres.resetFilters']);
     });
 

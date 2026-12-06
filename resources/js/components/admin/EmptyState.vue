@@ -18,7 +18,12 @@ defineProps<{
 </script>
 
 <template>
-    <EmptyState :title="title" :description="description" :icon="Inbox">
+    <EmptyState
+        :title="title"
+        :description="description"
+        :icon="Inbox"
+        class="glass-strong"
+    >
         <slot />
     </EmptyState>
 </template>

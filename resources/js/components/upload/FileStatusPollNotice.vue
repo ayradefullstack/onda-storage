@@ -21,7 +21,7 @@ const { t } = useI18n();
         v-if="phase === 'slow' || phase === 'stalled'"
         role="status"
         aria-live="polite"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
+        class="glass-tint tint-warning flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
         data-testid="poll-slow"
         :data-phase="phase"
     >

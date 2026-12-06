@@ -6,27 +6,21 @@ namespace App\Http\Controllers\Admin\Referentiel;
 
 use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
-use App\Models\CollegeOeuvreFile;
 use App\Models\ReferenceDataChange;
-use App\Models\RegisterType;
-use App\Models\RegisterTypeCollege;
-use App\Models\RegisterTypeMember;
-use App\Models\TypeGestion;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Shared behaviour for the five reference-data tabs.
+ * Shared behaviour for the five reference-data pages.
  *
- * Each tab is its own route and its own controller, not a client-side tab
- * over one payload: a deep link must work, a refresh must stay put, and
- * each table needs its own pagination, search and filters. What they share
- * is the tab bar (with its counts) and the way a save is recorded.
+ * Each page is its own route and its own controller: a deep link must work, a
+ * refresh must stay put, and each table needs its own pagination, search and
+ * filters. What they share is the way a save is recorded. The sidebar entries
+ * and their counts come from `StaffNavCounts`.
  *
  * Nothing here deletes. A college with deposits filed under it must never
  * disappear, and soft-deleting one would leave those oeuvres pointing at a
@@ -38,38 +32,6 @@ abstract class ReferentielController extends Controller
     use ResolvesPerPage;
 
     protected const PER_PAGE = 25;
-
-    /**
-     * The tab bar. Five counts, five queries, computed once per request —
-     * an officer should see at a glance that colleges holds 22 and
-     * documents 69.
-     *
-     * Counted over every row including retired ones: this is the admin's
-     * inventory of the reference data, not the author-facing catalogue.
-     *
-     * @return array<int, array{key: string, route: string, count: int}>
-     */
-    protected static function tabs(): array
-    {
-        return [
-            ['key' => 'types', 'route' => 'admin.referentiel.types', 'count' => RegisterType::query()->count()],
-            ['key' => 'gestions', 'route' => 'admin.referentiel.gestions', 'count' => TypeGestion::query()->count()],
-            ['key' => 'colleges', 'route' => 'admin.referentiel.colleges', 'count' => RegisterTypeCollege::query()->count()],
-            ['key' => 'membres', 'route' => 'admin.referentiel.membres', 'count' => RegisterTypeMember::query()->count()],
-            ['key' => 'documents', 'route' => 'admin.referentiel.documents', 'count' => CollegeOeuvreFile::query()->count()],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $props
-     */
-    protected function page(string $component, array $props): Response
-    {
-        return Inertia::render($component, [
-            'tabs' => self::tabs(),
-            ...$props,
-        ]);
-    }
 
     /**
      * Apply a validated change and record it, both or neither.
@@ -117,14 +79,14 @@ abstract class ReferentielController extends Controller
 
     protected function saved(): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reference data updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.reference_updated')]);
 
         return back();
     }
 
     protected function created(): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reference data created.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.reference_created')]);
 
         return back();
     }

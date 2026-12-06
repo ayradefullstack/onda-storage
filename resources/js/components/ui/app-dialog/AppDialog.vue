@@ -25,6 +25,9 @@ import AppDialogFooter from './AppDialogFooter.vue';
  * buttons off-screen. On small screens the panel is a sheet rising from the
  * bottom edge; from `sm` up it is centred.
  *
+ * `side="end"` makes it an inline-end sheet (an edit form beside its list):
+ * same dialog, same focus handling, positioned by the glass table stylesheet.
+ *
  * `busy` is for an action in flight (a delete, a submit): Escape, the close
  * button and a click outside are all ignored until it clears.
  *
@@ -44,6 +47,7 @@ const props = withDefaults(
         title?: string;
         description?: string;
         size?: Size;
+        side?: 'end';
         busy?: boolean;
         /** Render the frame as a <form> and emit `submit`. */
         form?: boolean;
@@ -57,6 +61,7 @@ const props = withDefaults(
         title: undefined,
         description: undefined,
         size: 'md',
+        side: undefined,
         busy: false,
         form: false,
         flush: false,
@@ -108,6 +113,7 @@ function guard(event: Event): void {
             <DialogContent
                 data-slot="app-dialog"
                 :data-size="size"
+                :data-side="side"
                 :aria-busy="busy"
                 :class="
                     cn(

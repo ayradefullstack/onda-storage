@@ -177,17 +177,17 @@ const orderedByRegistry = (chosen: Set<string>) =>
             <span
                 v-for="format in selectedFormats"
                 :key="format.extension"
-                class="inline-flex items-center gap-1 rounded-md border border-border/80 bg-muted/60 py-0.5 ps-2 pe-1 text-[11px]"
+                class="glass-soft inline-flex items-center gap-1 rounded-full! py-0.5 ps-2.5 pe-1 text-[11px]"
             >
                 <bdi class="font-mono font-medium">{{ format.label }}</bdi>
                 <ShieldAlert
                     v-if="!format.inline_safe"
-                    class="size-3 text-amber-600 dark:text-amber-400"
+                    class="size-3 text-warning"
                     :aria-label="t('admin.referentiel.formats.notInlineSafe')"
                 />
                 <button
                     type="button"
-                    class="cursor-pointer rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    class="cursor-pointer rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     :aria-label="
                         t('admin.referentiel.formats.remove', {
                             format: format.label,
@@ -268,7 +268,7 @@ const orderedByRegistry = (chosen: Set<string>) =>
                             <!-- One action for "every audio format". -->
                             <button
                                 type="button"
-                                class="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                class="cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                                 @click="toggleGroup(group)"
                             >
                                 {{
@@ -289,7 +289,7 @@ const orderedByRegistry = (chosen: Set<string>) =>
                             type="button"
                             role="option"
                             :aria-selected="selected.has(format.extension)"
-                            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                            class="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1.5 text-start text-xs transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                             @click="toggle(format.extension)"
                         >
                             <span
@@ -297,7 +297,7 @@ const orderedByRegistry = (chosen: Set<string>) =>
                                     'flex size-4 shrink-0 items-center justify-center rounded border',
                                     selected.has(format.extension)
                                         ? 'border-primary bg-primary text-primary-foreground'
-                                        : 'border-border',
+                                        : 'border-input',
                                 ]"
                             >
                                 <Check
@@ -327,7 +327,7 @@ const orderedByRegistry = (chosen: Set<string>) =>
         <!-- Derived MIME types: what the pipeline will actually accept. -->
         <div
             v-if="derivedMimes.length > 0"
-            class="space-y-1.5 rounded-lg border border-border/80 bg-muted/40 p-2.5"
+            class="glass-soft space-y-1.5 p-2.5"
         >
             <p class="text-[11px] font-medium text-foreground">
                 {{ t('admin.referentiel.formats.derivedMimes') }}

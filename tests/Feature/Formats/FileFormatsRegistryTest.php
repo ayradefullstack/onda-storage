@@ -120,7 +120,7 @@ test('grouped() covers every format exactly once, in category order', function (
 test('the client receives the server list rather than holding its own', function () {
     $this->seed([MembershipTypeSeeder::class, CollegeOeuvreFileSeeder::class]);
 
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->businessAdmin()->create();
 
     $response = $this->actingAs($admin)->get(route('admin.referentiel.documents'));
 

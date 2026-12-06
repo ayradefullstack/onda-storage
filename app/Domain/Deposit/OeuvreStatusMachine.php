@@ -68,7 +68,7 @@ final class OeuvreStatusMachine
 {
     private const ACTOR_AUTHOR = 'author';
 
-    private const ACTOR_ADMIN = 'admin';
+    private const ACTOR_STAFF = 'staff';
 
     /**
      * from => to => ['actor' => author|admin, 'reason' => required?]
@@ -86,11 +86,11 @@ final class OeuvreStatusMachine
             OeuvreStatus::SUBMITTED->value => ['actor' => self::ACTOR_AUTHOR, 'reason' => false],
         ],
         OeuvreStatus::SUBMITTED->value => [
-            OeuvreStatus::UNDER_REVIEW->value => ['actor' => self::ACTOR_ADMIN, 'reason' => false],
+            OeuvreStatus::UNDER_REVIEW->value => ['actor' => self::ACTOR_STAFF, 'reason' => false],
         ],
         OeuvreStatus::UNDER_REVIEW->value => [
-            OeuvreStatus::REGISTERED->value => ['actor' => self::ACTOR_ADMIN, 'reason' => false],
-            OeuvreStatus::REJECTED->value => ['actor' => self::ACTOR_ADMIN, 'reason' => true],
+            OeuvreStatus::REGISTERED->value => ['actor' => self::ACTOR_STAFF, 'reason' => false],
+            OeuvreStatus::REJECTED->value => ['actor' => self::ACTOR_STAFF, 'reason' => true],
         ],
         // OeuvreStatus::REGISTERED is absent on purpose. Do not add it.
     ];
@@ -168,7 +168,7 @@ final class OeuvreStatusMachine
      */
     public function takeOver(Oeuvre $oeuvre, User $actor): void
     {
-        if (! $actor->hasRole(self::ACTOR_ADMIN)) {
+        if (! $actor->isStaff()) {
             throw IllegalTransition::actor($oeuvre->status, OeuvreStatus::UNDER_REVIEW);
         }
 
@@ -233,7 +233,7 @@ final class OeuvreStatusMachine
     {
         $allowed = $requiredActor === self::ACTOR_AUTHOR
             ? $actor->id === $oeuvre->author_id
-            : $actor->hasRole(self::ACTOR_ADMIN);
+            : $actor->isStaff();
 
         if (! $allowed) {
             throw IllegalTransition::actor($from, $to);
@@ -267,7 +267,7 @@ final class OeuvreStatusMachine
 
         throw $holder === null
             ? ReviewConflict::statusMoved($oeuvre->status)
-            : ReviewConflict::heldBy($holder);
+            : ReviewConflict::heldBy($holder, $actor);
     }
 
     /**

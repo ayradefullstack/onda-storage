@@ -1,22 +1,28 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { AlertTriangle, Plus } from '@lucide/vue';
+import { AlertTriangle, Pencil, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CreateDialog from '@/components/admin/CreateDialog.vue';
-import EmptyState from '@/components/admin/EmptyState.vue';
 import FieldError from '@/components/admin/FieldError.vue';
 import LockedField from '@/components/admin/LockedField.vue';
-import Pagination from '@/components/admin/Pagination.vue';
+import ReferentielConfirmDialog from '@/components/admin/ReferentielConfirmDialog.vue';
+import ReferentielPublished from '@/components/admin/ReferentielPublished.vue';
 import ReferentielShell from '@/components/admin/ReferentielShell.vue';
-import { ActionButton } from '@/components/ui/action';
 import { AppDialog } from '@/components/ui/app-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TableScroll } from '@/components/ui/data-table';
+import { GlassDataTable, HighlightText } from '@/components/ui/glass-table';
+import type {
+    GlassColumn,
+    RowAction,
+    TablePage,
+} from '@/components/ui/glass-table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/composables/useCan';
 import { useListFilters } from '@/composables/useListFilters';
+import { useReferentielFlags } from '@/composables/useReferentielFlags';
 import { gestions as gestionsRoute } from '@/routes/admin/referentiel';
 import { store, update } from '@/routes/admin/referentiel/gestions';
 
@@ -41,15 +47,7 @@ interface TypeOption {
 }
 
 const props = defineProps<{
-    tabs: Array<{ key: string; route: string; count: number }>;
-    rows: {
-        data: GestionRow[];
-        links: Array<{ url: string | null; label: string; active: boolean }>;
-        per_page: number;
-        from: number | null;
-        to: number | null;
-        total: number;
-    };
+    rows: TablePage & { data: GestionRow[] };
     filters: { search: string };
     types: TypeOption[];
 }>();
@@ -61,9 +59,14 @@ const list = useListFilters({
     filters: () => props.filters,
     defaults: { search: '' },
     only: ['rows'],
+    debounceMs: 250,
 });
 
 const { t } = useI18n();
+const { can } = useCan();
+const canCreate = computed(() => can('referentiel.gestions.create'));
+const canUpdate = computed(() => can('referentiel.gestions.update'));
+const canDeactivate = computed(() => can('referentiel.gestions.deactivate'));
 
 const editing = ref<GestionRow | null>(null);
 const creating = ref(false);
@@ -144,10 +147,17 @@ const save = () => {
     router.patch(
         update(editing.value.uuid).url,
         {
-            ...(editing.value.is_system ? {} : { name: form.value.name }),
-            name_ar: form.value.name_ar.trim() || null,
-            name_en: form.value.name_en.trim() || null,
-            status: form.value.status,
+            // update = names, deactivate = status.
+            ...(canUpdate.value
+                ? {
+                      ...(editing.value.is_system
+                          ? {}
+                          : { name: form.value.name }),
+                      name_ar: form.value.name_ar.trim() || null,
+                      name_en: form.value.name_en.trim() || null,
+                  }
+                : {}),
+            ...(canDeactivate.value ? { status: form.value.status } : {}),
         },
         {
             preserveScroll: true,
@@ -163,297 +173,239 @@ const hidesColleges = () =>
     editing.value.reachable_colleges_count > 0 &&
     form.value.status !== 'active' &&
     editing.value.status === 'active';
+
+// --- table --------------------------------------------------------------
+
+// Whether the rows on screen are a filtered set (the server's echo).
+const rowsFiltered = computed(() => Object.values(props.filters).some(Boolean));
+
+const {
+    busy: flagBusy,
+    confirming,
+    request: requestFlag,
+    confirm: confirmFlag,
+    cancel: cancelFlag,
+} = useReferentielFlags<GestionRow>({
+    updateUrl: (uuid) => update(uuid).url,
+    warning: (row) =>
+        row.reachable_colleges_count > 0
+            ? [
+                  t(
+                      'admin.referentiel.blast.gestion',
+                      { count: row.reachable_colleges_count },
+                      row.reachable_colleges_count,
+                  ),
+                  t('admin.referentiel.blast.safe'),
+              ]
+            : [],
+});
+
+const columns = computed<GlassColumn<GestionRow>[]>(() => [
+    {
+        key: 'name',
+        label: t('admin.referentiel.col.name'),
+        primary: true,
+        value: (row) => row.name,
+    },
+    {
+        key: 'type',
+        label: t('admin.referentiel.col.type'),
+        value: (row) => row.type ?? '—',
+    },
+    {
+        key: 'colleges',
+        label: t('admin.referentiel.col.colleges'),
+        numeric: true,
+        value: (row) => row.colleges_count,
+    },
+    {
+        key: 'published',
+        label: t('admin.referentiel.flags.status'),
+        skeleton: 'switch',
+        value: (row) =>
+            t(
+                row.status === 'active'
+                    ? 'admin.referentiel.flags.statusOn'
+                    : 'admin.referentiel.flags.statusOff',
+            ),
+    },
+]);
+
+function actions(): RowAction[] {
+    const result: RowAction[] = [];
+
+    if (canUpdate.value || canDeactivate.value) {
+        result.push({
+            id: 'edit',
+            label: t('admin.referentiel.edit'),
+            icon: Pencil,
+            tone: 'primary',
+            testid: 'referentiel-edit',
+            opensDialog: true,
+        });
+    }
+
+    return result;
+}
+
+function onAction(id: string, row: GestionRow): void {
+    if (id === 'edit') {
+        open(row);
+    }
+}
 </script>
 
 <template>
     <ReferentielShell
-        :tabs="tabs"
         active="gestions"
         :list="list"
+        :results="rows.total"
         :legend="['status']"
     >
         <template #actions>
-            <Button class="cursor-pointer" @click="openCreate">
+            <Button
+                v-if="canCreate"
+                class="cursor-pointer"
+                data-testid="referentiel-create"
+                @click="openCreate"
+            >
                 <Plus class="size-4" />
                 {{ t('admin.referentiel.createGestion') }}
             </Button>
         </template>
 
-        <EmptyState
-            data-test="list-empty"
-            v-if="rows.data.length === 0"
-            :title="t('admin.referentiel.empty')"
-            :description="t('admin.referentiel.emptyDescription')"
-        >
-            <Button
-                v-if="list.isActive.value"
-                variant="outline"
-                size="sm"
-                class="h-8 cursor-pointer text-xs"
-                data-test="list-empty-clear"
-                @click="list.clear()"
+        <template #default>
+            <GlassDataTable
+                data-test="referentiel-list"
+                table-id="referentiel-gestions"
+                :title="t('admin.referentiel.tabs.gestions')"
+                :columns="columns"
+                :rows="rows.data"
+                :row-key="(row) => row.uuid"
+                :page="rows"
+                :loading="list.loading.value"
+                :filtered="rowsFiltered"
+                :empty-title="t('admin.referentiel.empty')"
+                :filtered-description="t('admin.referentiel.emptyDescription')"
+                :actions="actions"
+                :has-actions="canUpdate || canDeactivate"
+                :row-name="(row) => row.name"
+                @action="onAction"
+                @reset="list.clear()"
+                @go="list.goTo"
+                @per-page="list.setPerPage"
             >
-                {{ t('common.clearFilters') }}
-            </Button>
-        </EmptyState>
-
-        <div
-            v-else
-            class="overflow-hidden rounded-lg border border-border bg-card"
-        >
-            <TableScroll>
-                <table class="w-full border-collapse text-xs">
-                    <thead>
-                        <tr
-                            class="border-b border-border bg-muted/40 text-muted-foreground"
-                        >
-                            <th
-                                class="w-12 px-3 py-2.5 text-center font-medium"
+                <template #cell-name="{ row }">
+                    <div class="odt-clamp">
+                        <span class="odt-name">
+                            <bdi
+                                ><HighlightText
+                                    :text="row.name"
+                                    :query="filters.search"
+                            /></bdi>
+                        </span>
+                        <span v-if="row.name_ar" class="odt-sub">
+                            <bdi
+                                ><HighlightText
+                                    :text="row.name_ar"
+                                    :query="filters.search"
+                            /></bdi>
+                        </span>
+                        <span class="odt-tags">
+                            <span
+                                v-if="!row.is_system"
+                                class="odt-tag"
+                                data-tone="primary"
+                                >{{ t('admin.referentiel.badge.custom') }}</span
                             >
-                                #
-                            </th>
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.referentiel.col.name') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.referentiel.col.type') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-end font-medium">
-                                {{ t('admin.referentiel.col.colleges') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.referentiel.flags.status') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-end font-medium">
-                                {{ t('admin.referentiel.col.actions') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border/70">
-                        <tr
-                            v-for="(row, index) in rows.data"
-                            :key="row.uuid"
-                            class="transition-colors hover:bg-accent/30"
-                        >
-                            <td
-                                class="w-12 px-3 py-2 text-center text-xs font-medium text-muted-foreground"
-                            >
-                                {{ (rows.from ?? 1) + index }}
-                            </td>
-                            <td class="px-3 py-2">
-                                <bdi class="block font-medium">{{
-                                    row.name
-                                }}</bdi>
-                                <bdi
-                                    v-if="row.name_ar"
-                                    class="block text-[11px] text-muted-foreground"
-                                    >{{ row.name_ar }}</bdi
-                                >
-                            </td>
-                            <td class="px-3 py-2">
-                                <bdi class="text-muted-foreground">{{
-                                    row.type ?? '—'
-                                }}</bdi>
-                            </td>
-                            <td
-                                class="px-3 py-2 text-end text-muted-foreground"
-                            >
-                                <bdi>{{ row.colleges_count }}</bdi>
-                            </td>
-                            <td class="px-3 py-2 whitespace-nowrap">
-                                <div class="flex flex-wrap items-center gap-1">
-                                    <span
-                                        :class="[
-                                            'rounded px-1.5 py-0.5 text-[10px] font-medium',
-                                            row.status === 'active'
-                                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                : 'bg-muted text-muted-foreground',
-                                        ]"
-                                        >{{
-                                            row.status === 'active'
-                                                ? t(
-                                                      'admin.referentiel.flags.statusOn',
-                                                  )
-                                                : t(
-                                                      'admin.referentiel.flags.statusOff',
-                                                  )
-                                        }}</span
-                                    >
-                                    <span
-                                        v-if="!row.is_system"
-                                        class="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary-text"
-                                        >{{
-                                            t('admin.referentiel.badge.custom')
-                                        }}</span
-                                    >
-                                </div>
-                            </td>
-                            <td class="px-3 py-2 text-end">
-                                <ActionButton
-                                    action="edit"
-                                    size="sm"
-                                    :label="t('admin.referentiel.edit')"
-                                    @click="open(row)"
-                                />
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </TableScroll>
+                        </span>
+                    </div>
+                </template>
+                <template #cell-type="{ row }">
+                    <bdi>{{ row.type ?? '—' }}</bdi>
+                </template>
+                <template #cell-colleges="{ row }">
+                    <bdi dir="ltr">{{ row.colleges_count }}</bdi>
+                </template>
+                <template #cell-published="{ row }">
+                    <ReferentielPublished
+                        :published="row.status === 'active'"
+                        :name="row.name"
+                        :editable="canDeactivate"
+                        :busy="flagBusy === row.uuid"
+                        @change="
+                            (on) =>
+                                requestFlag(row, {
+                                    field: 'status',
+                                    value: on ? 'active' : 'inactive',
+                                })
+                        "
+                    />
+                </template>
+            </GlassDataTable>
 
-            <div class="px-3 pb-3">
-                <Pagination
-                    :links="rows.links"
-                    :from="rows.from"
-                    :to="rows.to"
-                    :total="rows.total"
-                    :per-page="rows.per_page"
-                />
-            </div>
-        </div>
-
-        <!-- Create -->
-        <CreateDialog
-            v-model:open="creating"
-            :title="t('admin.referentiel.createGestion')"
-            :saving="saving"
-            @submit="create"
-        >
-            <div class="space-y-1.5">
-                <Label for="new_gestion_type" class="text-xs">{{
-                    t('admin.referentiel.form.parentType')
-                }}</Label>
-                <select
-                    id="new_gestion_type"
-                    v-model="form.register_type"
-                    class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-                >
-                    <option value="" disabled>
-                        {{ t('admin.referentiel.form.choose') }}
-                    </option>
-                    <option
-                        v-for="type in types"
-                        :key="type.uuid"
-                        :value="type.uuid"
+            <!-- Create -->
+            <CreateDialog
+                v-model:open="creating"
+                :title="t('admin.referentiel.createGestion')"
+                :saving="saving"
+                @submit="create"
+            >
+                <div class="space-y-1.5">
+                    <Label for="new_gestion_type" class="text-xs">{{
+                        t('admin.referentiel.form.parentType')
+                    }}</Label>
+                    <select
+                        id="new_gestion_type"
+                        v-model="form.register_type"
+                        class="glass-field h-9 w-full rounded-lg border px-2 text-sm"
                     >
-                        {{ type.name }}
-                    </option>
-                </select>
-                <FieldError :error="errors.register_type" />
-            </div>
-
-            <div
-                v-if="changesFlow"
-                class="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
-            >
-                <p
-                    class="flex items-center gap-1.5 font-medium text-foreground"
-                >
-                    <AlertTriangle
-                        class="size-3.5 text-amber-600 dark:text-amber-400"
-                    />
-                    {{ t('admin.referentiel.hint.gestionFlow') }}
-                </p>
-                <p
-                    v-if="(chosenType?.colleges_count ?? 0) > 0"
-                    class="text-muted-foreground"
-                >
-                    {{
-                        t(
-                            'admin.referentiel.hint.gestionFlowColleges',
-                            { count: chosenType?.colleges_count ?? 0 },
-                            chosenType?.colleges_count ?? 0,
-                        )
-                    }}
-                </p>
-            </div>
-
-            <div class="space-y-1.5">
-                <Label for="new_gestion_name" class="text-xs">{{
-                    t('admin.referentiel.col.name')
-                }}</Label>
-                <Input
-                    id="new_gestion_name"
-                    v-model="form.name"
-                    dir="auto"
-                    class="h-9 text-sm"
-                />
-                <FieldError :error="errors.name" />
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="space-y-1.5">
-                    <Label for="new_gestion_name_ar" class="text-xs">{{
-                        t('admin.referentiel.col.nameAr')
-                    }}</Label>
-                    <Input
-                        id="new_gestion_name_ar"
-                        v-model="form.name_ar"
-                        dir="rtl"
-                        class="h-9 text-sm"
-                    />
+                        <option value="" disabled>
+                            {{ t('admin.referentiel.form.choose') }}
+                        </option>
+                        <option
+                            v-for="type in types"
+                            :key="type.uuid"
+                            :value="type.uuid"
+                        >
+                            {{ type.name }}
+                        </option>
+                    </select>
+                    <FieldError :error="errors.register_type" />
                 </div>
-                <div class="space-y-1.5">
-                    <Label for="new_gestion_name_en" class="text-xs">{{
-                        t('admin.referentiel.col.nameEn')
-                    }}</Label>
-                    <Input
-                        id="new_gestion_name_en"
-                        v-model="form.name_en"
-                        dir="ltr"
-                        class="h-9 text-sm"
-                    />
+
+                <div
+                    v-if="changesFlow"
+                    class="space-y-1 rounded-2xl border border-warning/30 bg-warning-soft p-3 text-xs"
+                >
+                    <p
+                        class="flex items-center gap-1.5 font-medium text-foreground"
+                    >
+                        <AlertTriangle
+                            class="size-3.5 text-amber-600 dark:text-amber-400"
+                        />
+                        {{ t('admin.referentiel.hint.gestionFlow') }}
+                    </p>
+                    <p
+                        v-if="(chosenType?.colleges_count ?? 0) > 0"
+                        class="text-muted-foreground"
+                    >
+                        {{
+                            t(
+                                'admin.referentiel.hint.gestionFlowColleges',
+                                { count: chosenType?.colleges_count ?? 0 },
+                                chosenType?.colleges_count ?? 0,
+                            )
+                        }}
+                    </p>
                 </div>
-            </div>
 
-            <label class="flex items-start gap-2.5 text-xs">
-                <Checkbox
-                    :model-value="form.status === 'active'"
-                    @update:model-value="
-                        form.status = $event ? 'active' : 'inactive'
-                    "
-                />
-                <span>
-                    <span class="block font-medium">{{
-                        t('admin.referentiel.flags.status')
-                    }}</span>
-                    <span class="text-muted-foreground">{{
-                        t('admin.referentiel.flags.gestionStatusHelp')
-                    }}</span>
-                </span>
-            </label>
-        </CreateDialog>
-
-        <!-- Edit -->
-        <AppDialog
-            :open="editing !== null"
-            @update:open="(o) => !o && (editing = null)"
-            size="md"
-            :busy="saving"
-        >
-            <template #title>{{ t('admin.referentiel.editGestion') }}</template>
-            <template #description
-                ><bdi>{{ editing?.name }}</bdi></template
-            >
-            <div class="grid gap-4">
-                <LockedField
-                    :label="t('admin.referentiel.col.gestionValue')"
-                    :value="editing?.type_gestion ?? null"
-                    reason="typeGestionValue"
-                />
-
-                <LockedField
-                    v-if="editing?.is_system"
-                    :label="t('admin.referentiel.col.name')"
-                    :value="editing?.name ?? null"
-                    reason="systemName"
-                />
-                <div v-else class="space-y-1.5">
-                    <Label for="gestion_name" class="text-xs">{{
+                <div class="space-y-1.5">
+                    <Label for="new_gestion_name" class="text-xs">{{
                         t('admin.referentiel.col.name')
                     }}</Label>
                     <Input
-                        id="gestion_name"
+                        id="new_gestion_name"
                         v-model="form.name"
                         dir="auto"
                         class="h-9 text-sm"
@@ -463,22 +415,22 @@ const hidesColleges = () =>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="space-y-1.5">
-                        <Label for="gestion_name_ar" class="text-xs">{{
+                        <Label for="new_gestion_name_ar" class="text-xs">{{
                             t('admin.referentiel.col.nameAr')
                         }}</Label>
                         <Input
-                            id="gestion_name_ar"
+                            id="new_gestion_name_ar"
                             v-model="form.name_ar"
                             dir="rtl"
                             class="h-9 text-sm"
                         />
                     </div>
                     <div class="space-y-1.5">
-                        <Label for="gestion_name_en" class="text-xs">{{
+                        <Label for="new_gestion_name_en" class="text-xs">{{
                             t('admin.referentiel.col.nameEn')
                         }}</Label>
                         <Input
-                            id="gestion_name_en"
+                            id="new_gestion_name_en"
                             v-model="form.name_en"
                             dir="ltr"
                             class="h-9 text-sm"
@@ -502,48 +454,144 @@ const hidesColleges = () =>
                         }}</span>
                     </span>
                 </label>
+            </CreateDialog>
 
-                <div
-                    v-if="hidesColleges()"
-                    class="space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
-                >
-                    <p
-                        class="flex items-center gap-1.5 font-medium text-foreground"
-                    >
-                        <AlertTriangle
-                            class="size-3.5 text-amber-600 dark:text-amber-400"
-                        />
-                        {{
-                            t(
-                                'admin.referentiel.blast.gestion',
-                                {
-                                    count:
-                                        editing?.reachable_colleges_count ?? 0,
-                                },
-                                editing?.reachable_colleges_count ?? 0,
-                            )
-                        }}
-                    </p>
-                    <p class="text-muted-foreground">
-                        {{ t('admin.referentiel.blast.safe') }}
-                    </p>
-                </div>
-            </div>
-            <template #footer
-                ><Button
-                    variant="outline"
-                    class="cursor-pointer"
-                    :disabled="saving"
-                    @click="editing = null"
-                    >{{ t('admin.referentiel.cancel') }}</Button
-                >
-                <Button
-                    class="cursor-pointer"
-                    :disabled="saving"
-                    @click="save"
-                    >{{ t('admin.referentiel.save') }}</Button
-                ></template
+            <!-- Edit -->
+            <AppDialog
+                :open="editing !== null"
+                side="end"
+                @update:open="(o) => !o && (editing = null)"
+                size="md"
+                :busy="saving"
             >
-        </AppDialog>
+                <template #title>{{
+                    t('admin.referentiel.editGestion')
+                }}</template>
+                <template #description
+                    ><bdi>{{ editing?.name }}</bdi></template
+                >
+                <div class="grid gap-4">
+                    <template v-if="canUpdate">
+                        <LockedField
+                            :label="t('admin.referentiel.col.gestionValue')"
+                            :value="editing?.type_gestion ?? null"
+                            reason="typeGestionValue"
+                        />
+
+                        <LockedField
+                            v-if="editing?.is_system"
+                            :label="t('admin.referentiel.col.name')"
+                            :value="editing?.name ?? null"
+                            reason="systemName"
+                        />
+                        <div v-else class="space-y-1.5">
+                            <Label for="gestion_name" class="text-xs">{{
+                                t('admin.referentiel.col.name')
+                            }}</Label>
+                            <Input
+                                id="gestion_name"
+                                v-model="form.name"
+                                dir="auto"
+                                class="h-9 text-sm"
+                            />
+                            <FieldError :error="errors.name" />
+                        </div>
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="space-y-1.5">
+                                <Label for="gestion_name_ar" class="text-xs">{{
+                                    t('admin.referentiel.col.nameAr')
+                                }}</Label>
+                                <Input
+                                    id="gestion_name_ar"
+                                    v-model="form.name_ar"
+                                    dir="rtl"
+                                    class="h-9 text-sm"
+                                />
+                            </div>
+                            <div class="space-y-1.5">
+                                <Label for="gestion_name_en" class="text-xs">{{
+                                    t('admin.referentiel.col.nameEn')
+                                }}</Label>
+                                <Input
+                                    id="gestion_name_en"
+                                    v-model="form.name_en"
+                                    dir="ltr"
+                                    class="h-9 text-sm"
+                                />
+                            </div>
+                        </div>
+                    </template>
+
+                    <label
+                        v-if="canDeactivate"
+                        class="flex items-start gap-2.5 text-xs"
+                    >
+                        <Checkbox
+                            :model-value="form.status === 'active'"
+                            @update:model-value="
+                                form.status = $event ? 'active' : 'inactive'
+                            "
+                        />
+                        <span>
+                            <span class="block font-medium">{{
+                                t('admin.referentiel.flags.status')
+                            }}</span>
+                            <span class="text-muted-foreground">{{
+                                t('admin.referentiel.flags.gestionStatusHelp')
+                            }}</span>
+                        </span>
+                    </label>
+
+                    <div
+                        v-if="hidesColleges()"
+                        class="space-y-1.5 rounded-2xl border border-warning/30 bg-warning-soft p-3 text-xs"
+                    >
+                        <p
+                            class="flex items-center gap-1.5 font-medium text-foreground"
+                        >
+                            <AlertTriangle
+                                class="size-3.5 text-amber-600 dark:text-amber-400"
+                            />
+                            {{
+                                t(
+                                    'admin.referentiel.blast.gestion',
+                                    {
+                                        count:
+                                            editing?.reachable_colleges_count ??
+                                            0,
+                                    },
+                                    editing?.reachable_colleges_count ?? 0,
+                                )
+                            }}
+                        </p>
+                        <p class="text-muted-foreground">
+                            {{ t('admin.referentiel.blast.safe') }}
+                        </p>
+                    </div>
+                </div>
+                <template #footer
+                    ><Button
+                        variant="outline"
+                        class="cursor-pointer"
+                        :disabled="saving"
+                        @click="editing = null"
+                        >{{ t('admin.referentiel.cancel') }}</Button
+                    >
+                    <Button
+                        class="cursor-pointer"
+                        :disabled="saving"
+                        @click="save"
+                        >{{ t('admin.referentiel.save') }}</Button
+                    ></template
+                >
+            </AppDialog>
+
+            <ReferentielConfirmDialog
+                :pending="confirming"
+                @confirm="confirmFlag"
+                @cancel="cancelFlag"
+            />
+        </template>
     </ReferentielShell>
 </template>

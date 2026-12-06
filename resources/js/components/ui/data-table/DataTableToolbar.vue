@@ -15,6 +15,7 @@ defineProps<Props>();
 
 <template>
     <div
+        data-slot="table-toolbar"
         :class="
             cn(
                 'space-y-3.5 border-b border-border/70 p-4 sm:p-5',
@@ -31,7 +32,7 @@ defineProps<Props>();
                 <slot name="title">
                     <div
                         v-if="icon"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/30 text-primary-text"
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg glass-soft rounded-full! text-primary-text"
                     >
                         <component :is="icon" :stroke-width="1.75" class="size-4.5" />
                     </div>

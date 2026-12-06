@@ -14,7 +14,7 @@ export interface ReviewEntry {
     reason: string | null;
     created_at: string | null;
     /** Admin console only. Absent from an author's page props altogether. */
-    actor?: string | null;
+    actor?: string | { uuid: string | null; name: string } | null;
 }
 
 /**
@@ -63,12 +63,16 @@ function signature(entry: ReviewEntry): string | null {
         return isOfficeMove(entry) ? t('review.timeline.onda') : null;
     }
 
-    return entry.actor ?? null;
+    // Rendered as given (a masked actor arrives already named); a uuid is
+    // never shown or linked.
+    return typeof entry.actor === 'object'
+        ? (entry.actor?.name ?? null)
+        : (entry.actor ?? null);
 }
 </script>
 
 <template>
-    <section class="space-y-3" data-testid="review-timeline">
+    <section class="glass-strong space-y-3 p-5" data-testid="review-timeline">
         <h2 class="text-sm font-medium">{{ t('review.timeline.title') }}</h2>
 
         <p v-if="entries.length === 0" class="text-sm text-muted-foreground">
@@ -117,7 +121,7 @@ function signature(entry: ReviewEntry): string | null {
                 </p>
                 <blockquote
                     v-if="entry.reason"
-                    class="mt-2 rounded-md border-s-2 border-border bg-muted/50 px-3 py-2 text-sm leading-relaxed whitespace-pre-line"
+                    class="mt-2 rounded-md border-s-2 border-border bg-(--lg-soft) px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line"
                     data-testid="timeline-reason"
                 >
                     <span class="sr-only"

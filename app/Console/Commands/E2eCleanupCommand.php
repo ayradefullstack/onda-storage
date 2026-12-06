@@ -28,7 +28,7 @@ final class E2eCleanupCommand extends Command
 {
     protected $signature = 'e2e:cleanup
         {--prefix=e2e- : original_name prefix of the suite\'s deposits}
-        {--email=author1@onda.dz : the e2e demo author}
+        {--email=author1@onda-storage.dz : the e2e demo author}
         {--apply : Actually purge (default is a dry run)}';
 
     protected $description = 'Purge the e2e suite\'s own deposits (files named e2e-* by the demo author) and free their bytes. Dry-run unless --apply.';

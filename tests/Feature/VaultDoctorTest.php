@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Spatie\Permission\Models\Role;
 
 test('the offset proof check fails when the target cannot be written to', function () {
     $doctor = new VaultDoctor;
@@ -233,8 +232,7 @@ test('production with the flag on refuses an admin session without a signature',
     app()->instance('env', 'production');
     config(['vault.doctor_web_enabled' => true]);
 
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::findOrCreate('admin'));
+    $admin = User::factory()->businessAdmin()->create();
 
     $this->actingAs($admin)->get('/_vault-doctor')->assertNotFound();
 });
@@ -334,8 +332,7 @@ test('local keeps the full payload for a valid signature', function () {
 test('local still accepts an admin session without a signature', function () {
     app()->instance('env', 'local');
 
-    $admin = User::factory()->create();
-    $admin->assignRole(Role::findOrCreate('admin'));
+    $admin = User::factory()->developer()->create();
 
     $this->actingAs($admin)->get('/_vault-doctor')->assertOk();
 });

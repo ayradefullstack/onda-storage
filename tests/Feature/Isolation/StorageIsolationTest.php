@@ -27,7 +27,7 @@ function isolationNormalise(string $path): string
 test('every vault disk root is a temporary directory, never an .env root', function () {
     $temp = isolationNormalise(sys_get_temp_dir());
 
-    foreach (['vault', 'incoming', 'work', 'variants'] as $disk) {
+    foreach (['vault', 'incoming', 'work', 'variants', 'wallpapers'] as $disk) {
         $root = isolationNormalise((string) config("filesystems.disks.{$disk}.root"));
 
         expect($root)->toStartWith($temp)
@@ -43,7 +43,7 @@ test('writing through every vault disk lands in the temporary root and leaves th
     $marker = 'isolation-guard/'.bin2hex(random_bytes(6)).'.tmp';
     $real = isolationEnvRoots();
 
-    foreach (['vault', 'incoming', 'work', 'variants'] as $disk) {
+    foreach (['vault', 'incoming', 'work', 'variants', 'wallpapers'] as $disk) {
         Storage::disk($disk)->put($marker, 'x');
 
         expect(is_file($this->storageRoot."/{$disk}/{$marker}"))->toBeTrue();

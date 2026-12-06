@@ -19,7 +19,7 @@ final class IssueOriginalUrl
 {
     public function handle(Oeuvre $oeuvre, MediaFile $mediaFile, User $user): string
     {
-        $admin = $user->hasRole('admin');
+        $admin = $user->isStaff();
 
         return URL::temporarySignedRoute(
             $admin ? 'admin.oeuvres.files.consult.original' : 'oeuvres.files.consult.original',

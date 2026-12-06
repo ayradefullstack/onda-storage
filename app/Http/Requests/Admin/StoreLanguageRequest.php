@@ -28,8 +28,7 @@ final class StoreLanguageRequest extends FormRequest
 
     public function authorize(): bool
     {
-        // `role:admin` on the route group is the boundary.
-        return true;
+        return $this->user()?->can('language.create') === true;
     }
 
     protected function prepareForValidation(): void

@@ -299,8 +299,8 @@ php artisan key:generate
    `vault:doctor` must end with **FAIL: 0**. WARN lines are normal locally
    (system drive, no Redis, no ClamAV).
 
-**Seeded accounts** (`RoleAndUserSeeder`; the password is in that seeder):
-`admin@gmail.com` (admin), `author1@onda.dz` and `author2@onda.dz` (authors).
+**Seeded accounts** (`RoleAndUserSeeder`, local only; the password is the `ONDA_DEMO_PASSWORD` you export for the seed command, see docs/installation.md):
+`developer@`, `suber-admin@`, `admin@`, `admin-languages@`, `admin-empty@`, `author@`, `author1@`, `author2@` + `onda-storage.dz`.
 Everyone signs in at `/login`.
 
 ## 7. Environment variables
@@ -477,9 +477,15 @@ teammate's machine. The old data is development data only.
 6. `php artisan queue:restart`, then restart the workers.
 
 > **Warning about `--seed` on a server.** `DatabaseSeeder` also runs
-> `RoleAndUserSeeder` and `VaultDemoSeeder` and creates `test@example.com`,
-> all with the password `password`. On a reachable server, change or delete
-> those accounts right after step 3.
+> `RoleAndUserSeeder` and `VaultDemoSeeder`. Both create demo accounts in
+> `local`/`testing` only and take their password from `ONDA_DEMO_PASSWORD`
+> or, in an interactive console, a hidden prompt (8 characters minimum; never hard-coded); in any other environment they create nothing.
+>
+> **Production-safe roles only.** On a server, run `php artisan db:seed --class=RoleSeeder --force`
+> instead. It creates the four roles (`author`, `admin`, `super_admin`, `developer`) and
+> their permissions on the `web` guard, is idempotent, never touches users or
+> their direct grants, and creates no accounts. Registration answers "registration
+> unavailable" until it has been run.
 
 **From now on, every schema change is a new migration.** History was
 rewritten this one time, before production, and never will be again.

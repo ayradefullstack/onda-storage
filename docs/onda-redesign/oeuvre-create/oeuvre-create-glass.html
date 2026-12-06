@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Nouvelle oeuvre — ONDA Storage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var d = document.documentElement, g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var a = g('appearance'); if (a === 'light' || a === 'dark') d.classList.add(a);
+  if (g('onda-oc-lang') === 'ar') { d.lang = 'ar'; d.dir = 'rtl'; }
+})();
+</script>
+<style>
+/* ===== ONDA tokens (inlined from design-system/onda-tokens.css) ===== */
+/* ==========================================================================
+   ONDA — Brand colour system (Light / Dark / System)
+   Source of truth: the official ONDA logo  →  Blue #1B669D · Green #1C9976
+
+   Tailwind v4 usage (resources/css/app.css):
+       @import "tailwindcss";
+       @import "./onda-tokens.css";
+   Then use semantic utilities: bg-background, bg-surface, text-foreground,
+   text-muted-foreground, border-border, border-input-border, bg-primary-solid,
+   text-primary-foreground, text-primary-text, bg-accent-soft, text-accent-text,
+   ring-ring, bg-danger-soft, text-danger …
+
+   Appearance model
+   - <html class="light">  → forced light
+   - <html class="dark">   → forced dark
+   - neither class         → follows the OS (prefers-color-scheme)
+   The JS (useAppearance) stores 'light' | 'dark' | 'system' and, for
+   'system', resolves the class from matchMedia so Tailwind `dark:` works.
+
+   Rule of use
+   - Blue is THE interactive colour: buttons, links, focus, selection.
+   - Green is a restrained supporting accent: success, "certified/protected"
+     states, small highlights, data series #2. Never the main CTA.
+   - Values marked (spec) are the approved palette. Values marked (derived)
+     exist only because a spec value cannot meet WCAG 2.2 AA in that role;
+     every derived value is the nearest compliant step of the same hue.
+   ========================================================================== */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Brand constants: never change with the theme ----------------- */
+:root {
+  --onda-blue: #1B669D;
+  --onda-green: #1C9976;
+}
+
+/* ---------- Light (default) ---------------------------------------------- */
+:root, .light {
+  color-scheme: light;
+
+  --background: #F6F9FC;           /* (spec) */
+  --surface: #FFFFFF;              /* (spec) cards, dialogs, sidebar */
+  --surface-sunken: #EEF3F8;       /* (derived) table headers, wells */
+  --input: #FFFFFF;                /* inputs sit on white */
+  --foreground: #14283D;           /* (spec) 14.99:1 on surface */
+  --muted-foreground: #64748B;     /* (spec) 4.76:1 surface · 4.50:1 background */
+  --border: #E1EAF1;               /* (spec) decorative dividers only */
+  --input-border: #788A9D;         /* (derived) 3.55:1 — WCAG 1.4.11 for field edges */
+
+  --primary: #1B669D;              /* (spec) rings, active indicators, outlines */
+  --primary-solid: #1B669D;        /* button fill — white text 6.12:1 */
+  --primary-solid-hover: #155583;  /* (derived) 7.90:1 */
+  --primary-foreground: #FFFFFF;
+  --primary-text: #1B669D;         /* links & blue text — 6.12:1 */
+  --primary-soft: #EAF2F9;         /* selected rows, active nav bg — blue text 5.41:1 */
+
+  --accent: #1C9976;               /* (spec) icons, dots, chart series, large shapes — 3.58:1 (non-text) */
+  --accent-text: #147A5E;          /* (derived) green text — 5.28:1 */
+  --accent-strong: #147A5E;        /* (derived) green fill with white text — 5.28:1 */
+  --accent-strong-foreground: #FFFFFF;
+  --accent-soft: #E8F5F0;          /* green tint bg — accent-text 4.72:1 */
+
+  --ring: #1B669D;
+  --danger: #B42318;   --danger-soft: #FEF0EE;   /* 6.57:1 */
+  --warning: #B54708;  --warning-soft: #FFF5E6;  /* 5.43:1 */
+  --success: var(--accent-text); --success-soft: var(--accent-soft);
+  --info: var(--primary-text);   --info-soft: var(--primary-soft);
+
+  --overlay: rgba(20, 40, 61, .45);
+  --shadow-sm: 0 1px 2px rgba(20, 40, 61, .06);
+  --shadow-md: 0 1px 2px rgba(20, 40, 61, .05), 0 8px 24px -12px rgba(20, 40, 61, .14);
+  --shadow-lg: 0 2px 4px rgba(20, 40, 61, .05), 0 24px 56px -24px rgba(20, 40, 61, .28);
+
+  /* Brand panel (auth hero, sidebar header): deep navy from the foreground hue,
+     low-saturation — no neon gradients. */
+  --brand-panel: linear-gradient(160deg, #14283D 0%, #173A5A 60%, #16324C 100%);
+  --brand-panel-glow: rgba(28, 153, 118, .14);
+  --brand-panel-foreground: #F1F6FB;
+  --brand-panel-muted: #B3C3D3;
+}
+
+/* ---------- Dark ---------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+
+  --background: #0B1522;           /* (spec) — deep navy, never pure black */
+  --surface: #111F30;              /* (spec) */
+  --surface-sunken: #0E1A29;       /* (derived) */
+  --input: #172A3D;                /* (spec) Input Surface */
+  --foreground: #F1F6FB;           /* (spec) 15.30:1 on surface */
+  --muted-foreground: #9BAFC3;     /* (spec) 7.38:1 surface · 6.49:1 input */
+  --border: #30465B;               /* (spec) decorative dividers only */
+  --input-border: #61798F;         /* (derived) 3.23:1 on input surface */
+
+  --primary: #347FB8;              /* (spec) rings, active indicators, outlines — 3.86:1 (non-text) */
+  --primary-solid: #2C6EA2;        /* (derived) button fill — white text 5.44:1 (spec #347FB8 gives 4.31:1) */
+  --primary-solid-hover: #3274AA;  /* (derived) white text 4.98:1 */
+  --primary-foreground: #FFFFFF;
+  --primary-text: #7EB4E2;         /* (derived) links & blue text — 7.54:1 (spec #347FB8 gives 3.86:1) */
+  --primary-soft: #1A3550;         /* selected/active bg — primary-text 5.70:1 */
+
+  --accent: #8DD9BD;               /* (spec) 10.13:1 — safe as text too */
+  --accent-text: #8DD9BD;
+  --accent-strong: #8DD9BD;
+  --accent-strong-foreground: #0B1522; /* 11.18:1 */
+  --accent-soft: rgba(141, 217, 189, .12);
+
+  --ring: #347FB8;
+  --danger: #FF9A8F;   --danger-soft: rgba(255, 154, 143, .10);  /* 8.14:1 */
+  --warning: #F5C26B;  --warning-soft: rgba(245, 194, 107, .10); /* 10.15:1 */
+  --success: var(--accent-text); --success-soft: var(--accent-soft);
+  --info: var(--primary-text);   --info-soft: var(--primary-soft);
+
+  --overlay: rgba(4, 10, 18, .62);
+  --shadow-sm: 0 1px 2px rgba(2, 8, 16, .4);
+  --shadow-md: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 28px -14px rgba(2, 8, 16, .7);
+  --shadow-lg: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 28px 64px -28px rgba(2, 8, 16, .85);
+
+  --brand-panel: linear-gradient(160deg, #13253A 0%, #112236 60%, #0F1E30 100%);
+  --brand-panel-glow: rgba(141, 217, 189, .08);
+  --brand-panel-foreground: #F1F6FB;
+  --brand-panel-muted: #9BAFC3;
+}
+
+/* ---------- System: OS dark when no explicit class ------------------------ */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) {
+    color-scheme: dark;
+    --background: #0B1522; --surface: #111F30; --surface-sunken: #0E1A29; --input: #172A3D;
+    --foreground: #F1F6FB; --muted-foreground: #9BAFC3; --border: #30465B; --input-border: #61798F;
+    --primary: #347FB8; --primary-solid: #2C6EA2; --primary-solid-hover: #3274AA; --primary-foreground: #FFFFFF;
+    --primary-text: #7EB4E2; --primary-soft: #1A3550;
+    --accent: #8DD9BD; --accent-text: #8DD9BD; --accent-strong: #8DD9BD; --accent-strong-foreground: #0B1522;
+    --accent-soft: rgba(141, 217, 189, .12);
+    --ring: #347FB8;
+    --danger: #FF9A8F; --danger-soft: rgba(255, 154, 143, .10);
+    --warning: #F5C26B; --warning-soft: rgba(245, 194, 107, .10);
+    --overlay: rgba(4, 10, 18, .62);
+    --shadow-sm: 0 1px 2px rgba(2, 8, 16, .4);
+    --shadow-md: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 28px -14px rgba(2, 8, 16, .7);
+    --shadow-lg: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 28px 64px -28px rgba(2, 8, 16, .85);
+    --brand-panel: linear-gradient(160deg, #13253A 0%, #112236 60%, #0F1E30 100%);
+    --brand-panel-glow: rgba(141, 217, 189, .08);
+    --brand-panel-muted: #9BAFC3;
+  }
+}
+
+/* ---------- Tailwind v4 theme mapping ------------------------------------ */
+@theme inline {
+  --color-onda-blue: var(--onda-blue);
+  --color-onda-green: var(--onda-green);
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+
+  --color-primary: var(--primary);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-strong-foreground: var(--accent-strong-foreground);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);     --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);   --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);   --color-success-soft: var(--success-soft);
+  --color-info: var(--info);         --color-info-soft: var(--info-soft);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+
+
+/* ===== Liquid-glass tokens (same values as dashboard-glass v4) ===== */
+:root, .light {
+  --lg-a: rgba(255, 255, 255, .66); --lg-b: rgba(255, 255, 255, .58); --lg-strong: rgba(255, 255, 255, .88);
+  --lg-soft: rgba(20, 40, 61, .055); --lg-line: rgba(20, 40, 61, .09);
+  --lg-edge: linear-gradient(140deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .25) 28%, rgba(255, 255, 255, 0) 52%, rgba(27, 102, 157, .28) 82%, rgba(28, 153, 118, .38));
+  --lg-inner: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(20, 40, 61, .05), inset 0 -26px 40px -32px rgba(27, 102, 157, .28);
+  --lg-drop: 0 1px 2px rgba(20, 40, 61, .05), 0 26px 50px -26px rgba(20, 40, 61, .38);
+  --lg-blur: blur(30px) saturate(1.7);
+  --scene: radial-gradient(90% 70% at 12% 0%, #CFE0EE, transparent 60%), radial-gradient(80% 70% at 100% 100%, #CFE8DF, transparent 60%), linear-gradient(160deg, #E4ECF3, #EEF3F7 50%, #E1EBF1);
+  --wall-dim: rgba(240, 245, 250, .25);
+  --muted-on-glass: #526277;
+  --muted-on-scene: #445468; /* derived: text placed directly on the scene (no glass) */
+  --row-sel: rgba(27, 102, 157, .08);
+  --danger-foreground: #FFFFFF;
+  --tooltip-bg: #14283D; --tooltip-fg: #F1F6FB;
+  --blob-1: rgba(27, 102, 157, .20); --blob-2: rgba(28, 153, 118, .16);
+}
+.dark {
+  --lg-a: rgba(18, 30, 45, .52); --lg-b: rgba(14, 24, 37, .46); --lg-strong: rgba(14, 24, 37, .9);
+  --lg-soft: rgba(255, 255, 255, .06); --lg-line: rgba(255, 255, 255, .09);
+  --lg-edge: linear-gradient(140deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, 0) 52%, rgba(126, 180, 226, .4) 82%, rgba(141, 217, 189, .5));
+  --lg-inner: inset 0 1px 1px rgba(255, 255, 255, .16), inset 0 -1px 1px rgba(0, 0, 0, .35), inset 0 -30px 44px -34px rgba(126, 180, 226, .32);
+  --lg-drop: 0 30px 60px -28px rgba(0, 0, 0, .8);
+  --scene: radial-gradient(90% 70% at 12% 0%, #16344F, transparent 60%), radial-gradient(80% 70% at 100% 100%, #0E3A33, transparent 60%), linear-gradient(160deg, #0A1522, #08111C 55%, #0B1825);
+  --wall-dim: rgba(6, 12, 20, .5);
+  --muted-on-glass: #9BAFC3;
+  --muted-on-scene: #9BAFC3;
+  --row-sel: rgba(126, 180, 226, .12);
+  --danger-foreground: #0B1522;
+  --tooltip-bg: #F1F6FB; --tooltip-fg: #0B1522;
+  --blob-1: rgba(52, 127, 184, .26); --blob-2: rgba(141, 217, 189, .10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) {
+    --lg-a: rgba(18, 30, 45, .52); --lg-b: rgba(14, 24, 37, .46); --lg-strong: rgba(14, 24, 37, .9);
+    --lg-soft: rgba(255, 255, 255, .06); --lg-line: rgba(255, 255, 255, .09);
+    --lg-edge: linear-gradient(140deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, 0) 52%, rgba(126, 180, 226, .4) 82%, rgba(141, 217, 189, .5));
+    --lg-inner: inset 0 1px 1px rgba(255, 255, 255, .16), inset 0 -1px 1px rgba(0, 0, 0, .35), inset 0 -30px 44px -34px rgba(126, 180, 226, .32);
+    --lg-drop: 0 30px 60px -28px rgba(0, 0, 0, .8);
+    --scene: radial-gradient(90% 70% at 12% 0%, #16344F, transparent 60%), radial-gradient(80% 70% at 100% 100%, #0E3A33, transparent 60%), linear-gradient(160deg, #0A1522, #08111C 55%, #0B1825);
+    --wall-dim: rgba(6, 12, 20, .5); --muted-on-glass: #9BAFC3; --muted-on-scene: #9BAFC3; --row-sel: rgba(126, 180, 226, .12); --danger-foreground: #0B1522;
+    --tooltip-bg: #F1F6FB; --tooltip-fg: #0B1522; --blob-1: rgba(52, 127, 184, .26); --blob-2: rgba(141, 217, 189, .10);
+  }
+}
+:root {
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dir: 1;
+}
+[dir="rtl"] { --dir: -1; }
+
+/* ===== Base ===== */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif; font-size: 14px; line-height: 1.55;
+  color: var(--foreground); background: var(--scene); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
+body.wall { background: linear-gradient(var(--wall-dim), var(--wall-dim)), var(--wall-img) center / cover fixed; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+.ico { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ico-sm { width: 15px; height: 15px; }
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; letter-spacing: .02em; }
+.ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.ambient i { position: absolute; border-radius: 50%; animation: drift 30s ease-in-out infinite alternate; }
+.ambient i:nth-child(1) { width: 60vw; height: 60vw; top: -20vw; inset-inline-start: -12vw; background: radial-gradient(closest-side, var(--blob-1), transparent); }
+.ambient i:nth-child(2) { width: 52vw; height: 52vw; bottom: -20vw; inset-inline-end: -10vw; background: radial-gradient(closest-side, var(--blob-2), transparent); animation-delay: -10s; }
+@keyframes drift { to { transform: translate3d(5vw, 3vw, 0) scale(1.08); } }
+body.wall .ambient { display: none; }
+
+/* ===== Liquid glass recipe ===== */
+.lg { position: relative; background: var(--noise), linear-gradient(160deg, var(--lg-a), var(--lg-b));
+  -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-inner), var(--lg-drop); --muted-foreground: var(--muted-on-glass); }
+.lg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--lg-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.lg-strong { background: var(--noise), linear-gradient(160deg, var(--lg-strong), var(--lg-strong)); }
+@media (prefers-reduced-transparency: reduce) { :root, .light, .dark { --lg-a: var(--surface); --lg-b: var(--surface); --lg-strong: var(--surface); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, .light, .dark { --lg-a: var(--surface); --lg-b: var(--surface); --lg-strong: var(--surface); } }
+
+/* ===== Preview bar (not part of the component) ===== */
+.pv { position: sticky; top: 10px; z-index: 40; max-width: 1360px; margin: 10px auto 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 22px; }
+.pv-brand { display: flex; align-items: center; gap: 10px; padding-inline: 4px 8px; font-weight: 700; letter-spacing: .14em; }
+.pv-brand img { width: 30px; height: 30px; padding: 4px; border-radius: 10px; background: #fff; }
+.tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); }
+.tabs button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding-inline: 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+.tabs button[aria-selected="true"], .tabs button[aria-pressed="true"] { background: var(--lg-strong); color: var(--foreground); box-shadow: var(--lg-inner), 0 4px 12px -6px rgba(0, 0, 0, .35); }
+.tabs .n { min-width: 22px; height: 20px; padding-inline: 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--lg-soft); color: var(--muted-foreground); }
+.tabs button[aria-selected="true"] .n { background: var(--primary-soft); color: var(--primary-text); }
+.pv-tools { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ibtn { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 0; color: var(--foreground); background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); transition: background-color .2s, transform .2s var(--ease); }
+.ibtn:hover { background: var(--lg-strong); transform: translateY(-1px); }
+.pv label.ibtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pv .note { font-size: 12px; color: var(--muted-foreground); padding-inline: 6px; }
+
+/* ===== Page ===== */
+.page { max-width: 1360px; margin: 0 auto; padding: 26px 16px 120px; display: flex; flex-direction: column; gap: 18px; }
+.ph { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ph-ico { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; color: var(--primary-text); }
+.ph h1 { margin: 0; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.2; }
+.ph p { margin: 2px 0 0; color: var(--muted-on-scene); }
+/* On a photo background the page header gets its own glass band so the title never sits on a busy image */
+body.wall .ph { padding: 14px 18px; border-radius: 24px; background: var(--noise), linear-gradient(160deg, var(--lg-a), var(--lg-b)); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-inner), var(--lg-drop); }
+body.wall .ph p { color: var(--muted-on-glass); }
+.ph .end { margin-inline-start: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stat-pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding-inline: 14px; border-radius: 999px; font-weight: 600; font-size: 13.5px; }
+.stat-pill b { font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding-inline: 16px; border-radius: 999px; border: 0; font-weight: 700; font-size: 13.5px; white-space: nowrap; text-decoration: none; transition: transform .15s, box-shadow .2s, background-color .2s; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { color: var(--primary-foreground); background: linear-gradient(180deg, color-mix(in srgb, var(--primary-solid) 88%, #fff), var(--primary-solid)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 22px -12px var(--primary-solid); }
+.btn-primary:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 14px 26px -12px var(--primary-solid); }
+.btn-ghost { color: var(--foreground); background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); }
+.btn-ghost:hover { background: var(--lg-strong); }
+.btn-ghost:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ===== Oeuvre create: classification stepper ===== */
+.fld { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding-inline: 14px; border-radius: 999px; background: var(--lg-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--input-border) 70%, transparent); transition: box-shadow .2s, background-color .2s; min-width: 0; }
+.fld:hover { box-shadow: inset 0 0 0 1px var(--input-border); }
+.fld:focus-within { background: var(--lg-strong); box-shadow: inset 0 0 0 1.5px var(--primary), 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent); }
+.fld .ico { color: var(--muted-foreground); }
+.fld input, .fld select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--foreground); }
+.fld input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.fld select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-inline-end: 22px; }
+.fld select option { background: var(--surface); color: var(--foreground); }
+.fld .chev { position: absolute; inset-inline-end: 14px; pointer-events: none; }
+.fld .clear { border: 0; background: transparent; padding: 4px; border-radius: 50%; color: var(--muted-foreground); display: none; }
+.fld.has-val .clear { display: grid; }
+.fld input[type="date"] { color-scheme: inherit; }
+.fld input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+.step { scroll-margin-top: 96px; scroll-margin-bottom: 100px; }
+.banner { scroll-margin-top: 96px; }
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-on-scene); margin-bottom: 4px; }
+.crumbs a { color: var(--primary-text); font-weight: 600; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+body.wall .crumbs { color: var(--muted-on-glass); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+.card { border-radius: 28px; padding: 24px; }
+.card-h { display: flex; align-items: flex-start; gap: 14px; padding-bottom: 6px; }
+.card-h .chip-ico { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); flex: none; }
+.card-h h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+.card-h p { margin: 2px 0 0; color: var(--muted-foreground); font-size: 13.5px; }
+
+/* banners */
+.banner { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 4px; padding: 14px 16px; border-radius: 18px; border-inline-start: 4px solid; }
+.banner .ico { margin-top: 2px; }
+.banner b { display: block; font-size: 14.5px; }
+.banner p { margin: 2px 0 0; font-size: 13.5px; }
+.banner ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.banner a { color: inherit; font-weight: 700; }
+.banner .btn { margin-inline-start: auto; height: 36px; }
+.banner.err { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.banner.err p, .banner.err li { color: var(--foreground); }
+.banner.warn { background: var(--warning-soft); border-color: var(--warning); }
+.banner.warn .ico, .banner.warn b { color: var(--warning); }
+.banner:focus { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* steps */
+.steps { list-style: none; margin: 8px 0 0; padding: 0; }
+.step { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 14px; padding: 18px 0; }
+.step + .step { border-top: 1px solid var(--lg-line); }
+.step:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: 17px; top: 56px; bottom: -18px; width: 2px; border-radius: 2px; background: var(--lg-line); }
+.step.s-done:not(:last-child)::before { background: color-mix(in srgb, var(--accent-text) 45%, transparent); }
+.num { position: relative; z-index: 1; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums;
+  background: var(--lg-soft); color: var(--muted-foreground); box-shadow: inset 0 0 0 1px var(--lg-line); transition: background-color .25s, color .25s, box-shadow .25s; }
+.step.open .num { background: var(--primary-solid); color: var(--primary-foreground); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ring) 20%, transparent); }
+.step.s-done .num { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-text) 50%, transparent); }
+.step.invalid .num { background: var(--danger-soft); color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger); }
+.sh { display: flex; align-items: center; gap: 12px; min-height: 36px; flex-wrap: wrap; }
+.sh .tx { flex: 1; min-width: 180px; }
+.sh h3 { margin: 0; font-size: 16px; line-height: 1.35; outline: none; }
+.sh .hint { margin: 1px 0 0; font-size: 13.5px; color: var(--muted-foreground); }
+.step.s-locked h3, .step.s-skip h3, .step.s-pending h3 { color: var(--muted-foreground); font-weight: 600; }
+.val { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: 700; font-size: 13.5px; }
+.val span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-sm { height: 34px; padding-inline: 12px; font-size: 13px; }
+.auto { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--muted-foreground); }
+.auto .ico { color: var(--accent-text); }
+.ferr { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--danger); }
+
+/* body of the open step */
+.sbody { margin-top: 14px; }
+.sbody.enter { animation: rise .35s var(--ease) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+fieldset.fs { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.fs:disabled { opacity: .6; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.opt { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 18px; cursor: pointer;
+  background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); transition: background-color .2s, box-shadow .2s, transform .2s var(--ease); }
+.opt:hover { background: var(--lg-strong); transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--input-border); }
+.opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.opt:has(input:checked) { background: var(--lg-strong); box-shadow: inset 0 0 0 2px var(--primary), 0 10px 24px -14px var(--primary-solid); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; }
+.opt:has(input:disabled) { cursor: not-allowed; transform: none; background: transparent; box-shadow: inset 0 0 0 1px var(--lg-line); }
+.opt:has(input:disabled) b { color: var(--muted-foreground); }
+.opt:has(input:disabled) .tile, .opt:has(input:disabled) .tag { opacity: .55; }
+.opt .tile { width: 40px; height: 40px; border-radius: 13px; flex: none; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); }
+.opt:has(input:checked) .tile { background: var(--primary-solid); color: var(--primary-foreground); }
+.opt .ot { flex: 1; min-width: 0; }
+.opt b { display: block; font-size: 14.5px; line-height: 1.35; }
+.opt small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--muted-foreground); }
+.opt .why { color: var(--warning); font-weight: 600; }
+.opt .tag { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); color: var(--muted-foreground); }
+.opt .tick { position: absolute; top: 10px; inset-inline-end: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-solid); color: var(--primary-foreground); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s var(--spring); }
+.opt .tick .ico { width: 13px; height: 13px; stroke-width: 3; }
+.opt:has(input:checked) .tick { opacity: 1; transform: none; }
+/* compact list (qualités) */
+.opts.list { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.opts.list .opt { align-items: center; padding: 11px 14px; border-radius: 14px; }
+.opts.list .opt .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px var(--input-border); background: var(--surface); transition: box-shadow .2s; }
+.opts.list .opt:has(input:checked) .dot { box-shadow: inset 0 0 0 5px var(--primary-solid); }
+.opts.list .opt .tick { display: none; }
+.opts.list.scroll { max-height: 360px; overflow: auto; padding: 4px; margin: -4px; }
+.lsearch { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.lsearch .fld { flex: 1; min-width: 220px; max-width: 420px; height: 42px; }
+.lsearch .cnt { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.nores { padding: 18px; border-radius: 14px; text-align: center; color: var(--muted-foreground); background: var(--lg-soft); }
+.sa { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.sa .kh { font-size: 12.5px; color: var(--muted-foreground); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+/* summary */
+.sum { position: sticky; top: 84px; }
+.sum h2 { margin: 0 0 12px; font-size: 17px; }
+.sum dl { margin: 0; display: grid; gap: 2px; }
+.sum .row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; }
+.sum .row + .row { border-top: 1px dashed var(--lg-line); }
+.sum dt { font-size: 12.5px; color: var(--muted-foreground); }
+.sum dd { margin: 1px 0 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.sum dd.empty { font-weight: 500; color: var(--muted-foreground); }
+.sum .st { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); color: var(--muted-foreground); }
+.sum .st.ok { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; }
+.sum .st .ico { width: 13px; height: 13px; stroke-width: 2.6; }
+.linkbtn { border: 0; background: transparent; padding: 4px 6px; border-radius: 8px; color: var(--primary-text); font-weight: 700; font-size: 13px; }
+.linkbtn:hover { background: var(--lg-soft); }
+.status { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; background: var(--lg-soft); }
+.status.ready { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.lock { display: flex; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--muted-foreground); }
+.lock .ico { color: var(--warning); margin-top: 1px; }
+.sum .btn { width: 100%; height: 46px; margin-top: 14px; font-size: 14.5px; }
+.nextup { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--lg-line); font-size: 13px; color: var(--muted-foreground); }
+.spin { width: 17px; height: 17px; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* success */
+.done-card { text-align: center; padding: 48px 24px; }
+.done-card .big { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); animation: pop .45s var(--spring) backwards; }
+.done-card .big .ico { width: 34px; height: 34px; stroke-width: 2.4; }
+.done-card h2 { margin: 0; font-size: 22px; }
+.done-card p { margin: 6px auto 0; max-width: 520px; color: var(--muted-foreground); }
+.done-card .path { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; }
+.done-card .path span { padding: 5px 12px; border-radius: 999px; background: var(--lg-soft); box-shadow: inset 0 0 0 1px var(--lg-line); font-weight: 600; font-size: 13px; }
+.done-card .acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+@keyframes pop { from { opacity: 0; transform: scale(.7); } }
+
+/* mobile bottom bar */
+.mbar { display: none; }
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sum { position: static; }
+  .sum .btn { display: none; }
+  .mbar { position: fixed; z-index: 30; inset-inline: 12px; bottom: 12px; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 22px; }
+  [dir="rtl"] .mbar { padding: 10px 16px 10px 10px; }
+  .mbar .mt { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+  .mbar .mt b { display: block; font-size: 14px; }
+  .mbar .btn { height: 44px; }
+}
+@media (max-width: 560px) {
+  .card { padding: 18px 16px; border-radius: 24px; }
+  .step { grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; }
+  .num { width: 30px; height: 30px; font-size: 13px; }
+  .step:not(:last-child)::before { inset-inline-start: 14px; top: 50px; }
+  .opts, .opts.list { grid-template-columns: minmax(0, 1fr); }
+  .opts.list.scroll { max-height: none; overflow: visible; margin: 0; padding: 0; }
+  .pv { position: relative; top: 0; margin-inline: 12px; }
+  .pv .note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+.toasts { bottom: 96px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4v16M19 12H9M15 6l6 6-6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4.3 10.7l5.8-1.9z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="M6 12a6 6 0 0 1 6-6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-mask" viewBox="0 0 24 24"><path d="M2 10s3-3 10-3 10 3 10 3v2c0 5-4.5 9-10 9S2 17 2 12z"/><path d="M8 13h.01M16 13h.01M9 17c1.5 1 4.5 1 6 0"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-dance" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m4 22 4-6 3 1 2-5 4 4 3-1M9 9l3-2 3 2-1 5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+</svg>
+
+<div class="ambient" aria-hidden="true"><i></i><i></i></div>
+
+<!-- Preview bar (not part of the page) -->
+<nav class="pv lg" aria-label="Aperçu">
+  <span class="pv-brand"><img src="data:image/png;base64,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" alt=""><span lang="fr">ONDA</span></span>
+  <div class="tabs" role="group" id="stateSeg"></div>
+  <div class="pv-tools">
+    <span class="note" id="pvNote"></span>
+    <button class="ibtn" type="button" id="themeBtn"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <button class="ibtn" type="button" id="langBtn"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg></button>
+    <label class="ibtn" id="wallLbl"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg><input type="file" accept="image/*" id="wallInput"></label>
+  </div>
+</nav>
+
+<main class="page" id="page"></main>
+<div class="mbar lg lg-strong" id="mbar"></div>
+<div class="sr-only" id="live" aria-live="polite"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var root = document.documentElement;
+  var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var ico = function (id, cls) { return '<svg class="ico ' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+  var lang = root.lang === 'ar' ? 'ar' : 'fr';
+  var L = function (pair) { return pair ? pair[lang === 'ar' ? 1 : 0] : ''; };
+
+  /* ============================== i18n ============================== */
+  var T = {
+    fr: {
+      preview: 'Aperçu · données d’exemple', theme: 'Changer le thème', langBtn: 'التبديل إلى العربية', wall: 'Fond : votre photo (reste sur votre appareil)',
+      states: { normal: 'Normal', sending: 'Envoi', error: 'Erreur serveur', network: 'Hors ligne' },
+      crumb: 'Mes oeuvres', crumbHere: 'Nouvelle oeuvre',
+      h1: 'Déclarer une nouvelle oeuvre',
+      sub: 'Commencez par classer votre oeuvre. Vous compléterez ensuite ses informations et ses fichiers depuis le brouillon.',
+      cardT: 'Classification de l’oeuvre', cardS: 'Trois ou quatre choix selon votre profil. Chaque choix précise le suivant.',
+      step: { type: 'Type de déclarant', gestion: 'Type de gestion', college: 'Collège', member: 'Qualité' },
+      hint: { type: 'À quel titre déposez-vous cette oeuvre ?', gestion: 'Comment vos droits seront-ils gérés ?' },
+      pendingGestion: 'Uniquement si vous déposez en tant qu’« Auteur ».',
+      skipGestion: 'Non requis pour le type « {t} ».',
+      locked: 'Disponible après : {p}.',
+      auto: 'Choisi automatiquement : c’est la seule option disponible.',
+      edit: 'Modifier', cont: 'Continuer', cancel: 'Annuler', enter: 'ou touche Entrée',
+      search: 'Rechercher une qualité…', clear: 'Effacer la recherche', nOpts: '{n} qualités', nFound: '{n} sur {t}', noRes: 'Aucune qualité ne correspond à « {q} ».',
+      emptyCollege: 'Aucune qualité ouverte à l’inscription', steps4: '4 choix', steps3: '3 choix',
+      sumT: 'Récapitulatif', toChoose: 'À choisir', notReq: 'Non requis', dependsType: 'Selon le type',
+      missing: 'Il reste à choisir : {l}.', start: 'Commencez par le type de déclarant.', ready: 'Tout est prêt. Vérifiez vos choix puis créez le brouillon.',
+      lock: 'Vérifiez bien : la classification ne pourra plus être modifiée une fois le brouillon créé.',
+      next: 'Ensuite : depuis le brouillon, vous ajoutez le titre, les informations et les fichiers de l’oeuvre.',
+      create: 'Créer le brouillon', creating: 'Création…',
+      errT: 'Le brouillon n’a pas pu être créé', errClient: 'Il manque {n} choix :', errServer: 'Un choix est à corriger :',
+      req: { type: 'Choisissez un type de déclarant.', gestion: 'Choisissez un type de gestion.', college: 'Choisissez un collège.', member: 'Choisissez une qualité.' },
+      memberGone: 'Cette qualité n’est plus disponible. Choisissez-en une autre.',
+      netT: 'Connexion perdue', netB: 'Le brouillon n’a pas été envoyé. Vos choix sont conservés sur cette page.', retry: 'Réessayer',
+      reset: '{k} modifié : {l} à refaire.', undo: 'Annuler',
+      okT: 'Brouillon créé', okB: 'Votre oeuvre est enregistrée en brouillon avec cette classification. Ajoutez maintenant son titre et ses fichiers.',
+      open: 'Ouvrir le brouillon', another: 'Déclarer une autre oeuvre', openToast: 'Aperçu : redirection vers la page du brouillon.',
+      mStart: 'Commencez par le type', mLeft: 'Reste : {l}', mReady: 'Prêt à créer', mSteps: 'Classification',
+      chosen: '{k} : {v}.', and: ' et '
+    },
+    ar: {
+      preview: 'معاينة · بيانات تجريبية', theme: 'تبديل المظهر', langBtn: 'Passer en français', wall: 'الخلفية: صورتك (تبقى على جهازك)',
+      states: { normal: 'عادي', sending: 'إرسال', error: 'خطأ من الخادم', network: 'دون اتصال' },
+      crumb: 'مصنَّفاتي', crumbHere: 'مصنَّف جديد',
+      h1: 'التصريح بمصنَّف جديد',
+      sub: 'ابدأ بتصنيف مصنَّفك. ستكمل بعدها معلوماته وملفاته من المسودة.',
+      cardT: 'تصنيف المصنَّف', cardS: 'ثلاثة أو أربعة اختيارات حسب صفتك. كل اختيار يحدّد ما بعده.',
+      step: { type: 'نوع المصرِّح', gestion: 'نوع الإدارة', college: 'الكلية', member: 'الصفة' },
+      hint: { type: 'بأي صفة تودع هذا المصنَّف؟', gestion: 'كيف ستُدار حقوقك؟' },
+      pendingGestion: 'فقط إذا كنت تودع بصفة «مؤلف».',
+      skipGestion: 'غير مطلوب لنوع «{t}».',
+      locked: 'متاح بعد اختيار: {p}.',
+      auto: 'اختير تلقائيًا: إنه الخيار الوحيد المتاح.',
+      edit: 'تعديل', cont: 'متابعة', cancel: 'إلغاء', enter: 'أو زر Enter',
+      search: 'ابحث عن صفة…', clear: 'مسح البحث', nOpts: '{n} صفة', nFound: '{n} من {t}', noRes: 'لا توجد صفة تطابق «{q}».',
+      emptyCollege: 'لا توجد صفة مفتوحة للتسجيل', steps4: '4 اختيارات', steps3: '3 اختيارات',
+      sumT: 'الملخص', toChoose: 'لم يُختر بعد', notReq: 'غير مطلوب', dependsType: 'حسب النوع',
+      missing: 'بقي اختيار: {l}.', start: 'ابدأ باختيار نوع المصرِّح.', ready: 'كل شيء جاهز. راجع اختياراتك ثم أنشئ المسودة.',
+      lock: 'تحقّق جيدًا: لا يمكن تعديل التصنيف بعد إنشاء المسودة.',
+      next: 'بعدها: من المسودة تضيف عنوان المصنَّف ومعلوماته وملفاته.',
+      create: 'إنشاء المسودة', creating: 'جارٍ الإنشاء…',
+      errT: 'تعذّر إنشاء المسودة', errClient: 'ينقص {n} اختيار:', errServer: 'اختيار واحد يحتاج إلى تصحيح:',
+      req: { type: 'اختر نوع المصرِّح.', gestion: 'اختر نوع الإدارة.', college: 'اختر الكلية.', member: 'اختر الصفة.' },
+      memberGone: 'هذه الصفة لم تعد متاحة. اختر صفة أخرى.',
+      netT: 'انقطع الاتصال', netB: 'لم تُرسَل المسودة. اختياراتك محفوظة في هذه الصفحة.', retry: 'إعادة المحاولة',
+      reset: 'عُدّل {k}: أعد اختيار {l}.', undo: 'تراجع',
+      okT: 'أُنشئت المسودة', okB: 'سُجّل مصنَّفك كمسودة بهذا التصنيف. أضف الآن عنوانه وملفاته.',
+      open: 'فتح المسودة', another: 'التصريح بمصنَّف آخر', openToast: 'معاينة: الانتقال إلى صفحة المسودة.',
+      mStart: 'ابدأ بالنوع', mLeft: 'بقي: {l}', mReady: 'جاهز للإنشاء', mSteps: 'التصنيف',
+      chosen: '{k}: {v}.', and: ' و'
+    }
+  };
+  var t = function (path, vars) { var v = path.split('.').reduce(function (o, k) { return o && o[k]; }, T[lang]); v = v == null ? path : v; if (vars) Object.keys(vars).forEach(function (k) { v = v.split('{' + k + '}').join(vars[k]); }); return v; };
+
+  /* ============================== sample data (shape of classificationTree()) ============================== */
+  var M = function (id, fr, ar, dis) { return { id: id, n: [fr, ar], disabled: dis || null }; };
+  var COL = {
+    MUS: function (id) { return { id: id, code: 'MUS', ico: 'i-music', n: ['Musique', 'الموسيقى'], members: [M(id + 1, 'Auteur (paroles)', 'مؤلف كلمات'), M(id + 2, 'Compositeur', 'ملحّن'), M(id + 3, 'Auteur-compositeur', 'مؤلف وملحّن'), M(id + 4, 'Arrangeur', 'موزّع موسيقي'), M(id + 5, 'Adaptateur', 'مقتبِس')] }; },
+    LIT: function (id) { return { id: id, code: 'LIT', ico: 'i-book', n: ['Littérature', 'الأدب'], members: [M(id + 1, 'Écrivain', 'كاتب'), M(id + 2, 'Poète', 'شاعر'), M(id + 3, 'Traducteur', 'مترجم'), M(id + 4, 'Adaptateur', 'مقتبِس')] }; },
+    DRA: function (id) { return { id: id, code: 'DRA', ico: 'i-mask', n: ['Dramatique', 'المسرح'], members: [M(id + 1, 'Auteur dramatique', 'كاتب مسرحي'), M(id + 2, 'Adaptateur', 'مقتبِس'), M(id + 3, 'Chorégraphe', 'مصمّم رقص', ['Fermée aux nouvelles inscriptions', 'مغلقة أمام التسجيلات الجديدة'])] }; },
+    AUD: function (id, dis) { return { id: id, code: 'AUD', ico: 'i-film', n: ['Audiovisuel', 'السمعي البصري'], disabled: dis || null, members: [M(id + 1, 'Scénariste', 'كاتب سيناريو'), M(id + 2, 'Dialoguiste', 'كاتب حوار'), M(id + 3, 'Réalisateur', 'مخرج')] }; },
+    APL: function (id) { return { id: id, code: 'APL', ico: 'i-palette', n: ['Arts plastiques', 'الفنون التشكيلية'], members: [M(id + 1, 'Peintre', 'رسّام'), M(id + 2, 'Sculpteur', 'نحّات'), M(id + 3, 'Illustrateur', 'رسّام توضيحي'), M(id + 4, 'Calligraphe', 'خطّاط')] }; },
+    LOG: function (id) { return { id: id, code: 'LOG', ico: 'i-code', n: ['Logiciels et bases de données', 'البرمجيات وقواعد البيانات'], members: [] }; },
+    PHO: function (id) { return { id: id, code: 'PHO', ico: 'i-camera', n: ['Photographie', 'التصوير الفوتوغرافي'], members: [M(id + 1, 'Photographe', 'مصوّر')] }; }
+  };
+  var CINE = [['Acteur principal', 'ممثل رئيسي'], ['Second rôle', 'دور ثانوي'], ['Figurant', 'كومبارس'], ['Doubleur', 'مدبلج'], ['Voix off', 'صوت خارجي'], ['Cascadeur', 'بديل المشاهد الخطرة'], ['Présentateur', 'مقدّم'], ['Animateur', 'منشّط'], ['Humoriste', 'فكاهي'], ['Imitateur', 'مقلّد'], ['Narrateur', 'راوٍ'], ['Lecteur de livre audio', 'قارئ كتاب صوتي'], ['Chanteur de générique', 'مغنّي الشارة'], ['Danseur de clip', 'راقص في فيديو كليب'], ['Mannequin', 'عارض'], ['Marionnettiste', 'محرّك دمى'], ['Musicien à l’écran', 'عازف على الشاشة'], ['Magicien', 'ساحر'], ['Artiste de cirque', 'فنان سيرك'], ['Récitant', 'مُنشد'], ['Speaker radio', 'مذيع إذاعي']];
+  var TYPES = [
+    { id: 1, key: 'auteur', ico: 'i-pen', n: ['Auteur', 'مؤلف'], d: ['Vous avez créé l’oeuvre : texte, musique, image…', 'أنت من أبدع المصنَّف: نص، موسيقى، صورة…'],
+      colHint: ['Le domaine artistique de votre oeuvre.', 'المجال الفني لمصنَّفك.'], memHint: ['Votre rôle dans la création : paroles, musique, texte…', 'دورك في الإبداع: كلمات، لحن، نص…'],
+      gestions: [
+        { id: 11, ico: 'i-users', n: ['Gestion collective', 'الإدارة الجماعية'], d: ['L’ONDA gère vos droits et vous reverse les redevances.', 'يتولّى الديوان إدارة حقوقك ودفع العائدات لك.'], colleges: [COL.MUS(100), COL.LIT(110), COL.DRA(120), COL.AUD(130), COL.APL(140)] },
+        { id: 12, ico: 'i-user', n: ['Gestion individuelle', 'الإدارة الفردية'], d: ['Vous gérez vos droits vous-même ; l’ONDA enregistre l’oeuvre.', 'تدير حقوقك بنفسك، ويسجّل الديوان المصنَّف.'], colleges: [COL.MUS(200), COL.LIT(210), COL.AUD(230, ['Fermé aux nouveaux dépôts pour le moment', 'مغلق أمام الإيداعات الجديدة حاليًا']), COL.APL(240)] },
+        { id: 13, ico: 'i-shield', n: ['Simple protection', 'حماية بسيطة'], d: ['Preuve d’antériorité, sans gestion des droits.', 'إثبات الأسبقية دون إدارة الحقوق.'], colleges: [COL.MUS(300), COL.LIT(310), COL.LOG(320), COL.PHO(330)] }
+      ] },
+    { id: 2, key: 'editeur', ico: 'i-book', n: ['Éditeur', 'ناشر'], d: ['Vous éditez ou publiez l’oeuvre d’un auteur.', 'تنشر مصنَّف مؤلف أو تتولّى تحريره.'],
+      colHint: ['Le domaine de votre activité d’édition.', 'مجال نشاطك في النشر.'], memHint: ['Votre rôle dans l’édition de l’oeuvre.', 'دورك في نشر المصنَّف.'], gestions: [],
+      colleges: [{ id: 400, code: 'EDM', ico: 'i-music', n: ['Édition musicale', 'النشر الموسيقي'], members: [M(401, 'Éditeur original', 'ناشر أصلي'), M(402, 'Sous-éditeur', 'ناشر فرعي'), M(403, 'Co-éditeur', 'ناشر مشارك')] }] },
+    { id: 3, key: 'artiste', ico: 'i-mic', n: ['Artiste-interprète', 'فنان مؤدٍّ'], d: ['Vous interprétez l’oeuvre : chant, jeu, danse…', 'تؤدّي المصنَّف: غناء، تمثيل، رقص…'],
+      colHint: ['La discipline dans laquelle vous interprétez.', 'المجال الذي تؤدّي فيه.'], memHint: ['Votre rôle d’interprète.', 'دورك في الأداء.'], gestions: [],
+      colleges: [
+        { id: 500, code: 'IMU', ico: 'i-music', n: ['Musique', 'الموسيقى'], members: [M(501, 'Chanteur', 'مغنٍّ'), M(502, 'Choriste', 'مردِّد'), M(503, 'Musicien soliste', 'عازف منفرد'), M(504, 'Musicien d’orchestre', 'عازف في فرقة'), M(505, 'Chef d’orchestre', 'قائد أوركسترا')] },
+        { id: 510, code: 'ITH', ico: 'i-mask', n: ['Théâtre', 'المسرح'], members: [M(511, 'Comédien', 'ممثل مسرحي'), M(512, 'Conteur', 'حكواتي'), M(513, 'Mime', 'ممثل إيمائي'), M(514, 'Marionnettiste', 'محرّك دمى')] },
+        { id: 520, code: 'IDA', ico: 'i-dance', n: ['Danse', 'الرقص'], members: [M(521, 'Danseur soliste', 'راقص منفرد'), M(522, 'Danseur de troupe', 'راقص في فرقة'), M(523, 'Danseur traditionnel', 'راقص تقليدي'), M(524, 'Chorégraphe-interprète', 'مصمّم رقص مؤدٍّ'), M(525, 'Acrobate', 'بهلوان')] },
+        { id: 530, code: 'ICI', ico: 'i-film', n: ['Cinéma et audiovisuel', 'السينما والسمعي البصري'], members: CINE.map(function (p, i) { return M(531 + i, p[0], p[1]); }) }
+      ] },
+    { id: 4, key: 'producteur', ico: 'i-disc', n: ['Producteur', 'منتج'], d: ['Vous financez et fixez l’enregistrement.', 'تموّل التسجيل وتتولّى تثبيته.'],
+      colHint: ['Le type d’enregistrement que vous produisez.', 'نوع التسجيل الذي تنتجه.'], memHint: ['Votre rôle dans la production.', 'دورك في الإنتاج.'], gestions: [],
+      colleges: [
+        { id: 600, code: 'PHN', ico: 'i-disc', n: ['Phonogrammes', 'التسجيلات الصوتية'], members: [M(601, 'Producteur phonographique', 'منتج تسجيلات صوتية'), M(602, 'Co-producteur', 'منتج مشارك'), M(603, 'Label', 'علامة تسجيل')] },
+        { id: 610, code: 'VID', ico: 'i-film', n: ['Vidéogrammes', 'التسجيلات السمعية البصرية'], members: [M(611, 'Producteur audiovisuel', 'منتج سمعي بصري'), M(612, 'Co-producteur', 'منتج مشارك')] }
+      ] }
+  ];
+
+  /* ============================== state ============================== */
+  var ORDER = ['type', 'gestion', 'college', 'member'];
+  var sel = { type: null, gestion: null, college: null, member: null };
+  var open = 'type', lastOpen = null, autoNote = {}, editSnap = null;
+  var clientErr = null, serverErr = {}, netErr = false, sending = false, success = false;
+  var memberQuery = '', lastPointer = 0, pv = 'normal', advTimer = null;
+
+  var find = function (list, id) { return (list || []).filter(function (o) { return o.id === id; })[0] || null; };
+  var cur = {
+    type: function () { return find(TYPES, sel.type); },
+    gestion: function () { var ty = cur.type(); return ty ? find(ty.gestions, sel.gestion) : null; },
+    college: function () { return find(options('college'), sel.college); },
+    member: function () { var c = cur.college(); return c ? find(c.members, sel.member) : null; }
+  };
+  var needsGestion = function () { var ty = cur.type(); return !!(ty && ty.gestions.length); };
+  function options(k) {
+    var ty = cur.type();
+    if (k === 'type') return TYPES;
+    if (!ty) return [];
+    if (k === 'gestion') return ty.gestions;
+    if (k === 'college') { if (needsGestion()) { var g = cur.gestion(); return g ? g.colleges : []; } return ty.colleges; }
+    var c = cur.college(); return c ? c.members : [];
+  }
+  var optDisabled = function (k, o) { return !!o.disabled || (k === 'college' && !o.members.length); };
+  function ready(k) {
+    if (k === 'type') return true;
+    if (k === 'gestion') return !!sel.type;
+    if (k === 'college') return !!sel.type && (!needsGestion() || !!sel.gestion);
+    return !!sel.college;
+  }
+  function status(k) {
+    if (k === 'gestion') { if (!sel.type) return 'pending'; if (!needsGestion()) return 'skip'; }
+    if (sel[k] != null) return 'done';
+    return ready(k) ? 'todo' : 'locked';
+  }
+  var required = function () { return ORDER.filter(function (k) { return status(k) !== 'skip'; }); };
+  var missing = function () { return ORDER.filter(function (k) { var s = status(k); return s !== 'skip' && s !== 'done'; }).filter(function (k) { return !(k === 'gestion' && status(k) === 'pending'); }); };
+  var complete = function () { return !!sel.type && missing().length === 0; };
+  var valueName = function (k) { var o = cur[k](); return o ? L(o.n) : ''; };
+  var stepLabel = function (k) { return t('step.' + k); };
+  var joinList = function (arr) { return arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(lang === 'ar' ? '، ' : ', ') + t('and') + arr[arr.length - 1]; };
+
+  function setValue(k, id) {
+    if (sel[k] === id) return [];
+    var cleared = [], i = ORDER.indexOf(k);
+    sel[k] = id; autoNote[k] = false;
+    ORDER.slice(i + 1).forEach(function (d) { if (sel[d] != null) cleared.push(d); sel[d] = null; autoNote[d] = false; });
+    if (k === 'college' || i < 2) memberQuery = '';
+    delete serverErr[k]; cleared.forEach(function (d) { delete serverErr[d]; });
+    if (clientErr) { clientErr = missing(); if (!clientErr.length) clientErr = null; }
+    return cleared;
+  }
+  function nextOpen(after) {
+    var i = after ? ORDER.indexOf(after) + 1 : 0;
+    for (; i < ORDER.length; i++) { var k = ORDER[i], s = status(k);
+      if (s === 'skip' || s === 'done') continue;
+      if (s === 'todo') {
+        var en = options(k).filter(function (o) { return !optDisabled(k, o); });
+        if (en.length === 1 && options(k).length === 1) { setValue(k, en[0].id); autoNote[k] = true; continue; }   // single option: pick it, say so
+        return k;
+      }
+      return null;
+    }
+    return null;
+  }
+  function advance(k) {
+    clearTimeout(advTimer);
+    var was = open; open = nextOpen(k); editSnap = null;
+    var done = ORDER.filter(function (x) { return autoNote[x] && sel[x] != null; });
+    render();
+    var msg = t('chosen', { k: stepLabel(k), v: valueName(k) });
+    done.forEach(function (x) { if (ORDER.indexOf(x) > ORDER.indexOf(k)) msg += ' ' + t('chosen', { k: stepLabel(x), v: valueName(x) }); });
+    if (open) msg += ' ' + stepLabel(open) + '.'; else if (complete()) msg += ' ' + t('ready');
+    announce(msg);
+    focusStep(open || null);
+  }
+  function focusStep(k) {
+    requestAnimationFrame(function () {
+      if (!k) { var b = innerWidth < 1024 ? $('#mbar .btn') : $('#createBtn'); b && b.focus({ preventScroll: true }); var s = $('.sum'); s && s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      var el = $('#st-' + k); if (!el) return;
+      var r = el.querySelector('input:checked') || el.querySelector('.lsearch input') || el.querySelector('input:not(:disabled)');
+      r && r.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+  function announce(s) { var l = $('#live'); l.textContent = ''; setTimeout(function () { l.textContent = s; }, 30); }
+
+  /* ============================== render ============================== */
+  function render() {
+    if (success) { renderSuccess(); renderBar(); return; }
+    var h = '';
+    h += '<header class="ph"><div><nav class="crumbs" aria-label="' + (lang === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane') + '"><a href="#">' + t('crumb') + '</a>' + ico('i-chev-r', 'ico-sm flip-rtl') + '<span aria-current="page">' + t('crumbHere') + '</span></nav>'
+      + '<h1>' + t('h1') + '</h1><p>' + t('sub') + '</p></div></header>';
+    h += '<div class="layout"><section class="card lg" aria-labelledby="cardT">';
+    h += '<div class="card-h"><span class="chip-ico">' + ico('i-layers') + '</span><div><h2 id="cardT">' + t('cardT') + '</h2><p>' + t('cardS') + '</p></div></div>';
+    h += banners();
+    h += '<ol class="steps">' + ORDER.map(stepHTML).join('') + '</ol></section>';
+    h += summaryHTML() + '</div>';
+    $('#page').innerHTML = h;
+    lastOpen = open;
+    renderBar();
+  }
+  function banners() {
+    if (netErr) return '<div class="banner warn" role="alert" tabindex="-1" id="banner">' + ico('i-wifi-off') + '<div><b>' + t('netT') + '</b><p>' + t('netB') + '</p></div><button class="btn btn-ghost" type="button" data-retry>' + t('retry') + '</button></div>';
+    var list = [];
+    if (clientErr && clientErr.length) list = clientErr.map(function (k) { return [k, t('req.' + k)]; });
+    Object.keys(serverErr).forEach(function (k) { list.push([k, serverErr[k]]); });
+    if (!list.length) return '';
+    var lead = clientErr && clientErr.length ? t('errClient', { n: clientErr.length }) : t('errServer');
+    return '<div class="banner err" role="alert" tabindex="-1" id="banner">' + ico('i-alert') + '<div><b>' + t('errT') + '</b><p>' + lead + '</p><ul>'
+      + list.map(function (x) { return '<li><a href="#st-' + x[0] + '" data-goto="' + x[0] + '">' + stepLabel(x[0]) + '</a>' + (lang === 'ar' ? ': ' : ' : ') + esc(x[1]) + '</li>'; }).join('') + '</ul></div></div>';
+  }
+  function stepHTML(k, i) {
+    var s = status(k), isOpen = open === k && (s === 'todo' || s === 'done'), ty = cur.type();
+    var err = serverErr[k] || (clientErr && clientErr.indexOf(k) > -1 ? t('req.' + k) : '');
+    var cls = 'step s-' + s + (isOpen ? ' open' : '') + (err ? ' invalid' : '');
+    var num = s === 'done' && !isOpen ? ico('i-check', 'ico-sm') : s === 'skip' ? ico('i-skip', 'ico-sm') : String(i + 1);
+    var hint;
+    if (k === 'type' || (k === 'gestion' && s !== 'pending' && s !== 'skip')) hint = t('hint.' + k);
+    else if (k === 'gestion' && s === 'pending') hint = t('pendingGestion');
+    else if (k === 'gestion') hint = t('skipGestion', { t: L(ty.n) });
+    else if (s === 'locked') hint = t('locked', { p: stepLabel(ORDER[ORDER.indexOf(k) - 1] === 'gestion' && !needsGestion() ? 'type' : ORDER[ORDER.indexOf(k) - 1]) });
+    else hint = L(k === 'college' ? ty.colHint : ty.memHint);
+    var h = '<li class="' + cls + '" id="st-' + k + '"><div class="num" aria-hidden="true">' + num + '</div><div class="sb">';
+    h += '<div class="sh"><div class="tx"><h3 id="h-' + k + '" tabindex="-1">' + stepLabel(k) + '</h3><p class="hint" id="hint-' + k + '">' + esc(hint) + '</p></div>';
+    if (s === 'done' && !isOpen) h += '<span class="val"><span>' + esc(valueName(k)) + '</span></span>' + (autoNote[k] ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-edit="' + k + '"' + (sending ? ' disabled' : '') + '>' + ico('i-pencil', 'ico-sm') + t('edit') + '<span class="sr-only">' + (lang === 'ar' ? ': ' : ' : ') + stepLabel(k) + '</span></button>');
+    h += '</div>';
+    if (autoNote[k] && s === 'done') h += '<p class="auto">' + ico('i-sparkle', 'ico-sm') + t('auto') + '</p>';
+    if (isOpen) h += bodyHTML(k, err);
+    if (err) h += '<p class="ferr" id="err-' + k + '">' + ico('i-alert', 'ico-sm') + esc(err) + '</p>';
+    return h + '</div></li>';
+  }
+  function bodyHTML(k, err) {
+    var opts = options(k), list = k === 'member', h = '<div class="sbody' + (lastOpen !== open ? ' enter' : '') + '">';
+    var desc = 'hint-' + k + (err ? ' err-' + k : '');
+    h += '<fieldset class="fs" aria-labelledby="h-' + k + '" aria-describedby="' + desc + '"' + (sending ? ' disabled' : '') + '>';
+    if (list && opts.length > 8) {
+      h += '<div class="lsearch"><label class="fld">' + ico('i-search') + '<span class="sr-only">' + t('search') + '</span><input type="search" id="mq" value="' + esc(memberQuery) + '" placeholder="' + t('search') + '" autocomplete="off"></label>'
+        + '<span class="cnt" id="mqCount" aria-live="polite"></span></div>';
+    }
+    h += '<div class="opts' + (list ? ' list' : '') + (list && opts.length > 8 ? ' scroll' : '') + '" id="opts-' + k + '">';
+    h += opts.map(function (o) {
+      var dis = optDisabled(k, o), why = o.disabled ? L(o.disabled) : (k === 'college' && !o.members.length ? t('emptyCollege') : '');
+      var sub = k === 'type' ? L(o.d) : k === 'gestion' ? L(o.d) : '';
+      var tag = k === 'type' ? (o.gestions.length ? t('steps4') : t('steps3')) : k === 'college' ? '<bdi class="mono">' + o.code + '</bdi>' : '';
+      var inner = list ? '<span class="dot" aria-hidden="true"></span>' : '<span class="tile" aria-hidden="true">' + ico(o.ico) + '</span>';
+      inner += '<span class="ot"><b>' + esc(L(o.n)) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + (why ? '<small class="why">' + esc(why) + '</small>' : '') + (tag ? '<span class="tag">' + tag + '</span>' : '') + '</span>';
+      return '<label class="opt" data-q="' + esc(norm(L(o.n))) + '"><input type="radio" name="r-' + k + '" id="r-' + k + '-' + o.id + '" value="' + o.id + '"' + (sel[k] === o.id ? ' checked' : '') + (dis ? ' disabled' : '') + (err ? ' aria-invalid="true"' : '') + '>' + inner + '<span class="tick" aria-hidden="true">' + ico('i-check') + '</span></label>';
+    }).join('') + '</div>';
+    if (list && opts.length > 8) h += '<p class="nores" id="mqNone" hidden></p>';
+    h += '</fieldset><div class="sa"><button class="btn btn-primary btn-sm" type="button" data-next="' + k + '"' + (sel[k] == null || sending ? ' disabled' : '') + '>' + t('cont') + ico('i-arrow', 'ico-sm flip-rtl') + '</button>'
+      + (editSnap ? '<button class="btn btn-ghost btn-sm" type="button" data-cancel>' + t('cancel') + '</button>' : '') + '<span class="kh">' + t('enter') + '</span></div>';
+    return h + '</div>';
+  }
+  function summaryHTML() {
+    var rows = ORDER.map(function (k) {
+      var s = status(k), v = s === 'done' ? esc(valueName(k)) : s === 'skip' ? t('notReq') : s === 'pending' ? t('dependsType') : t('toChoose');
+      var ok = s === 'done';
+      return '<div class="row"><span class="st' + (ok ? ' ok' : '') + '">' + (ok ? ico('i-check') : s === 'skip' ? ico('i-skip') : '') + '</span><div><dt>' + stepLabel(k) + '</dt><dd class="' + (ok ? '' : 'empty') + '">' + v + '</dd></div>'
+        + (ok && !autoNote[k] && !sending ? '<button class="linkbtn" type="button" data-edit="' + k + '">' + t('edit') + '<span class="sr-only">' + (lang === 'ar' ? ': ' : ' : ') + stepLabel(k) + '</span></button>' : '<span></span>') + '</div>';
+    }).join('');
+    var mis = missing(), st;
+    if (!sel.type) st = '<p class="status">' + t('start') + '</p>';
+    else if (mis.length) st = '<p class="status">' + t('missing', { l: joinList(mis.map(stepLabel)) }) + '</p>';
+    else st = '<p class="status ready">' + t('ready') + '</p>';
+    return '<aside class="sum card lg" aria-labelledby="sumT"><h2 id="sumT">' + t('sumT') + '</h2><dl>' + rows + '</dl>' + st
+      + '<p class="lock">' + ico('i-lock', 'ico-sm') + '<span>' + t('lock') + '</span></p>'
+      + '<button class="btn btn-primary" type="button" id="createBtn" data-create' + (sending ? ' disabled aria-busy="true"' : '') + '>' + (sending ? '<span class="spin" aria-hidden="true"></span>' + t('creating') : ico('i-file') + t('create')) + '</button>'
+      + '<p class="nextup">' + ico('i-info', 'ico-sm') + '<span>' + t('next') + '</span></p></aside>';
+  }
+  function renderBar() {
+    var b = $('#mbar');
+    if (success) { b.innerHTML = ''; b.style.display = 'none'; return; }
+    b.style.display = '';
+    var mis = missing(), txt = !sel.type ? t('mStart') : mis.length ? t('mLeft', { l: joinList(mis.map(stepLabel)) }) : t('mReady');
+    b.innerHTML = '<div class="mt"><b>' + t('mSteps') + '</b>' + txt + '</div><button class="btn btn-primary" type="button" data-create' + (sending ? ' disabled aria-busy="true"' : '') + '>' + (sending ? '<span class="spin" aria-hidden="true"></span>' + t('creating') : t('create')) + '</button>';
+  }
+  function renderSuccess() {
+    var path = ORDER.filter(function (k) { return sel[k] != null; }).map(function (k) { return '<span>' + esc(valueName(k)) + '</span>'; }).join('');
+    $('#page').innerHTML = '<header class="ph"><div><nav class="crumbs" aria-label="' + (lang === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane') + '"><a href="#">' + t('crumb') + '</a>' + ico('i-chev-r', 'ico-sm flip-rtl') + '<span aria-current="page">' + t('crumbHere') + '</span></nav><h1>' + t('h1') + '</h1></div></header>'
+      + '<section class="card lg done-card" aria-labelledby="okT"><div class="big">' + ico('i-check') + '</div><h2 id="okT" tabindex="-1">' + t('okT') + '</h2><p>' + t('okB') + '</p><div class="path">' + path + '</div>'
+      + '<div class="acts"><button class="btn btn-primary" type="button" data-openDraft>' + t('open') + ico('i-arrow', 'ico-sm flip-rtl') + '</button><button class="btn btn-ghost" type="button" data-another>' + t('another') + '</button></div></section>';
+    requestAnimationFrame(function () { $('#okT').focus(); });
+  }
+
+  /* ---------- search (accent- and Arabic-letter-insensitive, label only — never the id) ---------- */
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[’'-]/g, ' ').trim(); }
+  function applySearch() {
+    var box = $('#opts-member'), inp = $('#mq'); if (!box || !inp) return;
+    var q = norm(inp.value), labels = $$('.opt', box), n = 0;
+    labels.forEach(function (l) { var hit = !q || l.dataset.q.indexOf(q) > -1; l.hidden = !hit; if (hit) n++; });
+    $('#mqCount').textContent = q ? t('nFound', { n: n, t: labels.length }) : t('nOpts', { n: labels.length });
+    var none = $('#mqNone'); none.hidden = n > 0; none.textContent = t('noRes', { q: inp.value });
+  }
+
+  /* ============================== events ============================== */
+  document.addEventListener('pointerdown', function () { lastPointer = Date.now(); }, true);
+  $('#page').addEventListener('change', function (e) {
+    var r = e.target; if (r.type !== 'radio') return;
+    var k = r.name.slice(2), id = +r.value, before = JSON.parse(JSON.stringify(sel)), beforeAuto = JSON.parse(JSON.stringify(autoNote));
+    var cleared = setValue(k, id);
+    if (cleared.length) {
+      var snap = editSnap || { sel: before, auto: beforeAuto };
+      toast(t('reset', { k: stepLabel(k), l: joinList(cleared.filter(function (d) { return status(d) !== 'skip'; }).map(stepLabel)) }), function () { sel = snap.sel; autoNote = snap.auto; open = null; editSnap = null; render(); announce(t('ready')); });
+    }
+    render();
+    var again = $('#r-' + k + '-' + id); again && again.focus({ preventScroll: true });
+    if (Date.now() - lastPointer < 800) advTimer = setTimeout(function () { advance(k); }, 260);
+  });
+  $('#page').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.type === 'radio' && e.target.checked) { e.preventDefault(); advance(e.target.name.slice(2)); }
+    if (e.key === 'Escape' && e.target.id === 'mq' && e.target.value) { e.preventDefault(); e.target.value = ''; memberQuery = ''; applySearch(); }
+  });
+  $('#page').addEventListener('input', function (e) { if (e.target.id === 'mq') { memberQuery = e.target.value; applySearch(); } });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button, a'); if (!b) return;
+    if (b.dataset.next) advance(b.dataset.next);
+    else if (b.dataset.edit) { clearTimeout(advTimer); editSnap = { sel: JSON.parse(JSON.stringify(sel)), auto: JSON.parse(JSON.stringify(autoNote)) }; open = b.dataset.edit; render(); focusStep(open); }
+    else if ('cancel' in b.dataset) { sel = editSnap.sel; autoNote = editSnap.auto; var k = open; editSnap = null; open = nextOpen(null); render(); var eb = $('[data-edit="' + k + '"]'); eb && eb.focus(); }
+    else if (b.dataset.goto) { e.preventDefault(); var g = b.dataset.goto; if (status(g) === 'todo' || status(g) === 'done') { open = g; render(); } focusStep(g); }
+    else if ('create' in b.dataset) create();
+    else if ('retry' in b.dataset) { netErr = false; submit(); }
+    else if ('opendraft' in b.dataset) toast(t('openToast'));
+    else if ('another' in b.dataset) { resetAll(); render(); focusStep('type'); }
+  });
+  function create() {
+    if (!complete()) { clientErr = missing().length ? missing() : ['type']; open = clientErr[0]; render(); requestAnimationFrame(function () { var bn = $('#banner'); bn && bn.focus(); bn && bn.scrollIntoView({ block: 'center', behavior: 'smooth' }); }); return; }
+    clientErr = null; submit();
+  }
+  function submit() {
+    sending = true; open = null; render();
+    if (pv === 'sending') return;   // preview: stay in the sending state
+    setTimeout(function () {
+      sending = false;
+      if (pv === 'error') { serverErr = { member: t('memberGone') }; open = 'member'; render(); focusBanner(); return; }
+      if (pv === 'network') { netErr = true; render(); focusBanner(); return; }
+      success = true; render(); toast(t('okT'));
+    }, 1300);
+  }
+  function focusBanner() { requestAnimationFrame(function () { var bn = $('#banner'); bn && bn.focus(); }); }
+  function resetAll() { sel = { type: null, gestion: null, college: null, member: null }; open = 'type'; autoNote = {}; editSnap = null; clientErr = null; serverErr = {}; netErr = false; sending = false; success = false; memberQuery = ''; }
+
+  /* ---------- toast ---------- */
+  function toast(msg, undo) {
+    var el = document.createElement('div'); el.className = 'toast'; el.dir = root.dir; el.lang = lang; el.innerHTML = '<span>' + esc(msg) + '</span>';
+    if (undo) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t('undo'); b.onclick = function () { undo(); el.remove(); }; el.appendChild(b); }
+    $('#toasts').appendChild(el); setTimeout(function () { el.remove(); }, undo ? 7000 : 3200);
+  }
+
+  /* ---------- preview bar ---------- */
+  function prefill() { sel = { type: 1, gestion: 11, college: 100, member: 102 }; open = null; autoNote = {}; }
+  function setPv(s) {
+    pv = s; resetAll();
+    if (s !== 'normal') prefill();
+    if (s === 'sending') sending = true;
+    if (s === 'error') { serverErr = { member: t('memberGone') }; open = 'member'; }
+    if (s === 'network') netErr = true;
+    renderChrome(); render();
+  }
+  function renderChrome() {
+    $('#stateSeg').setAttribute('aria-label', lang === 'ar' ? 'الحالة' : 'État');
+    $('#stateSeg').innerHTML = ['normal', 'sending', 'error', 'network'].map(function (s) { return '<button type="button" data-pv="' + s + '" aria-pressed="' + (s === pv) + '">' + t('states.' + s) + '</button>'; }).join('');
+    $('#pvNote').textContent = t('preview');
+    $('#themeBtn').setAttribute('aria-label', t('theme')); $('#langBtn').setAttribute('aria-label', t('langBtn')); $('#wallLbl').setAttribute('aria-label', t('wall')); $('#wallLbl').title = t('wall');
+    document.title = t('crumbHere') + ' — ONDA Storage';
+  }
+  $('#stateSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-pv]'); if (b) setPv(b.dataset.pv); });
+  $('#themeBtn').addEventListener('click', function () {
+    var dark = root.classList.contains('dark') || (!root.classList.contains('light') && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.classList.remove('light', 'dark'); root.classList.add(dark ? 'light' : 'dark'); store.set('appearance', dark ? 'light' : 'dark');
+  });
+  $('#langBtn').addEventListener('click', function () {
+    lang = lang === 'fr' ? 'ar' : 'fr'; root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; store.set('onda-oc-lang', lang);
+    if (serverErr.member) serverErr.member = t('memberGone');
+    renderChrome(); render(); if (open === 'member') applySearch();
+  });
+  $('#wallInput').addEventListener('change', function () { var f = this.files && this.files[0]; if (!f) return; document.body.style.setProperty('--wall-img', 'url("' + URL.createObjectURL(f) + '")'); document.body.classList.add('wall'); });
+
+  // re-run search counter after every render that shows the member list
+  var _render = render; render = function () { _render(); applySearch(); };
+  renderChrome(); render();
+})();
+</script>
+</body>
+</html>

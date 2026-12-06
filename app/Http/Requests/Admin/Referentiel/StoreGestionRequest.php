@@ -33,7 +33,7 @@ final class StoreGestionRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('referentiel.gestions.create') === true;
     }
 
     protected function prepareForValidation(): void

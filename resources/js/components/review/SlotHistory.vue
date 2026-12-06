@@ -62,7 +62,7 @@ const TONES: Record<HistoryEvent['kind'], string> = {
 <template>
     <Collapsible
         v-if="events.length > 0"
-        class="rounded-lg border border-border/70"
+        class="rounded-lg border border-(--lg-line) bg-(--lg-soft)"
         data-testid="slot-history"
     >
         <CollapsibleTrigger
@@ -99,7 +99,7 @@ const TONES: Record<HistoryEvent['kind'], string> = {
                         </p>
                         <p
                             v-if="event.reason"
-                            class="mt-0.5 rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 whitespace-pre-line text-foreground"
+                            class="mt-0.5 rounded border-s-2 border-destructive/40 bg-(--lg-soft) px-2 py-1 [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
                         >
                             <bdi dir="auto">{{ event.reason }}</bdi>
                         </p>

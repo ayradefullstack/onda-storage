@@ -1,56 +1,43 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import {
-    ArrowLeft,
-    ArrowRight,
-    BadgeCheck,
-    Check,
-    FileUp,
-    Landmark,
-    ListChecks,
-    Scale,
-    Shield,
-    ShieldCheck,
-    Sparkles,
-    UserRound,
-} from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { CircleAlert, Layers, WifiOff } from '@lucide/vue';
+import { useMediaQuery } from '@vueuse/core';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import OeuvreController from '@/actions/App/Http/Controllers/Author/OeuvreController';
 import type {
     ClassificationSelection,
     ClassificationTree,
 } from '@/components/oeuvre/cascade';
+import { EMPTY_SELECTION, toPayload } from '@/components/oeuvre/cascade';
+import ClassificationStepper from '@/components/oeuvre/ClassificationStepper.vue';
+import ClassificationSummary from '@/components/oeuvre/ClassificationSummary.vue';
+import type { SummaryRow } from '@/components/oeuvre/ClassificationSummary.vue';
+import type { StepKey } from '@/components/oeuvre/stepper';
 import {
-    EMPTY_SELECTION,
-    findCollege,
-    findGestion,
-    findMember,
-    findType,
-    isSelectionComplete,
-    toPayload,
-} from '@/components/oeuvre/cascade';
-import ClassificationCascade from '@/components/oeuvre/ClassificationCascade.vue';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+    STEP_FIELD,
+    STEP_KEYS,
+    chosenOption,
+    missingSteps,
+    optionsFor,
+    statusOf,
+} from '@/components/oeuvre/stepper';
+import { useClassificationStepper } from '@/components/oeuvre/useClassificationStepper';
+import type {
+    Announcement,
+    FocusTarget,
+} from '@/components/oeuvre/useClassificationStepper';
 import Spinner from '@/components/ui/spinner/Spinner.vue';
 import { silent } from '@/composables/useGlobalLoader';
-import { create, index } from '@/routes/oeuvres';
+import { prefersReducedMotion } from '@/composables/useReducedMotion';
+import { useUploadQueue } from '@/composables/useUploadQueue';
+import { index } from '@/routes/oeuvres';
 
 const props = defineProps<{
     classification: ClassificationTree;
 }>();
 
-const { t, locale } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.oeuvres', href: index() },
-            { title: 'oeuvres.create.title', href: create() },
-        ],
-    },
-});
+const { t, te, locale } = useI18n();
 
 const form = useForm<ClassificationSelection>({ ...EMPTY_SELECTION });
 
@@ -69,410 +56,553 @@ const selection = computed<ClassificationSelection>({
     },
 });
 
-const complete = computed(() =>
-    isSelectionComplete(props.classification, selection.value),
-);
+const label = (step: StepKey): string => t(`oeuvres.classification.${step}`);
 
-const chosenType = computed(() =>
-    findType(props.classification, form.register_type_id),
-);
-
-const isAuteur = computed(() => chosenType.value?.is_auteur === true);
-
-const totalSteps = computed(() => (isAuteur.value ? 4 : 3));
-
-const completedSteps = computed(() => {
-    let count = 0;
-
-    if (form.register_type_id !== null) {
-        count++;
-    }
-
-    if (isAuteur.value && form.type_gestion_id !== null) {
-        count++;
-    }
-
-    if (form.register_type_college_id !== null) {
-        count++;
-    }
-
-    if (form.register_type_member_id !== null) {
-        count++;
-    }
-
-    return count;
-});
-
-const progressPercent = computed(() => {
-    return Math.round((completedSteps.value / totalSteps.value) * 100);
-});
-
-/** The chosen path, for a glance before submitting. */
-const summary = computed(() => {
-    const type = chosenType.value;
-    const gestion = type?.is_auteur
-        ? findGestion(type, form.type_gestion_id)
-        : undefined;
-    const college = findCollege(
-        type,
-        type?.is_auteur ? form.type_gestion_id : null,
-        form.register_type_college_id,
+const listOf = (steps: StepKey[]): string =>
+    new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(
+        steps.map(label),
     );
 
-    return {
-        type,
-        gestion,
-        college,
-        member: findMember(college, form.register_type_member_id),
-    };
+// --- sending -------------------------------------------------------------
+
+/** A send that came back without a verdict on the choices. */
+type Failure =
+    { kind: 'uncertain' } | { kind: 'expired' } | { kind: 'rejected' };
+
+/** True from the click until the visit settles; blocks a second send. */
+const sending = ref(false);
+const failure = ref<Failure | null>(null);
+/** The steps reported missing by the last "Create" on an incomplete form. */
+const marked = ref<StepKey[]>([]);
+const root = ref<HTMLElement | null>(null);
+const announcement = ref('');
+
+const scrollBehavior = (): ScrollBehavior =>
+    prefersReducedMotion() ? 'auto' : 'smooth';
+
+function query(selector: string): HTMLElement | null {
+    // The bottom bar is teleported to <body>, outside `root`.
+    return document.querySelector<HTMLElement>(selector);
+}
+
+async function focusOn(target: FocusTarget): Promise<void> {
+    await nextTick();
+
+    if ('create' in target) {
+        const button = query('[data-testid="create-draft"]');
+        button?.focus({ preventScroll: true });
+        button?.scrollIntoView?.({
+            block: 'nearest',
+            behavior: scrollBehavior(),
+        });
+
+        return;
+    }
+
+    if ('edit' in target) {
+        (
+            query(`[data-testid="step-edit-${target.edit}"]`) ??
+            query(`#ocr-label-${target.edit}`)
+        )?.focus();
+
+        return;
+    }
+
+    const step = query(`#ocr-step-${target.step}`);
+    const control =
+        step?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+        step?.querySelector<HTMLElement>('input[type="search"]') ??
+        step?.querySelector<HTMLElement>(
+            'input[type="radio"]:not(:disabled)',
+        ) ??
+        query(`#ocr-label-${target.step}`);
+
+    control?.focus({ preventScroll: true });
+    step?.scrollIntoView?.({ block: 'nearest', behavior: scrollBehavior() });
+}
+
+async function focusAlert(): Promise<void> {
+    await nextTick();
+
+    const alert = root.value?.querySelector<HTMLElement>('[data-alert]');
+    alert?.focus({ preventScroll: true });
+    alert?.scrollIntoView?.({ block: 'center', behavior: scrollBehavior() });
+}
+
+async function announce(message: string): Promise<void> {
+    // Emptied first so the same sentence is read again.
+    announcement.value = '';
+    await nextTick();
+    announcement.value = message;
+}
+
+const chosenText = (step: StepKey): string =>
+    t('oeuvres.create.announce.chosen', {
+        step: label(step),
+        value:
+            chosenOption(props.classification, selection.value, step)?.name ??
+            '',
+    });
+
+function onAnnounce(event: Announcement): void {
+    if (event.kind === 'undone') {
+        void announce(t('oeuvres.create.announce.undone'));
+
+        return;
+    }
+
+    const parts = event.chosen.map(chosenText);
+
+    if (event.open !== null) {
+        parts.push(
+            t('oeuvres.create.announce.next', { step: label(event.open) }),
+        );
+    } else if (missing.value.length === 0) {
+        parts.push(t('oeuvres.create.progress.ready'));
+    }
+
+    void announce(parts.join(' '));
+}
+
+const stepper = useClassificationStepper({
+    tree: () => props.classification,
+    selection,
+    locked: () => sending.value,
+    onCorrected: (steps) => {
+        steps.forEach((step) => form.clearErrors(STEP_FIELD[step]));
+        marked.value = marked.value.filter(
+            (step) =>
+                !steps.includes(step) ||
+                selection.value[STEP_FIELD[step]] === null,
+        );
+    },
+    onFocus: (target) => void focusOn(target),
+    onAnnounce,
 });
 
-function submit(): void {
+const { open, auto, undo, undoPending, canCancel } = stepper;
+
+const missing = computed(() =>
+    missingSteps(props.classification, selection.value),
+);
+
+/** Server messages are translation keys; anything else is shown as sent. */
+const translated = (message: string): string =>
+    te(message) ? t(message) : message;
+
+/** The client's reason a step blocks the draft, in the server's own words. */
+function requiredMessage(step: StepKey): string {
+    const picked = chosenOption(props.classification, selection.value, step);
+
+    if (picked?.disabled) {
+        return t(
+            step === 'type'
+                ? 'oeuvres.classification.errors.typeInvalid'
+                : 'oeuvres.classification.errors.collegeUnavailable',
+        );
+    }
+
+    return t(`oeuvres.classification.errors.${step}Required`);
+}
+
+const errors = computed(() => {
+    const result: Partial<Record<StepKey, string>> = {};
+
+    for (const step of STEP_KEYS) {
+        const server = form.errors[STEP_FIELD[step]];
+
+        if (server) {
+            result[step] = translated(server);
+        } else if (
+            marked.value.includes(step) &&
+            missing.value.includes(step)
+        ) {
+            result[step] = requiredMessage(step);
+        }
+    }
+
+    return result;
+});
+
+const errorSteps = computed(() =>
+    STEP_KEYS.filter((step) => errors.value[step] !== undefined),
+);
+
+const fromServer = computed(() =>
+    STEP_KEYS.some((step) => Boolean(form.errors[STEP_FIELD[step]])),
+);
+
+/** A link in the error summary: a skipped row is fixed from the type. */
+function goTo(step: StepKey): void {
+    const status = statusOf(props.classification, selection.value, step);
+
+    stepper.openStep(status === 'skipped' ? 'type' : step);
+}
+
+function settle(next: Failure): void {
+    sending.value = false;
+    failure.value = next;
+    stepper.resume();
+    void focusAlert();
+}
+
+function create(): void {
+    if (sending.value) {
+        return;
+    }
+
+    stepper.stopTimer();
+    failure.value = null;
+
+    if (missing.value.length > 0) {
+        marked.value = [...missing.value];
+        stepper.openStep(missing.value[0], false);
+        void focusAlert();
+
+        return;
+    }
+
+    sending.value = true;
+    marked.value = [];
+    form.clearErrors();
+    stepper.freeze();
+
     form.transform(() => toPayload(props.classification, selection.value)).post(
         OeuvreController.store.url(),
+        {
+            // No global loader: its "Retry" would send this POST again.
+            ...silent(),
+            preserveScroll: 'errors',
+            onError: (received) => {
+                sending.value = false;
+
+                const first = STEP_KEYS.find(
+                    (step) => STEP_FIELD[step] in received,
+                );
+
+                if (first === undefined) {
+                    settle({ kind: 'rejected' });
+
+                    return;
+                }
+
+                stepper.resume();
+                goTo(first);
+                void focusAlert();
+            },
+            // Returning false keeps Inertia from covering the form with
+            // the raw error response.
+            onHttpException: (response) => {
+                if (response.status === 419) {
+                    settle({ kind: 'expired' });
+                } else {
+                    // A 5xx can follow a draft that was already saved.
+                    settle({
+                        kind: response.status >= 500 ? 'uncertain' : 'rejected',
+                    });
+                }
+
+                return false;
+            },
+            onNetworkError: () => {
+                settle({ kind: 'uncertain' });
+
+                return false;
+            },
+            onCancel: () => settle({ kind: 'uncertain' }),
+            onFinish: () => {
+                sending.value = false;
+            },
+        },
     );
 }
 
+function reloadPage(): void {
+    window.location.reload();
+}
+
+// --- summary ---------------------------------------------------------------
+
+const rows = computed<SummaryRow[]>(() =>
+    STEP_KEYS.map((key) => {
+        const status = statusOf(props.classification, selection.value, key);
+        const picked =
+            status === 'done'
+                ? chosenOption(props.classification, selection.value, key)
+                : undefined;
+
+        return {
+            key,
+            status,
+            value: picked?.name ?? null,
+            code: picked?.code,
+            invalid: errors.value[key] !== undefined,
+            editable:
+                status === 'done' &&
+                optionsFor(props.classification, selection.value, key).length >
+                    1,
+        };
+    }),
+);
+
+// A choice the server refused still looks answered here: it is not "ready".
+const ready = computed(() => missing.value.length === 0 && !fromServer.value);
+const started = computed(() => selection.value.register_type_id !== null);
+
+const sentence = computed(() => {
+    if (fromServer.value) {
+        return t('oeuvres.create.progress.fix', {
+            steps: listOf(errorSteps.value),
+        });
+    }
+
+    if (ready.value) {
+        return t('oeuvres.create.progress.ready');
+    }
+
+    return started.value
+        ? t('oeuvres.create.progress.missing', {
+              steps: listOf(missing.value),
+          })
+        : t('oeuvres.create.progress.start');
+});
+
+const barText = computed(() => {
+    if (fromServer.value) {
+        return t('oeuvres.create.bar.fix', {
+            steps: listOf(errorSteps.value),
+        });
+    }
+
+    if (ready.value) {
+        return t('oeuvres.create.bar.ready');
+    }
+
+    return started.value
+        ? t('oeuvres.create.bar.left', { steps: listOf(missing.value) })
+        : t('oeuvres.create.bar.start');
+});
+
+// --- layout ----------------------------------------------------------------
+
+/** Exactly one "Create draft" button exists: in the summary or in the bar. */
+const desktop = useMediaQuery('(min-width: 1024px)');
+const mounted = ref(false);
+const uploads = useUploadQueue();
+/** The upload progress strip sits at the very bottom while files move. */
+const uploading = computed(() =>
+    uploads.files.value.some((file) => file.status !== 'completed'),
+);
+
+onMounted(() => {
+    mounted.value = true;
+
+    if (auto.value.length > 0) {
+        void announce(auto.value.map(chosenText).join(' '));
+    }
+});
+
+watch(
+    () => props.classification,
+    () => stepper.treeChanged(),
+);
+
 // Names are localised server-side; after a client-side language switch,
-// refetch just the tree so option labels follow.
+// refetch just the tree so option labels follow. A newer switch cancels the
+// reload still in flight, so an older language cannot land last.
+let reloading: { cancel: () => void } | null = null;
+
 watch(locale, () => {
-    router.reload(silent({ only: ['classification'] }));
+    reloading?.cancel();
+    router.reload(
+        silent({
+            only: ['classification'],
+            onCancelToken: (token: { cancel: () => void }) => {
+                reloading = token;
+            },
+        }),
+    );
 });
 </script>
 
 <template>
     <Head :title="t('oeuvres.create.title')" />
 
-    <div class="mx-auto w-full max-w-5xl space-y-8 p-4 sm:p-6 lg:p-8">
-        <!-- Top Hero Header -->
-        <div class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div
-                    class="inline-flex items-center gap-2 rounded-full border border-onda-blue-500/20 bg-onda-blue-500/10 px-3 py-1 text-xs font-medium text-onda-blue-700 dark:text-onda-blue-300"
-                >
-                    <Sparkles class="size-3.5" />
-                    <span>ONDA • Espace Auteur & Dépôt Légal</span>
-                </div>
-
-                <Link
-                    :href="index()"
-                    class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                    <ArrowLeft class="size-3.5 rtl:rotate-180" />
-                    <span>Retour à la liste des oeuvres</span>
-                </Link>
+    <div ref="root" class="ocr-page" :class="{ 'has-uploads': uploading }">
+        <header class="odt-head">
+            <div class="min-w-0">
+                <h1 class="odt-title">{{ t('oeuvres.create.heading') }}</h1>
+                <p class="odt-subtitle">{{ t('oeuvres.create.subtitle') }}</p>
             </div>
+        </header>
 
-            <div
-                class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"
+        <div class="ocr-layout">
+            <section
+                class="ocr-card glass-strong"
+                aria-labelledby="ocr-card-title"
             >
-                <div>
-                    <h1
-                        class="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-                    >
-                        {{ t('oeuvres.create.title') }}
-                    </h1>
-                    <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-                        {{ t('oeuvres.create.subtitle') }}
-                    </p>
-                </div>
-
-                <!-- Step Progress Badge -->
-                <div class="mt-3 flex items-center gap-3 sm:mt-0">
-                    <div class="text-end">
-                        <span class="text-xs font-semibold text-foreground">
-                            {{ completedSteps }} / {{ totalSteps }} étapes
-                        </span>
-                        <div class="text-[11px] text-muted-foreground">
-                            {{ complete ? 'Prêt pour le dépôt' : 'En cours' }}
-                        </div>
-                    </div>
-                    <div
-                        class="relative flex size-10 items-center justify-center rounded-full border border-border bg-card shadow-xs"
-                    >
-                        <span
-                            class="text-xs font-bold text-onda-blue-600 dark:text-onda-blue-400"
-                        >
-                            {{ progressPercent }}%
-                        </span>
+                <div class="ocr-card-head">
+                    <span class="ocr-chip" aria-hidden="true">
+                        <Layers class="size-5" />
+                    </span>
+                    <div>
+                        <h2 id="ocr-card-title">
+                            {{ t('oeuvres.create.cardTitle') }}
+                        </h2>
+                        <p>{{ t('oeuvres.create.cardSubtitle') }}</p>
                     </div>
                 </div>
-            </div>
 
-            <!-- Global Progress Bar -->
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                    class="h-full bg-gradient-to-r from-onda-blue-600 to-onda-teal-500 transition-all duration-500 ease-out"
-                    :style="{ width: `${progressPercent}%` }"
-                />
-            </div>
-        </div>
-
-        <!-- Main Workspace (Grid layout) -->
-        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-            <!-- Left Column: Progressive Stepper Cascade (7 cols) -->
-            <div class="space-y-6 lg:col-span-7 xl:col-span-7">
-                <Card class="border-border/80 shadow-onda-card">
-                    <CardContent class="p-5 sm:p-6">
-                        <form class="space-y-6" @submit.prevent="submit">
-                            <!-- Progressive Classification Stepper -->
-                            <ClassificationCascade
-                                v-model="selection"
-                                :tree="classification"
-                                :errors="form.errors"
-                            />
-
-                            <!-- Help Callout -->
-                            <div
-                                class="flex items-start gap-3 rounded-xl border border-onda-blue-500/20 bg-onda-blue-500/5 p-4 text-xs text-muted-foreground"
-                            >
-                                <Shield
-                                    class="mt-0.5 size-4 shrink-0 text-onda-blue-600 dark:text-onda-blue-400"
-                                />
-                                <div>
-                                    <span class="font-medium text-foreground"
-                                        >Garantie juridique ONDA :</span
-                                    >
-                                    Chaque choix détermine précisément les
-                                    pièces requises et garantit l'opposabilité
-                                    légale de votre certificat de dépôt sous
-                                    l'Ordonnance 03-05.
-                                </div>
-                            </div>
-                        </form>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <!-- Right Column: Sticky Summary & Action Card (5 cols) -->
-            <div
-                class="space-y-6 lg:sticky lg:top-6 lg:col-span-5 xl:col-span-5"
-            >
-                <Card class="overflow-hidden border-border/80 shadow-onda-card">
-                    <div
-                        class="border-b border-border/80 bg-muted/30 px-5 py-4"
-                    >
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <ListChecks
-                                    class="size-4 text-onda-blue-600 dark:text-onda-blue-400"
-                                />
-                                <h2
-                                    class="text-sm font-semibold tracking-tight text-foreground"
-                                >
-                                    {{ t('oeuvres.create.summaryTitle') }}
-                                </h2>
-                            </div>
-
-                            <span
-                                v-if="complete"
-                                class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
-                            >
-                                <Check class="size-3" />
-                                Complet
-                            </span>
-                            <span
-                                v-else
-                                class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
-                            >
-                                <span
-                                    class="size-1.5 animate-pulse rounded-full bg-amber-500"
-                                />
-                                En attente
-                            </span>
-                        </div>
-                    </div>
-
-                    <CardContent class="space-y-5 p-5">
-                        <!-- Path Recap List -->
-                        <div class="space-y-3">
-                            <!-- Type -->
-                            <div
-                                class="flex items-center justify-between gap-3 text-xs"
-                            >
-                                <div
-                                    class="flex items-center gap-2 text-muted-foreground"
-                                >
-                                    <UserRound class="size-3.5" />
-                                    <span>{{
-                                        t('oeuvres.classification.type')
-                                    }}</span>
-                                </div>
-                                <span
-                                    v-if="summary.type"
-                                    class="font-semibold text-foreground"
-                                >
-                                    <bdi dir="auto">{{
-                                        summary.type.name
-                                    }}</bdi>
-                                </span>
-                                <span
-                                    v-else
-                                    class="text-muted-foreground/60 italic"
-                                    >Non sélectionné</span
-                                >
-                            </div>
-
-                            <!-- Gestion (Auteur only) -->
-                            <div
-                                v-if="isAuteur"
-                                class="flex items-center justify-between gap-3 text-xs"
-                            >
-                                <div
-                                    class="flex items-center gap-2 text-muted-foreground"
-                                >
-                                    <Scale class="size-3.5" />
-                                    <span>{{
-                                        t('oeuvres.classification.gestion')
-                                    }}</span>
-                                </div>
-                                <span
-                                    v-if="summary.gestion"
-                                    class="font-semibold text-foreground"
-                                >
-                                    <bdi dir="auto">{{
-                                        summary.gestion.name
-                                    }}</bdi>
-                                </span>
-                                <span
-                                    v-else
-                                    class="text-muted-foreground/60 italic"
-                                    >Non sélectionné</span
-                                >
-                            </div>
-
-                            <!-- College -->
-                            <div
-                                class="flex items-center justify-between gap-3 text-xs"
-                            >
-                                <div
-                                    class="flex items-center gap-2 text-muted-foreground"
-                                >
-                                    <Landmark class="size-3.5" />
-                                    <span>{{
-                                        t('oeuvres.classification.college')
-                                    }}</span>
-                                </div>
-                                <div
-                                    v-if="summary.college"
-                                    class="flex items-center gap-1.5 text-end"
-                                >
-                                    <span class="font-semibold text-foreground">
-                                        <bdi dir="auto">{{
-                                            summary.college.name
-                                        }}</bdi>
-                                    </span>
-                                    <span
-                                        class="font-mono text-[10px] text-muted-foreground"
-                                    >
-                                        <bdi dir="ltr"
-                                            >[{{
-                                                summary.college.code_college
-                                            }}]</bdi
-                                        >
-                                    </span>
-                                </div>
-                                <span
-                                    v-else
-                                    class="text-muted-foreground/60 italic"
-                                    >Non sélectionné</span
-                                >
-                            </div>
-
-                            <!-- Qualité -->
-                            <div
-                                class="flex items-center justify-between gap-3 text-xs"
-                            >
-                                <div
-                                    class="flex items-center gap-2 text-muted-foreground"
-                                >
-                                    <BadgeCheck class="size-3.5" />
-                                    <span>{{
-                                        t('oeuvres.classification.member')
-                                    }}</span>
-                                </div>
-                                <span
-                                    v-if="summary.member"
-                                    class="font-semibold text-foreground"
-                                >
-                                    <bdi dir="auto">{{
-                                        summary.member.name
-                                    }}</bdi>
-                                </span>
-                                <span
-                                    v-else
-                                    class="text-muted-foreground/60 italic"
-                                    >Non sélectionné</span
-                                >
-                            </div>
-                        </div>
-
-                        <!-- Next Step Preview Box -->
-                        <div
-                            class="space-y-1.5 rounded-xl border border-border/80 bg-muted/30 p-3.5"
-                        >
-                            <div
-                                class="flex items-center gap-2 text-xs font-semibold text-foreground"
-                            >
-                                <FileUp
-                                    class="size-4 text-onda-blue-600 dark:text-onda-blue-400"
-                                />
-                                <span>Étape suivante : Dépôt des fichiers</span>
-                            </div>
-                            <p
-                                class="text-[11px] leading-relaxed text-muted-foreground"
-                            >
-                                Les emplacements de téléversement (manuscrits,
-                                partitions, enregistrements audio...) seront
-                                générés automatiquement dès la validation de
-                                cette étape.
-                            </p>
-                        </div>
-
-                        <p class="text-[11px] text-muted-foreground">
-                            {{ t('oeuvres.create.summaryHint') }}
+                    v-if="failure"
+                    class="ocr-banner is-warning"
+                    role="alert"
+                    tabindex="-1"
+                    data-alert
+                    :data-testid="`failure-${failure.kind}`"
+                >
+                    <WifiOff class="size-5" aria-hidden="true" />
+                    <div class="min-w-0 flex-1">
+                        <b>{{
+                            t(`oeuvres.create.failure.${failure.kind}Title`)
+                        }}</b>
+                        <p>
+                            {{
+                                t(`oeuvres.create.failure.${failure.kind}Body`)
+                            }}
                         </p>
-
-                        <!-- Primary Submit Button -->
-                        <div class="space-y-2 pt-1">
-                            <Button
+                        <div class="ocr-actions">
+                            <button
+                                v-if="failure.kind === 'expired'"
                                 type="button"
-                                :disabled="!complete || form.processing"
-                                class="h-11 w-full gap-2 text-xs font-semibold shadow-onda-card"
-                                @click="submit"
+                                class="ocr-btn ocr-btn-ghost"
+                                data-testid="failure-reload"
+                                @click="reloadPage"
                             >
-                                <Spinner
-                                    v-if="form.processing"
-                                    class="size-4 text-white"
-                                />
-                                <span>
-                                    {{
-                                        form.processing
-                                            ? t('oeuvres.create.submitting')
-                                            : t('oeuvres.create.submit')
-                                    }}
-                                </span>
-                                <ArrowRight
-                                    v-if="!form.processing"
-                                    class="size-4 rtl:rotate-180"
-                                />
-                            </Button>
-
-                            <div
-                                class="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-muted-foreground"
-                            >
-                                <ShieldCheck
-                                    class="size-3.5 text-emerald-600 dark:text-emerald-400"
-                                />
-                                <span
-                                    >Chiffrement et empreinte SHA-256
-                                    certifiée</span
+                                {{ t('oeuvres.create.failure.reload') }}
+                            </button>
+                            <template v-else>
+                                <!-- A new tab: the choices here are kept. -->
+                                <a
+                                    v-if="failure.kind === 'uncertain'"
+                                    :href="index.url()"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="ocr-btn ocr-btn-ghost"
+                                    data-testid="failure-check"
                                 >
-                            </div>
+                                    {{ t('oeuvres.create.failure.check') }}
+                                </a>
+                                <button
+                                    type="button"
+                                    class="ocr-btn ocr-btn-ghost"
+                                    data-testid="failure-resend"
+                                    @click="create"
+                                >
+                                    {{ t('oeuvres.create.failure.resend') }}
+                                </button>
+                            </template>
                         </div>
-                    </CardContent>
-                </Card>
-            </div>
+                    </div>
+                </div>
+
+                <div
+                    v-else-if="errorSteps.length > 0"
+                    class="ocr-banner is-error"
+                    role="alert"
+                    tabindex="-1"
+                    data-alert
+                    data-testid="error-summary"
+                >
+                    <CircleAlert class="size-5" aria-hidden="true" />
+                    <div class="min-w-0">
+                        <b>{{ t('oeuvres.create.errorTitle') }}</b>
+                        <p>
+                            {{
+                                fromServer
+                                    ? t('oeuvres.create.errorServer')
+                                    : t('oeuvres.create.errorClient')
+                            }}
+                        </p>
+                        <ul>
+                            <li v-for="step in errorSteps" :key="step">
+                                <a
+                                    :href="`#ocr-step-${step}`"
+                                    :data-testid="`error-link-${step}`"
+                                    @click.prevent="goTo(step)"
+                                    >{{ label(step) }}</a
+                                >
+                                — {{ errors[step] }}
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <ClassificationStepper
+                    :tree="classification"
+                    :selection="selection"
+                    :open="open"
+                    :auto="auto"
+                    :undo="undo"
+                    :undo-pending="undoPending"
+                    :can-cancel="canCancel"
+                    :errors="errors"
+                    :processing="sending"
+                    @pick="stepper.pick"
+                    @advance="stepper.advance"
+                    @schedule="stepper.scheduleAdvance"
+                    @stop-timer="stepper.stopTimer"
+                    @edit="stepper.openStep"
+                    @cancel="stepper.cancel"
+                    @undo-change="stepper.undoChange"
+                    @dismiss-undo="stepper.dismissUndo"
+                />
+            </section>
+
+            <ClassificationSummary
+                :rows="rows"
+                :sentence="sentence"
+                :ready="ready"
+                :processing="sending"
+                :show-create="desktop"
+                @edit="stepper.openStep"
+                @create="create"
+            />
         </div>
+
+        <Teleport to="body" :disabled="!mounted">
+            <div
+                v-if="!desktop"
+                class="ocr-bar glass-strong"
+                :class="{ 'has-uploads': uploading }"
+                data-testid="create-bar"
+            >
+                <p class="ocr-bar-text">
+                    <b>{{ t('oeuvres.create.bar.title') }}</b>
+                    {{ barText }}
+                </p>
+                <button
+                    type="button"
+                    class="ocr-btn ocr-btn-primary"
+                    :disabled="sending"
+                    :aria-busy="sending || undefined"
+                    data-testid="create-draft"
+                    @click="create"
+                >
+                    <Spinner v-if="sending" class="size-4" />
+                    {{
+                        sending
+                            ? t('oeuvres.create.submitting')
+                            : t('oeuvres.create.submit')
+                    }}
+                </button>
+            </div>
+        </Teleport>
+
+        <p class="sr-only" aria-live="polite" data-testid="announcer">
+            {{ announcement }}
+        </p>
     </div>
 </template>
+
+<style src="@/components/oeuvre/oeuvre-create.css"></style>

@@ -31,7 +31,7 @@ const { t } = useI18n();
             {{ label }}
         </p>
         <p
-            class="rounded-md border border-border/80 bg-muted/50 px-2.5 py-1.5 font-mono text-xs text-foreground"
+            class="glass-soft px-2.5 py-1.5 font-mono text-xs [overflow-wrap:anywhere] text-foreground"
         >
             <bdi>{{ value ?? '—' }}</bdi>
         </p>

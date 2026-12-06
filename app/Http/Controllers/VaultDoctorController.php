@@ -33,8 +33,8 @@ final class VaultDoctorController extends Controller
             if (! $request->hasValidSignature()) {
                 $user = $request->user();
 
-                if (! $user || ! $user->hasRole('admin')) {
-                    throw new HttpException(403, 'Forbidden.');
+                if (! $user?->can('technical.vault_doctor.run')) {
+                    throw new HttpException(403, __('errors.forbidden'));
                 }
             }
 

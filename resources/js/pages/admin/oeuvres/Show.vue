@@ -29,11 +29,10 @@ import ReviewStatusBadge from '@/components/review/ReviewStatusBadge.vue';
 import ReviewTimeline from '@/components/review/ReviewTimeline.vue';
 import type { ReviewEntry } from '@/components/review/ReviewTimeline.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useCan } from '@/composables/useCan';
 import { silent } from '@/composables/useGlobalLoader';
 import { formatDate, truncateFilenameMiddle } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
 import { show as authorShow } from '@/routes/admin/authors';
-import { index as oeuvresIndex } from '@/routes/admin/oeuvres';
 import { review } from '@/routes/admin/oeuvres/files';
 import { assets as reviewAssets } from '@/routes/admin/oeuvres/files/review';
 import type { ConsultationDescriptor } from '@/types/consultation';
@@ -73,7 +72,7 @@ const props = defineProps<{
         college_name: string | null;
         description: string | null;
         status: string;
-        author: { uuid: string; name: string } | null;
+        author: { uuid: string | null; name: string } | null;
         created_at: string;
         registered_at: string | null;
         is_draft?: boolean;
@@ -87,7 +86,7 @@ const props = defineProps<{
     };
     /** Rejected files the author removed during review (read-only). */
     removed_files?: RemovedFile[];
-    holder: { uuid: string; name: string; is_you: boolean } | null;
+    holder: { uuid: string | null; name: string; is_you: boolean } | null;
     can_decide: boolean;
     /** The dialog fetches its own checklist; kept for the props contract. */
     checks: Record<string, unknown>;
@@ -96,15 +95,16 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'sidebar.nav.adminSection', href: dashboard() },
-            { title: 'admin.oeuvres.title', href: oeuvresIndex() },
-        ],
-    },
-});
+const { can, canAny } = useCan();
+const canReview = computed(() =>
+    canAny(
+        'oeuvre.review.start',
+        'oeuvre.review.take_over',
+        'oeuvre.register',
+        'oeuvre.reject',
+    ),
+);
+const canViewFileReview = computed(() => can('file.review.view'));
 
 const label = computed(() =>
     oeuvreLabel(props.oeuvre, locale.value, t('oeuvres.untitled')),
@@ -220,8 +220,8 @@ const previousRejection = computed(() =>
 <template>
     <Head :title="label" />
 
-    <div class="w-full space-y-6 p-4 md:p-6">
-        <Alert v-if="oeuvre.is_draft" role="status">
+    <div class="w-full space-y-6 py-4 md:py-6">
+        <Alert v-if="oeuvre.is_draft" role="status" class="glass-strong">
             <FileEdit />
             <AlertDescription>
                 {{ t('admin.oeuvres.draftBanner') }}
@@ -229,29 +229,39 @@ const previousRejection = computed(() =>
         </Alert>
 
         <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+            class="glass-strong flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5"
         >
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-2xl font-semibold tracking-tight">
+                    <h1
+                        class="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]"
+                    >
                         <bdi dir="ltr">{{ label }}</bdi>
                     </h1>
                     <StatusBadge kind="oeuvre" :status="oeuvre.status" />
                 </div>
                 <p
                     v-if="oeuvre.description"
-                    class="mt-1 max-w-3xl text-sm text-muted-foreground"
+                    class="mt-1 max-w-3xl text-sm [overflow-wrap:anywhere] text-muted-foreground"
                 >
                     {{ oeuvre.description }}
                 </p>
                 <p class="mt-2 text-sm">
                     <Link
-                        v-if="oeuvre.author"
+                        v-if="
+                            oeuvre.author &&
+                            oeuvre.author.uuid &&
+                            can('authors.view')
+                        "
+                        data-testid="author-link"
                         :href="authorShow(oeuvre.author.uuid)"
                         class="hover:underline"
                     >
                         <bdi>{{ oeuvre.author.name }}</bdi>
                     </Link>
+                    <bdi v-else-if="oeuvre.author">{{
+                        oeuvre.author.name
+                    }}</bdi>
                     <span class="text-muted-foreground">
                         ·
                         <bdi dir="ltr">{{
@@ -268,7 +278,7 @@ const previousRejection = computed(() =>
             </div>
 
             <div
-                v-if="examinable"
+                v-if="examinable && canReview"
                 class="flex shrink-0 flex-col items-start gap-1.5 sm:items-end"
                 data-testid="decision-bar"
             >
@@ -301,6 +311,7 @@ const previousRejection = computed(() =>
 
         <Alert
             v-if="previousRejection?.reason"
+            class="glass-strong"
             data-testid="previous-rejection"
         >
             <MessageSquareWarning />
@@ -313,6 +324,7 @@ const previousRejection = computed(() =>
         <Alert
             v-if="oeuvre.status === 'under_review' && pendingReplacements > 0"
             role="status"
+            class="glass-strong"
             data-testid="replacement-banner"
         >
             <RefreshCcw />
@@ -337,9 +349,13 @@ const previousRejection = computed(() =>
             v-model:sheet-open="sheetOpen"
             :active="selectedFile !== null"
             :title="selectedFile?.original_name ?? ''"
-            :new-tab-href="selectedFile ? reviewUrl(selectedFile) : null"
+            :new-tab-href="
+                selectedFile && canViewFileReview
+                    ? reviewUrl(selectedFile)
+                    : null
+            "
         >
-            <div class="space-y-4">
+            <div class="glass-strong space-y-4 p-3 sm:p-4">
                 <div class="space-y-1.5">
                     <div class="flex items-baseline justify-between gap-2">
                         <h2 class="text-sm font-medium">
@@ -361,7 +377,7 @@ const previousRejection = computed(() =>
                         </p>
                     </div>
                     <div
-                        class="h-1 overflow-hidden rounded-full bg-muted"
+                        class="glass-soft h-1.5 overflow-hidden rounded-full!"
                         role="progressbar"
                         aria-valuemin="0"
                         :aria-valuemax="review_counts.total"
@@ -374,7 +390,7 @@ const previousRejection = computed(() =>
                         "
                     >
                         <div
-                            class="motion-progress h-full origin-left bg-emerald-500 rtl:origin-right"
+                            class="motion-progress h-full origin-left bg-success rtl:origin-right"
                             :style="{ transform: `scaleX(${acceptedRatio})` }"
                         />
                     </div>
@@ -384,11 +400,11 @@ const previousRejection = computed(() =>
                     <li
                         v-for="(file, i) in files"
                         :key="file.uuid"
-                        class="motion-fade-up rounded-md border transition-colors"
+                        class="motion-fade-up rounded-2xl border transition-colors"
                         :class="
                             file.uuid === selectedUuid
-                                ? 'border-primary bg-accent'
-                                : 'border-border hover:bg-accent/50'
+                                ? 'border-primary bg-primary-soft'
+                                : 'border-[var(--lg-line)] hover:bg-[var(--lg-soft)]'
                         "
                         :style="{ '--motion-index': i }"
                         :data-selected="file.uuid === selectedUuid"
@@ -399,7 +415,7 @@ const previousRejection = computed(() =>
                         <div class="flex items-center gap-1">
                             <button
                                 type="button"
-                                class="min-w-0 flex-1 cursor-pointer truncate rounded-md px-3 py-2 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                                class="min-w-0 flex-1 cursor-pointer truncate rounded-2xl px-3 py-2 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                                 :aria-current="file.uuid === selectedUuid"
                                 :title="file.original_name"
                                 @click="show(file.uuid)"
@@ -416,10 +432,12 @@ const previousRejection = computed(() =>
                                 class="shrink-0"
                             />
                             <a
+                                v-if="canViewFileReview"
+                                data-testid="file-review-link"
                                 :href="reviewUrl(file)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+                                class="shrink-0 rounded-full p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
                                 :title="t('consult.openInNewTab')"
                                 :aria-label="t('consult.openInNewTab')"
                             >
@@ -437,7 +455,7 @@ const previousRejection = computed(() =>
                                         REVIEW_STATUS.REJECTED &&
                                     file.review_reason
                                 "
-                                class="rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 text-xs whitespace-pre-line text-foreground"
+                                class="rounded-lg border-s-2 border-danger bg-danger-soft px-2 py-1 text-xs [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
                                 data-testid="file-reject-reason"
                             >
                                 <span class="sr-only"

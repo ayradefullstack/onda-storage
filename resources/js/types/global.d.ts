@@ -1,5 +1,7 @@
 import type { Auth } from '@/types/auth';
 import type { Language } from '@/types/language';
+import type { StorageMeter } from '@/types/storage';
+import type { DashboardBackground } from '@/types/ui';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -24,6 +26,15 @@ declare module '@inertiajs/core' {
             direction: 'rtl' | 'ltr';
             defaultLocale: string;
             languages: Language[];
+            /** null for guests. */
+            dashboardBackground: DashboardBackground | null;
+            /** null for guests and accounts with no storage figure. */
+            storageMeter: StorageMeter | null;
+            /**
+             * Staff only: the unfiltered total of each list the account may
+             * open (`authors`, `oeuvres`, the five reference-data pages).
+             */
+            navCounts?: Partial<Record<string, number>>;
             [key: string]: unknown;
         };
     }

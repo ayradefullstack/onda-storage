@@ -51,7 +51,7 @@ const { t } = useI18n();
             </p>
             <p
                 v-if="reason"
-                class="line-clamp-3 rounded border-s-2 border-destructive/40 bg-muted/60 px-2 py-1 text-xs text-foreground"
+                class="line-clamp-3 rounded border-s-2 border-destructive/40 bg-(--lg-soft) px-2 py-1 text-xs text-foreground"
                 data-testid="removal-reason"
             >
                 <bdi dir="auto">{{ reason }}</bdi>

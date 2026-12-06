@@ -15,6 +15,7 @@ use App\Models\TypeGestion;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Response;
 
 /**
@@ -95,7 +96,7 @@ final class CollegeController extends ReferentielController
         $typeUuids = $types->pluck('uuid', 'id');
         $gestions = TypeGestion::query()->orderBy('register_type_id')->orderBy('type_gestion')->get();
 
-        return $this->page('admin/referentiel/Colleges', [
+        return Inertia::render('admin/referentiel/Colleges', [
             'rows' => $colleges->through(fn (RegisterTypeCollege $college): array => [
                 'uuid' => $college->uuid,
                 'code_college' => $college->code_college,

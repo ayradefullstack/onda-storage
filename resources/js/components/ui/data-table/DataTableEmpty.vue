@@ -48,7 +48,7 @@ const { t } = useI18n();
         <div
             class="mb-3.5 flex size-12 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground"
         >
-            <component :is="resolvedIcon" :stroke-width="1.75" class="size-6 text-muted-foreground/80" />
+            <component :is="resolvedIcon" :stroke-width="1.75" class="size-6 text-muted-foreground" />
         </div>
 
         <h3 class="text-sm font-semibold text-foreground">

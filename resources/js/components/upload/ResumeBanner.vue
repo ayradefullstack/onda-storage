@@ -40,7 +40,10 @@ function onFileChosen(id: string, event: Event): void {
 </script>
 
 <template>
-    <Alert v-if="props.files.length > 0" class="border-amber-500/50">
+    <Alert
+        v-if="props.files.length > 0"
+        class="glass-tint tint-warning border-amber-500/50"
+    >
         <TriangleAlertIcon class="size-4 text-amber-600" />
         <AlertTitle>{{ t('upload.resume.title') }}</AlertTitle>
         <AlertDescription>

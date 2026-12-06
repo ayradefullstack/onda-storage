@@ -27,6 +27,13 @@ class VaultDemoSeeder extends Seeder
      */
     public function run(): void
     {
+        // Demo accounts and their shared secret exist in local/testing only.
+        if (! app()->environment('local', 'testing')) {
+            return;
+        }
+
+        $password = RoleAndUserSeeder::secret(rescue(fn () => $this->command, report: false));
+
         $admin = Role::firstOrCreate(['name' => 'admin']);
         $author = Role::firstOrCreate(['name' => 'author']);
 
@@ -36,11 +43,13 @@ class VaultDemoSeeder extends Seeder
                 'name' => 'Vault Admin',
                 'first_name' => 'Vault',
                 'last_name' => 'Admin',
-                'password' => bcrypt('password'),
+                'password' => $password,
                 'email_verified_at' => now(),
             ]
         );
-        $adminUser->syncRoles([$admin]);
+        if ($adminUser->wasRecentlyCreated) {
+            $adminUser->assignRole($admin);
+        }
 
         $authors = collect(['Vault Author One', 'Vault Author Two'])->map(
             fn (string $name, int $index) => tap(
@@ -50,11 +59,11 @@ class VaultDemoSeeder extends Seeder
                         'name' => $name,
                         'first_name' => explode(' ', $name)[1],
                         'last_name' => explode(' ', $name)[2],
-                        'password' => bcrypt('password'),
+                        'password' => $password,
                         'email_verified_at' => now(),
                     ]
                 ),
-                fn (User $user) => $user->syncRoles([$author]),
+                fn (User $user) => $user->wasRecentlyCreated ? $user->assignRole($author) : null,
             )
         );
 

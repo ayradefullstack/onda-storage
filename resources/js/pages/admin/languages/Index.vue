@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import {
+    CircleCheck,
+    CircleOff,
+    Languages,
+    Pencil,
+    Plus,
+    Star,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ActionButton } from '@/components/ui/action';
 import { AppDialog } from '@/components/ui/app-dialog';
 import { Button } from '@/components/ui/button';
-import { TableScroll } from '@/components/ui/data-table';
+import { GlassDataTable, GlassPageHeader } from '@/components/ui/glass-table';
+import type { GlassColumn, RowAction } from '@/components/ui/glass-table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/composables/useCan';
 import { makeDefault, store, update } from '@/routes/admin/languages';
 
 interface LanguageRow {
@@ -25,6 +33,7 @@ interface LanguageRow {
 defineProps<{ languages: LanguageRow[] }>();
 
 const { t } = useI18n();
+const { can } = useCan();
 
 type FormState = {
     code: string;
@@ -53,6 +62,10 @@ const saving = ref(false);
 const creating = computed(() => dialog.value === 'new');
 const editing = computed(() =>
     dialog.value === null || dialog.value === 'new' ? null : dialog.value,
+);
+// Descriptive fields: always on create, language.update on edit.
+const canEditFields = computed(() =>
+    creating.value ? can('language.create') : can('language.update'),
 );
 
 // Server errors are either an `admin.languages.error.*` key (a rule the
@@ -95,13 +108,30 @@ const save = () => {
 
     if (editing.value) {
         // `code` is immutable once created, so it is never sent on edit.
+        // Each permission owns its own fields: the descriptive fields need
+        // language.update, is_active needs language.deactivate. An
+        // update-only user never sends is_active.
         const { name, native_name, direction, is_active, sort_order } =
             form.value;
-        router.patch(
-            update(editing.value.code).url,
-            { name, native_name, direction, is_active, sort_order },
-            options,
-        );
+        const payload: Record<string, string | number | boolean> = {};
+
+        if (can('language.update')) {
+            Object.assign(payload, {
+                name,
+                native_name,
+                direction,
+                sort_order,
+            });
+        }
+
+        if (
+            can('language.deactivate') &&
+            is_active !== editing.value.is_active
+        ) {
+            payload.is_active = is_active;
+        }
+
+        router.patch(update(editing.value.code).url, payload, options);
     } else {
         router.post(store().url, form.value, options);
     }
@@ -116,26 +146,114 @@ const toggle = (row: LanguageRow) =>
         { is_active: !row.is_active },
         { preserveScroll: true, onError },
     );
+
+const statusLabels = (row: LanguageRow): string[] => [
+    ...(row.is_default ? [t('admin.languages.default')] : []),
+    row.is_active ? t('admin.languages.active') : t('admin.languages.inactive'),
+    ...(row.has_bundle ? [] : [t('admin.languages.noBundle')]),
+];
+
+const columns = computed<GlassColumn<LanguageRow>[]>(() => [
+    {
+        key: 'language',
+        label: t('admin.languages.col.language'),
+        primary: true,
+        value: (row) => `${row.native_name} — ${row.name}`,
+    },
+    {
+        key: 'code',
+        label: t('admin.languages.col.code'),
+        nowrap: true,
+        value: (row) => row.code,
+    },
+    {
+        key: 'direction',
+        label: t('admin.languages.col.direction'),
+        nowrap: true,
+        value: (row) => row.direction.toUpperCase(),
+    },
+    {
+        key: 'status',
+        label: t('admin.languages.col.status'),
+        value: (row) => statusLabels(row).join(', '),
+    },
+]);
+
+const hasActions = computed(
+    () =>
+        can('language.set_default') ||
+        can('language.update') ||
+        can('language.deactivate'),
+);
+
+function actions(row: LanguageRow): RowAction[] {
+    const result: RowAction[] = [];
+
+    if (can('language.set_default') && !row.is_default && row.is_active) {
+        result.push({
+            id: 'default',
+            label: t('admin.languages.makeDefault'),
+            icon: Star,
+            testid: 'language-set-default',
+        });
+    }
+
+    if (can('language.deactivate') && !row.is_default) {
+        result.push({
+            id: 'toggle',
+            label: row.is_active
+                ? t('admin.languages.deactivate')
+                : t('admin.languages.activate'),
+            icon: row.is_active ? CircleOff : CircleCheck,
+            tone: row.is_active ? 'warning' : 'success',
+            testid: 'language-toggle-active',
+        });
+    }
+
+    if (can('language.update') || can('language.deactivate')) {
+        result.push({
+            id: 'edit',
+            label: t('admin.languages.edit'),
+            icon: Pencil,
+            tone: 'primary',
+            testid: 'language-edit',
+            opensDialog: true,
+        });
+    }
+
+    return result;
+}
+
+function onAction(id: string, row: LanguageRow): void {
+    if (id === 'default') {
+        setDefault(row);
+    } else if (id === 'toggle') {
+        toggle(row);
+    } else {
+        openEdit(row);
+    }
+}
 </script>
 
 <template>
     <Head :title="t('admin.languages.title')" />
 
-    <div class="space-y-4 p-4">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <h1 class="text-lg font-semibold">
-                    {{ t('admin.languages.title') }}
-                </h1>
-                <p class="text-xs text-muted-foreground">
-                    {{ t('admin.languages.subtitle') }}
-                </p>
-            </div>
-            <Button class="cursor-pointer" @click="openCreate">
+    <div class="odt-page">
+        <GlassPageHeader
+            :title="t('admin.languages.title')"
+            :subtitle="t('admin.languages.subtitle')"
+            :icon="Languages"
+        >
+            <Button
+                v-if="can('language.create')"
+                class="cursor-pointer"
+                data-testid="language-create"
+                @click="openCreate"
+            >
                 <Plus class="size-4" />
                 {{ t('admin.languages.add') }}
             </Button>
-        </div>
+        </GlassPageHeader>
 
         <p
             v-if="errors.language && dialog === null"
@@ -145,114 +263,67 @@ const toggle = (row: LanguageRow) =>
             {{ message(errors.language) }}
         </p>
 
-        <div class="overflow-hidden rounded-lg border border-border bg-card">
-            <TableScroll>
-                <table class="w-full border-collapse text-xs">
-                    <thead>
-                        <tr
-                            class="border-b border-border bg-muted/40 text-muted-foreground"
-                        >
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.languages.col.language') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.languages.col.code') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.languages.col.direction') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-start font-medium">
-                                {{ t('admin.languages.col.status') }}
-                            </th>
-                            <th class="px-3 py-2.5 text-end font-medium">
-                                {{ t('admin.languages.col.actions') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border/70">
-                        <tr
-                            v-for="row in languages"
-                            :key="row.code"
-                            class="transition-colors hover:bg-accent/30"
-                        >
-                            <td class="px-3 py-2">
-                                <bdi class="block font-medium">{{
-                                    row.native_name
-                                }}</bdi>
-                                <bdi
-                                    class="block text-[11px] text-muted-foreground"
-                                    >{{ row.name }}</bdi
-                                >
-                            </td>
-                            <td class="px-3 py-2 font-mono">
-                                <bdi>{{ row.code }}</bdi>
-                            </td>
-                            <td class="px-3 py-2 uppercase">
-                                <bdi>{{ row.direction }}</bdi>
-                            </td>
-                            <td class="space-x-1 px-3 py-2 rtl:space-x-reverse">
-                                <span
-                                    v-if="row.is_default"
-                                    class="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary-text"
-                                    >{{ t('admin.languages.default') }}</span
-                                >
-                                <span
-                                    class="rounded px-1.5 py-0.5 text-[11px] font-medium"
-                                    :class="
-                                        row.is_active
-                                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                            : 'bg-muted text-muted-foreground'
-                                    "
-                                    >{{
-                                        row.is_active
-                                            ? t('admin.languages.active')
-                                            : t('admin.languages.inactive')
-                                    }}</span
-                                >
-                                <span
-                                    v-if="!row.has_bundle"
-                                    class="rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
-                                    :title="t('admin.languages.noBundleHint')"
-                                    >{{ t('admin.languages.noBundle') }}</span
-                                >
-                            </td>
-                            <td
-                                class="space-x-1 px-3 py-2 text-end rtl:space-x-reverse"
-                            >
-                                <Button
-                                    v-if="!row.is_default && row.is_active"
-                                    variant="outline"
-                                    size="sm"
-                                    class="cursor-pointer"
-                                    @click="setDefault(row)"
-                                    >{{
-                                        t('admin.languages.makeDefault')
-                                    }}</Button
-                                >
-                                <Button
-                                    v-if="!row.is_default"
-                                    variant="outline"
-                                    size="sm"
-                                    class="cursor-pointer"
-                                    @click="toggle(row)"
-                                    >{{
-                                        row.is_active
-                                            ? t('admin.languages.deactivate')
-                                            : t('admin.languages.activate')
-                                    }}</Button
-                                >
-                                <ActionButton
-                                    action="edit"
-                                    size="sm"
-                                    :label="t('admin.languages.edit')"
-                                    @click="openEdit(row)"
-                                />
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </TableScroll>
-        </div>
+        <GlassDataTable
+            table-id="admin-languages"
+            :title="t('admin.languages.title')"
+            :columns="columns"
+            :rows="languages"
+            :row-key="(row) => row.code"
+            :row-name="(row) => row.name"
+            :count="languages.length"
+            :selectable="false"
+            :exportable="false"
+            :empty-title="t('admin.languages.empty')"
+            :has-actions="hasActions"
+            :actions="actions"
+            @action="onAction"
+        >
+            <template #cell-language="{ row }">
+                <div class="odt-who-text">
+                    <span class="odt-name"
+                        ><bdi>{{ row.native_name }}</bdi></span
+                    >
+                    <span class="odt-sub"
+                        ><bdi>{{ row.name }}</bdi></span
+                    >
+                </div>
+            </template>
+
+            <template #cell-code="{ row }">
+                <bdi class="odt-code">{{ row.code }}</bdi>
+            </template>
+
+            <template #cell-direction="{ row }">
+                <bdi class="uppercase">{{ row.direction }}</bdi>
+            </template>
+
+            <template #cell-status="{ row }">
+                <div class="odt-tags">
+                    <span
+                        v-if="row.is_default"
+                        class="odt-tag"
+                        data-tone="primary"
+                        >{{ t('admin.languages.default') }}</span
+                    >
+                    <span
+                        class="odt-tag"
+                        :data-tone="row.is_active ? 'success' : undefined"
+                        >{{
+                            row.is_active
+                                ? t('admin.languages.active')
+                                : t('admin.languages.inactive')
+                        }}</span
+                    >
+                    <span
+                        v-if="!row.has_bundle"
+                        class="odt-tag"
+                        data-tone="warning"
+                        :title="t('admin.languages.noBundleHint')"
+                        >{{ t('admin.languages.noBundle') }}</span
+                    >
+                </div>
+            </template>
+        </GlassDataTable>
 
         <AppDialog
             :open="dialog !== null"
@@ -292,14 +363,14 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.code) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_direction" class="text-xs">{{
                             t('admin.languages.col.direction')
                         }}</Label>
                         <select
                             id="lang_direction"
                             v-model="form.direction"
-                            class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            class="glass-field h-9 w-full rounded-lg border px-2 text-sm"
                         >
                             <option value="ltr">LTR</option>
                             <option value="rtl">RTL</option>
@@ -311,7 +382,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.direction) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_name" class="text-xs">{{
                             t('admin.languages.name')
                         }}</Label>
@@ -325,7 +396,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.name) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_native" class="text-xs">{{
                             t('admin.languages.nativeName')
                         }}</Label>
@@ -342,7 +413,7 @@ const toggle = (row: LanguageRow) =>
                             {{ message(errors.native_name) }}
                         </p>
                     </div>
-                    <div class="space-y-1.5">
+                    <div v-if="canEditFields" class="space-y-1.5">
                         <Label for="lang_sort" class="text-xs">{{
                             t('admin.languages.sortOrder')
                         }}</Label>
@@ -355,7 +426,12 @@ const toggle = (row: LanguageRow) =>
                         />
                     </div>
                     <label
-                        v-if="creating || !editing?.is_default"
+                        v-if="
+                            creating
+                                ? can('language.create')
+                                : can('language.deactivate') &&
+                                  !editing?.is_default
+                        "
                         class="flex items-center gap-2 self-end pb-2 text-xs"
                     >
                         <input v-model="form.is_active" type="checkbox" />

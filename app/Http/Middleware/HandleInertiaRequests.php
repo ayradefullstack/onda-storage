@@ -3,7 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Localization\LanguageService;
+use App\Services\Access\StaffContext;
+use App\Services\Appearance\DashboardBackgroundService;
+use App\Services\Navigation\StaffNavCounts;
+use App\Services\Storage\StorageMeterService;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,19 +42,21 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $isStaff = $user?->isStaff() === true;
+        // kind/roles/can: permission keys only, never portal.* nor, for
+        // non-developers, technical.* (see StaffContext).
+        $auth = fn (): array => ['user' => $user, ...StaffContext::share($user)];
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'auth' => [
-                'user' => $user,
-                // Admin and author are both `web`-guard Users distinguished
-                // only by Spatie role (see config/auth.php) — the sidebar
-                // and user menu need the role list to decide which nav
-                // sections to show and, for a user holding both, that they
-                // see both rather than an arbitrary single choice.
-                'roles' => $user?->getRoleNames()->all() ?? [],
-            ],
+            // For staff both travel with EVERY response, partial reloads
+            // included: the sidebar never keeps a revoked link or an old
+            // count. Non-staff pages carry no `navCounts` key at all.
+            'auth' => $isStaff ? Inertia::always($auth) : $auth(),
+            ...($isStaff ? [
+                'navCounts' => Inertia::always(fn (): array => app(StaffNavCounts::class)->for($request)),
+            ] : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'locale' => app()->getLocale(),
             'direction' => app(LanguageService::class)->direction(app()->getLocale()),
@@ -63,6 +70,12 @@ class HandleInertiaRequests extends Middleware
                 'maxInFlight' => max(1, (int) config('vault.upload.client_max_in_flight')),
                 'perFileInFlight' => max(1, (int) config('vault.upload.client_per_file_in_flight')),
             ],
+            // The signed-in user's own background (null for guests). Lazy, so
+            // it reflects what this request changed.
+            'dashboardBackground' => fn (): ?array => app(DashboardBackgroundService::class)->shared($request->user()),
+            // The sidebar storage card: the author's own quota, or the
+            // ONDA-wide aggregate for staff. Saved values only.
+            'storageMeter' => fn (): ?array => app(StorageMeterService::class)->for($request->user()),
         ];
     }
 }

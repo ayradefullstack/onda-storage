@@ -1,28 +1,18 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import EmptyState from '@/components/admin/EmptyState.vue';
-import Pagination from '@/components/admin/Pagination.vue';
 import QuotaBar from '@/components/admin/QuotaBar.vue';
 import StatCard from '@/components/admin/StatCard.vue';
 import StatusBadge from '@/components/admin/StatusBadge.vue';
 import { oeuvreLabel } from '@/components/oeuvre/label';
 import { Badge } from '@/components/ui/badge';
-import { TableScroll } from '@/components/ui/data-table';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { GlassDataTable, GlassFilterSelect } from '@/components/ui/glass-table';
+import type { GlassColumn, TablePage } from '@/components/ui/glass-table';
+import { useCan } from '@/composables/useCan';
+import { useListFilters } from '@/composables/useListFilters';
 import { formatBytes, formatDate } from '@/lib/format';
-import { dashboard } from '@/routes/admin';
-import {
-    index as authorsIndex,
-    show as authorShow,
-} from '@/routes/admin/authors';
+import { show as authorShow } from '@/routes/admin/authors';
 import { show as oeuvreShow } from '@/routes/admin/oeuvres';
 
 interface Author {
@@ -53,13 +43,7 @@ interface OeuvreRow {
 const props = defineProps<{
     author: Author;
     quota: { used_bytes: number; limit_bytes: number };
-    oeuvres: {
-        data: OeuvreRow[];
-        links: { url: string | null; label: string; active: boolean }[];
-        from: number | null;
-        to: number | null;
-        total: number;
-    };
+    oeuvres: TablePage & { data: OeuvreRow[] };
     filters: { status: string };
     activity: {
         last_deposit_at: string | null;
@@ -68,15 +52,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Admin', href: dashboard() },
-            { title: 'Authors', href: authorsIndex() },
-        ],
-    },
-});
+const { can } = useCan();
 
 function wilayaLabel(w: { name_fr: string; name_ar: string }): string {
     return locale.value === 'ar' ? w.name_ar : w.name_fr;
@@ -84,13 +60,57 @@ function wilayaLabel(w: { name_fr: string; name_ar: string }): string {
 
 const STATUS_OPTIONS = ['submitted', 'under_review', 'registered', 'rejected'];
 
-function applyStatusFilter(status: string): void {
-    router.get(
-        authorShow.url(props.author.uuid, { query: { status } }),
-        {},
-        { preserveState: true, replace: true },
-    );
-}
+const list = useListFilters({
+    url: () => authorShow.url(props.author.uuid),
+    filters: () => props.filters,
+    defaults: { status: '' },
+    only: ['oeuvres'],
+});
+const { values: filterValues, loading } = list;
+
+const statusOptions = computed(() =>
+    STATUS_OPTIONS.map((status) => ({
+        value: status,
+        label: t(`oeuvres.status.${status}`),
+    })),
+);
+
+const rowLabel = (oeuvre: OeuvreRow): string =>
+    oeuvreLabel(oeuvre, locale.value, t('oeuvres.untitled'));
+
+const columns = computed<GlassColumn<OeuvreRow>[]>(() => [
+    {
+        key: 'title',
+        label: t('admin.oeuvres.colTitle'),
+        primary: true,
+        value: rowLabel,
+    },
+    {
+        key: 'status',
+        label: t('admin.oeuvres.colStatus'),
+        nowrap: true,
+        value: (row) => t(`oeuvres.status.${row.status}`),
+    },
+    {
+        key: 'files',
+        label: t('admin.oeuvres.colFiles'),
+        numeric: true,
+        value: (row) => row.files_count,
+    },
+    {
+        key: 'size',
+        label: t('admin.oeuvres.colSize'),
+        numeric: true,
+        nowrap: true,
+        value: (row) => formatBytes(row.files_size_bytes, locale.value),
+    },
+    {
+        key: 'submitted',
+        label: t('admin.oeuvres.colSubmitted'),
+        nowrap: true,
+        value: (row) => formatDate(row.created_at, locale.value),
+    },
+]);
 
 const arabicName = computed(() => {
     const full =
@@ -98,17 +118,17 @@ const arabicName = computed(() => {
 
     return full === '' ? null : full;
 });
-
-const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
 </script>
 
 <template>
     <Head :title="author.name" />
 
-    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
+    <div class="w-full space-y-6 py-4 md:py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight">
+            <div class="min-w-0">
+                <h1
+                    class="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]"
+                >
                     {{ author.name }}
                 </h1>
                 <p v-if="arabicName" class="mt-1 text-sm text-muted-foreground">
@@ -125,9 +145,9 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
         </div>
 
         <div
-            class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
+            class="glass-strong grid grid-cols-1 gap-3 p-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
         >
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -140,7 +160,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                     <bdi dir="ltr">{{ author.phone }}</bdi>
                 </p>
             </div>
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -153,7 +173,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                     {{ wilayaLabel(author.commune) }}
                 </p>
             </div>
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -165,7 +185,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
                     }}</bdi>
                 </p>
             </div>
-            <div class="rounded-lg border border-border bg-card p-4">
+            <div class="glass-soft min-w-0 p-4 [overflow-wrap:anywhere]">
                 <p
                     class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                 >
@@ -180,7 +200,7 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="glass-strong grid grid-cols-1 gap-3 p-3 sm:grid-cols-3">
             <StatCard
                 :label="t('admin.authors.lastDeposit')"
                 :value="
@@ -197,117 +217,67 @@ const hasOeuvres = computed(() => props.oeuvres.data.length > 0);
             />
         </div>
 
-        <div>
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-sm font-medium">
-                    {{ t('admin.authors.oeuvresTitle') }}
-                </h2>
-                <Select
-                    :model-value="filters.status"
-                    @update:model-value="
-                        (v) => applyStatusFilter(String(v ?? ''))
-                    "
-                >
-                    <SelectTrigger class="w-48">
-                        <SelectValue
-                            :placeholder="t('admin.oeuvres.allStatuses')"
-                        />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="">{{
-                            t('admin.oeuvres.allStatuses')
-                        }}</SelectItem>
-                        <SelectItem
-                            v-for="status in STATUS_OPTIONS"
-                            :key="status"
-                            :value="status"
-                        >
-                            {{ t(`oeuvres.status.${status}`) }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
+        <GlassDataTable
+            data-test="author-oeuvres"
+            table-id="admin-author-oeuvres"
+            :title="t('admin.authors.oeuvresTitle')"
+            :columns="columns"
+            :rows="oeuvres.data"
+            :row-key="(row) => row.uuid"
+            :row-name="rowLabel"
+            :page="oeuvres"
+            :page-size-control="false"
+            :selectable="false"
+            :exportable="false"
+            :loading="loading"
+            :filtered="Boolean(filters.status)"
+            :empty-title="t('admin.authors.noOeuvres')"
+            :empty-description="t('admin.authors.noOeuvresDescription')"
+            @reset="list.clear()"
+            @go="list.goTo"
+        >
+            <template #quick>
+                <GlassFilterSelect
+                    :model-value="filterValues.status"
+                    :label="t('admin.oeuvres.allStatuses')"
+                    :options="statusOptions"
+                    @update:model-value="(status) => list.set({ status })"
+                />
+            </template>
 
-            <EmptyState
-                v-if="!hasOeuvres"
-                :title="t('admin.authors.noOeuvres')"
-                :description="t('admin.authors.noOeuvresDescription')"
-            />
+            <template #cell-title="{ row }">
+                <div class="odt-who-text">
+                    <Link
+                        v-if="can('oeuvre.inspect')"
+                        data-testid="oeuvre-link"
+                        :href="oeuvreShow(row.uuid)"
+                        class="odt-name"
+                    >
+                        <bdi dir="ltr">{{ rowLabel(row) }}</bdi>
+                    </Link>
+                    <span v-else class="odt-name">
+                        <bdi dir="ltr">{{ rowLabel(row) }}</bdi>
+                    </span>
+                </div>
+            </template>
 
-            <TableScroll v-else class="rounded-lg border border-border">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr
-                            class="border-b border-border text-xs text-muted-foreground uppercase"
-                        >
-                            <th class="px-3 py-2 text-start font-medium">
-                                {{ t('admin.oeuvres.colTitle') }}
-                            </th>
-                            <th class="px-3 py-2 text-start font-medium">
-                                {{ t('admin.oeuvres.colStatus') }}
-                            </th>
-                            <th class="px-3 py-2 text-start font-medium">
-                                {{ t('admin.oeuvres.colFiles') }}
-                            </th>
-                            <th class="px-3 py-2 text-start font-medium">
-                                {{ t('admin.oeuvres.colSize') }}
-                            </th>
-                            <th class="px-3 py-2 text-start font-medium">
-                                {{ t('admin.oeuvres.colSubmitted') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="oeuvre in oeuvres.data"
-                            :key="oeuvre.uuid"
-                            class="border-b border-border last:border-0 hover:bg-accent/50"
-                        >
-                            <td class="px-3 py-2">
-                                <Link
-                                    :href="oeuvreShow(oeuvre.uuid)"
-                                    class="font-medium hover:underline"
-                                >
-                                    <bdi dir="ltr">{{
-                                        oeuvreLabel(
-                                            oeuvre,
-                                            locale,
-                                            t('oeuvres.untitled'),
-                                        )
-                                    }}</bdi>
-                                </Link>
-                            </td>
-                            <td class="px-3 py-2">
-                                <StatusBadge
-                                    kind="oeuvre"
-                                    :status="oeuvre.status"
-                                />
-                            </td>
-                            <td class="px-3 py-2">
-                                <bdi dir="ltr">{{ oeuvre.files_count }}</bdi>
-                            </td>
-                            <td class="px-3 py-2">
-                                <bdi dir="ltr">{{
-                                    formatBytes(oeuvre.files_size_bytes, locale)
-                                }}</bdi>
-                            </td>
-                            <td class="px-3 py-2 text-muted-foreground">
-                                <bdi dir="ltr">{{
-                                    formatDate(oeuvre.created_at, locale)
-                                }}</bdi>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </TableScroll>
+            <template #cell-status="{ row }">
+                <StatusBadge kind="oeuvre" :status="row.status" />
+            </template>
 
-            <Pagination
-                :links="oeuvres.links"
-                :from="oeuvres.from"
-                :to="oeuvres.to"
-                :total="oeuvres.total"
-                class="mt-3"
-            />
-        </div>
+            <template #cell-files="{ row }">
+                <bdi dir="ltr">{{ row.files_count }}</bdi>
+            </template>
+
+            <template #cell-size="{ row }">
+                <bdi dir="ltr">{{
+                    formatBytes(row.files_size_bytes, locale)
+                }}</bdi>
+            </template>
+
+            <template #cell-submitted="{ row }">
+                <bdi dir="ltr">{{ formatDate(row.created_at, locale) }}</bdi>
+            </template>
+        </GlassDataTable>
     </div>
 </template>

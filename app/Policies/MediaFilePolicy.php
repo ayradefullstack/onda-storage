@@ -8,6 +8,7 @@ use App\Enums\MediaFile\ReviewStatusEnum;
 use App\Enums\Oeuvre\StatusEnum as OeuvreStatus;
 use App\Models\MediaFile;
 use App\Models\User;
+use App\Services\Access\Permission;
 
 /**
  * Ownership traces through the owning `Oeuvre`, not `uploaded_by` — the
@@ -25,7 +26,8 @@ final class MediaFilePolicy
      */
     public function view(User $user, MediaFile $mediaFile): bool
     {
-        return $user->id === $mediaFile->oeuvre->author_id || $user->hasRole('admin');
+        return $user->id === $mediaFile->oeuvre->author_id
+            || ($user->isStaff() && $user->can(Permission::OEUVRE_INSPECT->value));
     }
 
     /**
@@ -47,7 +49,27 @@ final class MediaFilePolicy
      */
     public function review(User $user, MediaFile $mediaFile): bool
     {
-        return $user->hasRole('admin');
+        return $user->isStaff() && $user->can(Permission::FILE_REVIEW_VIEW->value);
+    }
+
+    /**
+     * The permission behind one specific decision: accepted needs
+     * `file.accept`, rejected `file.reject`, back to pending
+     * `file.reset_decision`.
+     */
+    public function decide(User $user, MediaFile $mediaFile, ReviewStatusEnum $to): bool
+    {
+        if (! $user->isStaff()) {
+            return false;
+        }
+
+        $permission = match ($to) {
+            ReviewStatusEnum::ACCEPTED => Permission::FILE_ACCEPT,
+            ReviewStatusEnum::REJECTED => Permission::FILE_REJECT,
+            ReviewStatusEnum::PENDING => Permission::FILE_RESET_DECISION,
+        };
+
+        return $user->can($permission->value);
     }
 
     public function update(User $user, MediaFile $mediaFile): bool

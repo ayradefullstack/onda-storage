@@ -32,6 +32,25 @@ const toast = vi.hoisted(() => ({
 vi.mock('vue-sonner', () => ({ toast }));
 vi.mock('@inertiajs/vue3', () => ({
     Head: { render: () => null },
+    usePage: () => ({
+        props: {
+            auth: {
+                user: { name: 'Officer' },
+                roles: ['admin'],
+                kind: 'staff',
+                can: [
+                    'oeuvre.list',
+                    'oeuvre.inspect',
+                    'oeuvre.review.start',
+                    'oeuvre.review.take_over',
+                    'oeuvre.register',
+                    'oeuvre.reject',
+                    'authors.list',
+                    'authors.view',
+                ],
+            },
+        },
+    }),
     Link: {
         props: ['href'],
         setup:

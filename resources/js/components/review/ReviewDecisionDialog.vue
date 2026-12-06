@@ -440,7 +440,7 @@ function close(): void {
     >
         <template #icon>
             <div
-                class="flex size-10 shrink-0 items-center justify-center rounded-xl border"
+                class="flex size-10 shrink-0 items-center justify-center rounded-full border"
                 :class="
                     screen === 'reject'
                         ? 'border-destructive/20 bg-destructive/10 text-destructive'
@@ -491,7 +491,7 @@ function close(): void {
         <div
             v-else-if="phase === 'error'"
             role="alert"
-            class="flex flex-col items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"
+            class="flex flex-col items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm"
             data-testid="decision-load-error"
         >
             <p class="flex items-center gap-2 font-medium text-destructive">
@@ -519,7 +519,7 @@ function close(): void {
             <div
                 v-if="notice"
                 :role="notice.tone === 'error' ? 'alert' : 'status'"
-                class="mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm"
+                class="mb-4 flex items-start gap-2 rounded-2xl border p-3 text-sm"
                 :class="
                     notice.tone === 'error'
                         ? 'border-destructive/30 bg-destructive/5 text-destructive'
@@ -535,7 +535,7 @@ function close(): void {
             <div
                 v-if="problems.length > 0"
                 role="alert"
-                class="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+                class="mb-4 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-sm"
                 data-testid="decision-problems"
             >
                 <p class="flex items-center gap-2 font-medium text-destructive">
@@ -571,7 +571,7 @@ function close(): void {
             <!-- Review screen -->
             <div v-else class="space-y-5" data-testid="review-screen">
                 <dl
-                    class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border bg-muted/40 p-3 text-sm"
+                    class="glass-soft grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 p-3 text-sm"
                 >
                     <dt class="text-muted-foreground">
                         {{ t('review.accept.author') }}
@@ -671,7 +671,7 @@ function close(): void {
                     v-if="confirmingTakeOver && summary.holder"
                     role="alertdialog"
                     aria-labelledby="take-over-question"
-                    class="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3"
+                    class="space-y-3 rounded-2xl border border-warning/30 bg-warning-soft p-3"
                     data-testid="take-over-confirm"
                 >
                     <p id="take-over-question" class="text-sm text-foreground">

@@ -26,6 +26,6 @@ withDefaults(
         :total="total"
         :per-page="perPage"
         :show-page-size="perPage !== undefined"
-        class="rounded-lg border-t-0 px-0 pt-3"
+        class="border-t-0 px-0 pt-3"
     />
 </template>

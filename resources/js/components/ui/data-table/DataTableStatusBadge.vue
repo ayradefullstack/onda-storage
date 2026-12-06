@@ -76,28 +76,28 @@ const toneClasses = computed(() => {
     switch (resolvedTone.value) {
         case 'success':
             return {
-                badge: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15',
-                dot: 'bg-emerald-500',
+                badge: 'border-success/25 bg-success-soft text-success',
+                dot: 'bg-success',
             };
         case 'warning':
             return {
-                badge: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:bg-amber-500/15',
-                dot: 'bg-amber-500',
+                badge: 'border-warning/25 bg-warning-soft text-warning',
+                dot: 'bg-warning',
             };
         case 'destructive':
             return {
-                badge: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300 dark:bg-rose-500/15',
-                dot: 'bg-rose-500',
+                badge: 'border-danger/25 bg-danger-soft text-danger',
+                dot: 'bg-danger',
             };
         case 'primary':
             return {
-                badge: 'border-onda-blue-500/25 bg-onda-blue-500/10 text-onda-blue-700 dark:text-onda-blue-300 dark:bg-onda-blue-500/15',
-                dot: 'bg-onda-blue-600 dark:bg-onda-blue-400',
+                badge: 'border-primary/25 bg-primary-soft text-primary-text',
+                dot: 'bg-primary',
             };
         case 'info':
             return {
-                badge: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300 dark:bg-sky-500/15',
-                dot: 'bg-sky-500',
+                badge: 'border-info/25 bg-info-soft text-info',
+                dot: 'bg-info',
             };
         case 'neutral':
         default:
