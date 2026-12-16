@@ -47,8 +47,6 @@ class RoleAndUserSeeder extends Seeder
     {
         $this->call(RoleSeeder::class);
 
-   
-
         $secret = self::secret(rescue(fn () => $this->command, report: false));
 
         foreach ($this->definitions() as $definition) {
