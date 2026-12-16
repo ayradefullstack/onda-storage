@@ -47,11 +47,7 @@ class RoleAndUserSeeder extends Seeder
     {
         $this->call(RoleSeeder::class);
 
-        if (! app()->environment('local', 'testing')) {
-            $this->note('Demo accounts are seeded in local/testing only; roles and permissions are in place.');
-
-            return;
-        }
+   
 
         $secret = self::secret(rescue(fn () => $this->command, report: false));
 
