@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Enums\LoginActivity\MethodEnum;
 use App\Exceptions\Auth\LoginLeaseLostException;
 use App\Http\Middleware\EnforceLoginLockout;
 use App\Models\Country;
+use App\Models\LoginActivity;
 use App\Models\User;
 use App\Notifications\Auth\LoginAlertNotification;
 use App\Services\Auth\LoginLockoutService;
@@ -104,6 +106,16 @@ function lnQueuedJobs(?string $channel = null): array
 function lnRunLikeAWorker(SendQueuedNotifications $job): void
 {
     unserialize(serialize($job))->handle(app(ChannelManager::class));
+}
+
+/** One history row, for the session the user ends up with. */
+function lnExpectHistory(User $user, MethodEnum $method): void
+{
+    $row = LoginActivity::query()->sole();
+
+    expect($row->user_id)->toBe($user->id)
+        ->and($row->method)->toBe($method)
+        ->and($row->session_hash)->toBe(hash('sha256', session()->getId()));
 }
 
 function lnTotpFor(string $secret): string
@@ -358,6 +370,7 @@ test('a TOTP code completes the login and alerts with the two_factor method', fu
         ->and(lnRows($user)->first()->data['method'])->toBe('two_factor')
         ->and(lnRows($user)->first()->data['i18n_key'])->toBe('notifications.account.login_two_factor')
         ->and(lnMails())->toHaveCount(1);
+    lnExpectHistory($user, MethodEnum::TWO_FACTOR);
 });
 
 test('a recovery code completes the login and alerts with the recovery_code method', function () {
@@ -371,6 +384,7 @@ test('a recovery code completes the login and alerts with the recovery_code meth
     $this->assertAuthenticatedAs($user);
     expect(lnRows($user))->toHaveCount(1)
         ->and(lnRows($user)->first()->data['method'])->toBe('recovery_code');
+    lnExpectHistory($user, MethodEnum::RECOVERY_CODE);
 });
 
 test('a wrong TOTP code or recovery code sends nothing', function () {
@@ -419,6 +433,7 @@ test('a passkey login alerts with the passkey method', function () {
     expect(lnRows($user))->toHaveCount(1)
         ->and(lnRows($user)->first()->data['method'])->toBe('passkey')
         ->and(lnRows($user)->first()->data['i18n_key'])->toBe('notifications.account.login_passkey');
+    lnExpectHistory($user, MethodEnum::PASSKEY);
 });
 
 // ------------------------------------------------ unverified recipient

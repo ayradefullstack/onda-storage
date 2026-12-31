@@ -100,6 +100,22 @@ return [
             'staff_provisioned' => 'Account provisioned',
         ],
     ],
+    'login_activity' => [
+        'method' => [
+            'password' => 'Password',
+            'two_factor' => 'Two-factor authentication',
+            'recovery_code' => 'Recovery code',
+            'passkey' => 'Passkey',
+            'registration' => 'Account creation',
+            'remembered' => 'Remember me',
+        ],
+        'end_reason' => [
+            'logout' => 'Signed out',
+            'revoked' => 'Ended from another device',
+            'password_changed' => 'Password changed',
+            'password_reset' => 'Password reset',
+        ],
+    ],
     'user' => [
         'dashboard_background_mode' => [
             'onda3d' => '3D scene',

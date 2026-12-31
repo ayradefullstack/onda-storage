@@ -40,6 +40,7 @@ const REFERENTIEL_TABS: Record<string, string> = {
 const SETTINGS_PAGES: Record<string, string> = {
     'settings/Profile': 'settings.nav.profile',
     'settings/Security': 'settings.nav.security',
+    'settings/Sessions': 'settings.nav.sessions',
     'settings/Appearance': 'settings.nav.appearance',
     'settings/Storage': 'settings.nav.storage',
 };

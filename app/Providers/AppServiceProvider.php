@@ -115,11 +115,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        // A staging server is reachable from outside: same rules as production.
         DB::prohibitDestructiveCommands(
-            app()->isProduction(),
+            app()->environment('production', 'staging'),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
+        Password::defaults(fn (): ?Password => app()->environment('production', 'staging')
             ? Password::min(12)
                 ->mixedCase()
                 ->letters()

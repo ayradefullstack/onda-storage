@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Auth;
 
+use App\Enums\LoginActivity\MethodEnum;
 use App\Models\User;
 use App\Notifications\Auth\LoginAlertNotification;
 use App\Notifications\Auth\VerifyEmailAddress;
@@ -24,8 +25,13 @@ use Throwable;
  */
 class LoginNotificationService
 {
+    public function __construct(private readonly LoginSessionService $sessions) {}
+
     public function accepted(User $user, LoginMethod $method): void
     {
+        // The history row, from the same admitted-login points as the alert.
+        $this->sessions->record($user, MethodEnum::fromLogin($method), request());
+
         try {
             // Captured now: the worker may run much later and without the
             // request's locale.

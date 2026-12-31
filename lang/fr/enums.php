@@ -100,6 +100,22 @@ return [
             'staff_provisioned' => 'Compte initialisé',
         ],
     ],
+    'login_activity' => [
+        'method' => [
+            'password' => 'Mot de passe',
+            'two_factor' => 'Double authentification',
+            'recovery_code' => 'Code de récupération',
+            'passkey' => 'Clé d\'accès',
+            'registration' => 'Création du compte',
+            'remembered' => 'Se souvenir de moi',
+        ],
+        'end_reason' => [
+            'logout' => 'Déconnexion',
+            'revoked' => 'Fermée depuis un autre appareil',
+            'password_changed' => 'Mot de passe modifié',
+            'password_reset' => 'Mot de passe réinitialisé',
+        ],
+    ],
     'user' => [
         'dashboard_background_mode' => [
             'onda3d' => 'Scène 3D',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Deposit\SubmissionGate;
+use App\Domain\Quota\QuotaPolicy;
 use App\Enums\MediaFile\StatusEnum as MediaFileStatus;
 use App\Enums\Oeuvre\StatusEnum as OeuvreStatus;
 use App\Enums\UploadSession\StatusEnum as UploadSessionStatus;
@@ -283,12 +284,16 @@ test('storage is used plus live reservations against the quota row, as InitUploa
     ]);
 });
 
-test('without a quota row no limit is enforced, so none is shown', function () {
+test('without a quota row the default limit is enforced, so it is shown', function () {
     $author = dashAuthor();
     dashOeuvre($author);
 
     expect(StorageQuota::where('user_id', $author->id)->exists())->toBeFalse()
-        ->and(dashProps($author)['quota'])->toBeNull();
+        ->and(dashProps($author)['quota'])->toBe([
+            'used_bytes' => 0,
+            'reserved_bytes' => 0,
+            'limit_bytes' => QuotaPolicy::DEFAULT_LIMIT_BYTES,
+        ]);
 });
 
 test('decisions are the three newest ONDA transitions, without the officer, linked to the right oeuvre', function () {

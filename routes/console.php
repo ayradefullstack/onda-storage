@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Auth\LoginLockout;
+use App\Models\LoginActivity;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -66,3 +67,6 @@ Schedule::command('onda:storage:measure')
  * leaves rows behind; it never changes a decision.
  */
 Schedule::command('model:prune', ['--model' => LoginLockout::class])->hourly();
+
+/** Login history older than `auth-security.sessions.history_days`. */
+Schedule::command('model:prune', ['--model' => LoginActivity::class])->daily();

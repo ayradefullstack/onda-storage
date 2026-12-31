@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Form, Head, usePage } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +17,17 @@ const { t } = useI18n();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+
+// A new address needs the current password (ProfileUpdateRequest).
+const email = ref(user.value.email);
+const emailChanged = computed(
+    () => email.value.trim().toLowerCase() !== user.value.email.toLowerCase(),
+);
+
+watch(
+    () => user.value.email,
+    (saved) => (email.value = saved),
+);
 </script>
 
 <template>
@@ -56,12 +68,33 @@ const user = computed(() => page.props.auth.user);
                     type="email"
                     class="mt-1 block w-full"
                     name="email"
-                    :default-value="user.email"
+                    v-model="email"
                     required
                     autocomplete="username"
                     :placeholder="t('settings.profile.email')"
                 />
                 <InputError class="mt-2" :message="errors.email" />
+            </div>
+
+            <div v-if="emailChanged" class="grid gap-2">
+                <Label for="current_password">{{
+                    t('settings.security.currentPassword')
+                }}</Label>
+                <PasswordInput
+                    id="current_password"
+                    name="current_password"
+                    class="mt-1 block w-full"
+                    autocomplete="current-password"
+                    required
+                    aria-describedby="current-password-hint"
+                />
+                <p
+                    id="current-password-hint"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ t('settings.profile.passwordForEmail') }}
+                </p>
+                <InputError :message="errors.current_password" />
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">

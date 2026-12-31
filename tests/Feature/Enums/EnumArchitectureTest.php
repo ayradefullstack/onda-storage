@@ -98,10 +98,11 @@ test('every enum column is a commented tinyint whose owning model casts it to th
 
     // The approved set (Phase 2a): 16 columns over 13 tables, plus the file
     // review decision: media_files.review_status and media_file_reviews
-    // from_status / to_status, account_audit_logs.action (RBAC phase 2) and
-    // users.dashboard_background_mode (added with Schema::table).
-    expect($columns)->toHaveCount(21)
-        ->and(collect($columns)->pluck('table')->unique())->toHaveCount(16);
+    // from_status / to_status, account_audit_logs.action (RBAC phase 2),
+    // users.dashboard_background_mode (added with Schema::table) and
+    // login_activities.method / end_reason (login history).
+    expect($columns)->toHaveCount(23)
+        ->and(collect($columns)->pluck('table')->unique())->toHaveCount(17);
 
     foreach ($columns as ['table' => $table, 'column' => $column, 'enum' => $enum]) {
         expect(enum_exists($enum))->toBeTrue("{$table}.{$column}: {$enum} does not exist")

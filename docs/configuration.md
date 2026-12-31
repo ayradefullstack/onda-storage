@@ -89,8 +89,16 @@ forever.
 | Key | Local | Production | Notes |
 |---|---|---|---|
 | `CACHE_STORE` | `database` | `database` or `redis` | Also backs `Cache::lock()`, which `DeduplicateFile` uses to serialise identical concurrent uploads. |
-| `SESSION_DRIVER` | `database` | `database` | |
+| `SESSION_DRIVER` | `database` | `database` | Required: Settings → Sessions lists and ends sessions by their row. Another driver hides them and disables remote sign-out. |
 | `SESSION_LIFETIME` | `120` | `120` | Minutes. Separate from PHP's `session.gc_maxlifetime`, which must be ≥ 14400 so a long upload does not outlive its session. |
+
+**Login locations.** Settings → Sessions shows an approximate place from the
+local `ip_locations` table; no IP address is sent to any service. Download a
+[DB-IP Lite](https://db-ip.com/db/lite.php) CSV (country or city, CC BY 4.0)
+on the server, then run
+`php artisan onda:ip-locations:import /path/dbip-country-lite.csv.gz`. Repeat
+monthly. Until then the place reads "unknown". Behind a reverse proxy, set
+`AUTH_TRUSTED_PROXIES`, or every login shows the proxy's IP.
 
 ---
 

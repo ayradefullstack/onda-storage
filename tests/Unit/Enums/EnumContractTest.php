@@ -6,6 +6,8 @@ use App\Enums\AccountAuditLog\ActionEnum as AccountAuditAction;
 use App\Enums\Contracts\HasPresentation;
 use App\Enums\FileAccessLog\ActionEnum;
 use App\Enums\Language\DirectionEnum;
+use App\Enums\LoginActivity\EndReasonEnum;
+use App\Enums\LoginActivity\MethodEnum as LoginMethodEnum;
 use App\Enums\MediaConsultation\StatusEnum as ConsultationStatus;
 use App\Enums\MediaFile\ReviewStatusEnum;
 use App\Enums\MediaFile\StatusEnum as MediaFileStatus;
@@ -42,6 +44,8 @@ dataset('enum_snapshots', [
     'language.direction' => [DirectionEnum::class, 'language.direction', [1 => 'ltr', 2 => 'rtl']],
     'type_gestion.type_gestion' => [TypeGestionEnum::class, 'type_gestion.type_gestion', [1 => 'collective', 2 => 'individual', 3 => 'simple']],
     'referentiel.status' => [ReferentielStatus::class, 'referentiel.status', [1 => 'active', 2 => 'inactive']],
+    'login_activity.method' => [LoginMethodEnum::class, 'login_activity.method', [1 => 'password', 2 => 'two_factor', 3 => 'recovery_code', 4 => 'passkey', 5 => 'registration', 6 => 'remembered']],
+    'login_activity.end_reason' => [EndReasonEnum::class, 'login_activity.end_reason', [1 => 'logout', 2 => 'revoked', 3 => 'password_changed', 4 => 'password_reset']],
     'user.dashboard_background_mode' => [DashboardBackgroundModeEnum::class, 'user.dashboard_background_mode', [1 => 'onda3d', 2 => 'gradient', 3 => 'plain', 4 => 'photo']],
 ]);
 

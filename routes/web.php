@@ -9,7 +9,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\VaultDoctorController;
 use App\Models\Language;
 use App\Models\Wilaya;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
 // Which locales exist lives in the `languages` table, which can't be read at
@@ -17,10 +16,6 @@ use Illuminate\Support\Facades\Route;
 // constraint therefore only checks the *shape* of a code; SetLocale and
 // LocaleController 404 any shape that isn't an active language.
 Route::get('/', fn () => redirect('/'.app(LanguageService::class)->defaultCode()));
-Route::get('paassword', function(){
-    return Hash::make('Ayrade@Onda-Storage#2027');
-});
-
 
 Route::get('locale/{locale}', LocaleController::class)
     ->where(['locale' => Language::CODE_PATTERN])
@@ -123,8 +118,6 @@ if (app()->environment('local')) {
         ]);
     })->name('mail.preview');
 }
-
-
 
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';

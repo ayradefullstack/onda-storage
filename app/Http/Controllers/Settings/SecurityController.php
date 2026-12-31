@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\LoginActivity\EndReasonEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Services\Auth\LoginSessionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,11 +56,18 @@ class SecurityController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(PasswordUpdateRequest $request): RedirectResponse
+    public function update(PasswordUpdateRequest $request, LoginSessionService $sessions): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        // Together: never a new password with the other browsers still signed
+        // in. This browser stays.
+        DB::transaction(function () use ($request, $sessions): void {
+            $request->user()->update([
+                'password' => $request->password,
+            ]);
+
+            $sessions->revokeAll($request->user(), EndReasonEnum::PASSWORD_CHANGED, $request->session()->getId());
+        });
+        $sessions->keepRemembered($request->user(), $request);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.password_updated')]);
 

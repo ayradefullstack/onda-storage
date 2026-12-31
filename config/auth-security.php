@@ -84,6 +84,11 @@ return [
      *    queries; a slower attempt is refused as busy (429) even with the
      *    right password.
      */
+    'sessions' => [
+        // Login history older than this is pruned (it holds IP addresses).
+        'history_days' => 180,
+    ],
+
     'lockout' => [
         'lock_store' => 'database',
         'lock_wait_seconds' => 3,
