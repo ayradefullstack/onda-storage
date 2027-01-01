@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ThrottleGuestForms;
 use Laravel\Fortify\Features;
 
 return [
@@ -109,7 +110,8 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // ThrottleGuestForms: per-IP limits on the forms Fortify leaves open.
+    'middleware' => ['web', ThrottleGuestForms::class],
 
     /*
     |--------------------------------------------------------------------------

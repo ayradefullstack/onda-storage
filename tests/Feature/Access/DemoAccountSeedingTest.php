@@ -146,7 +146,16 @@ test('local seeding without a secret fails clearly and creates no demo account',
     expect(User::whereIn('email', DEMO_EMAILS)->count())->toBe(0);
 });
 
-test('outside local and testing only roles and permissions are seeded, never demo accounts', function () {
+test('a staging server is seeded with the demo accounts, from its own secret', function () {
+    withDemoEnv('staging', 'a-staging-secret-for-this-test', function () {
+        (new RoleAndUserSeeder)->setContainer(app())->run();
+    });
+
+    expect(User::whereIn('email', DEMO_EMAILS)->count())->toBe(count(DEMO_EMAILS))
+        ->and(Hash::check('a-staging-secret-for-this-test', User::where('email', DEMO_EMAILS[0])->firstOrFail()->password))->toBeTrue();
+});
+
+test('outside local, testing and staging only roles and permissions are seeded, never demo accounts', function () {
     // Called directly: db:seed itself refuses to run in production without a prompt.
     withDemoEnv('production', 'irrelevant', function () {
         (new RoleAndUserSeeder)->setContainer(app())->run();

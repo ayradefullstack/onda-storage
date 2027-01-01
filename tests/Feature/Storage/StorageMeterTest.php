@@ -86,14 +86,14 @@ test('an author sees their stored plus reserved bytes against their own limit', 
     ]);
 });
 
-test('an author without a quota row has no limit and never the staff figures', function () {
+test('an author without a quota row has the default limit and never the staff figures', function () {
     app(PlatformStorageService::class)->setCapacity(20 * 1024 ** 4);
     meterSnapshot();
 
     expect(meterProp(meterAuthor(), 'appearance.edit'))->toBe([
         'scope' => 'account',
         'used_bytes' => 0,
-        'capacity_bytes' => null,
+        'capacity_bytes' => 50 * GIB,
         'measured_at' => null,
         'can_manage' => false,
     ]);

@@ -310,12 +310,14 @@ test('an email change sends the plain verification mail and writes no row', func
     $user = User::factory()->withRole('author')->create(['email' => 'old@example.com']);
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com'])
+        ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com', 'current_password' => 'password'])
         ->assertSessionHasNoErrors();
 
     $mails = anMails();
-    expect($mails)->toHaveCount(1)
+    // The link to the new address, the warning to the previous one.
+    expect($mails)->toHaveCount(2)
         ->and($mails[0]->getTo()[0]->getAddress())->toBe('new@example.com')
+        ->and($mails[1]->getTo()[0]->getAddress())->toBe('old@example.com')
         ->and(DatabaseNotification::count())->toBe(0);
 });
 

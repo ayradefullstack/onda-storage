@@ -7,6 +7,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { initializeSessionWatch } from '@/lib/sessionWatch';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -60,3 +61,6 @@ initializeGlobalLoader();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Leave the page when this session is ended from another device...
+initializeSessionWatch();

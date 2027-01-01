@@ -293,6 +293,7 @@ test('the agreed defaults apply when nothing is set', function () {
             'ip_max_requests' => 20,
             'ip_window_seconds' => 60,
         ],
+        'sessions' => ['history_days' => 180],
         'lockout' => [
             'lock_store' => 'database',
             'lock_wait_seconds' => 3,

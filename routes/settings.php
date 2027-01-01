@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\DashboardBackgroundController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\SessionController;
 use App\Http\Controllers\Settings\StorageCapacityController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\PlatformStorage;
@@ -13,7 +14,9 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('settings/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:10,1,profile-update')
+        ->name('profile.update');
 
     // Reads the user's own background again (another tab changed it): JSON,
     // never a page, so no controller of the current page runs again. Not
@@ -34,6 +37,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    // Open sessions and login history of the session user.
+    Route::middleware(RequirePassword::class)->group(function () {
+        Route::get('settings/sessions', [SessionController::class, 'index'])->name('sessions.index');
+        Route::delete('settings/sessions', [SessionController::class, 'destroyOthers'])->name('sessions.destroy-others');
+        Route::delete('settings/sessions/{session}', [SessionController::class, 'destroy'])
+            ->where('session', '[0-9a-f]{64}')
+            ->name('sessions.destroy');
+    });
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 

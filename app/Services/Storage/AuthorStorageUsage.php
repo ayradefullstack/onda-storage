@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Storage;
 
 use App\Actions\Upload\InitUpload;
+use App\Domain\Quota\QuotaPolicy;
 use App\Models\StorageQuota;
 use App\Models\User;
 
@@ -16,24 +17,19 @@ use App\Models\User;
 class AuthorStorageUsage
 {
     /**
-     * Null without a quota row. Until a first upload completes and
-     * CompleteUpload creates that row, InitUpload enforces no limit at all
-     * (QuotaPolicy::canAccept(null)), so showing one would be untrue.
+     * Without a quota row yet, the default limit is what InitUpload enforces
+     * (QuotaPolicy), so it is what is shown.
      *
-     * @return array{used_bytes: int, reserved_bytes: int, limit_bytes: int}|null
+     * @return array{used_bytes: int, reserved_bytes: int, limit_bytes: int}
      */
-    public function quota(User $user): ?array
+    public function quota(User $user): array
     {
         $quota = StorageQuota::where('user_id', $user->id)->first();
 
-        if ($quota === null) {
-            return null;
-        }
-
         return [
-            'used_bytes' => $quota->used_bytes,
+            'used_bytes' => $quota->used_bytes ?? 0,
             'reserved_bytes' => $this->reservedBytes($user),
-            'limit_bytes' => $quota->limit_bytes,
+            'limit_bytes' => $quota->limit_bytes ?? QuotaPolicy::DEFAULT_LIMIT_BYTES,
         ];
     }
 

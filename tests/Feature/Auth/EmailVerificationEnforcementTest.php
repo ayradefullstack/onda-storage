@@ -405,7 +405,7 @@ test('changing the email address requires verification again and mails the new a
     $user = User::factory()->withRole('author')->create(['email' => 'old@example.com']);
 
     $this->actingAs($user)
-        ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com'])
+        ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com', 'current_password' => 'password'])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('profile.edit'))
         ->assertSessionHas('status', 'verification-link-sent');
@@ -443,7 +443,7 @@ test('a link issued for the previous address cannot verify the new one', functio
     $user = User::factory()->create(['email' => 'old@example.com']);
     $oldLink = verificationLinkFor($user);
 
-    $this->actingAs($user)->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com']);
+    $this->actingAs($user)->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com', 'current_password' => 'password']);
 
     $this->actingAs($user->fresh())->get($oldLink)->assertForbidden();
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
@@ -458,7 +458,7 @@ test('a failed validation on the profile form changes nothing and sends nothing'
     $taken = User::factory()->create(['email' => 'taken@example.com']);
     $user = User::factory()->create();
 
-    $this->actingAs($user)->patch(route('profile.update'), ['name' => 'X', 'email' => $taken->email])
+    $this->actingAs($user)->patch(route('profile.update'), ['name' => 'X', 'email' => $taken->email, 'current_password' => 'password'])
         ->assertSessionHasErrors('email');
 
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();

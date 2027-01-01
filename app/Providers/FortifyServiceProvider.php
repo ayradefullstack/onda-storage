@@ -4,22 +4,30 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\LoginActivity\MethodEnum;
 use App\Http\Middleware\EnforceLoginLockout;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasskeyLoginResponse;
 use App\Http\Responses\RegisterResponse;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Models\Country;
+use App\Models\User;
 use App\Models\Wilaya;
 use App\Services\Auth\LoginMethod;
+use App\Services\Auth\LoginSessionService;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Actions\AttemptToAuthenticate;
 use Laravel\Fortify\Actions\CanonicalizeUsername;
@@ -60,10 +68,33 @@ class FortifyServiceProvider extends ServiceProvider
             app('request')->attributes->set(LoginMethod::RECOVERY_MARKER, true);
         });
 
+        $this->recordSessionEvents();
         $this->configureActions();
         $this->configureLoginPipeline();
         $this->configureViews();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * The two history entries no response class sees: a sign-in from the
+     * "remember me" cookie, and a sign-out. The Login event also fires for
+     * ordinary logins, recorded elsewhere, hence viaRemember().
+     */
+    private function recordSessionEvents(): void
+    {
+        Event::listen(function (Login $event): void {
+            $guard = Auth::guard($event->guard);
+
+            if ($event->user instanceof User && $guard instanceof SessionGuard && $guard->viaRemember()) {
+                app(LoginSessionService::class)->record($event->user, MethodEnum::REMEMBERED, request());
+            }
+        });
+
+        Event::listen(function (Logout $event): void {
+            if ($event->user instanceof User && request()->hasSession()) {
+                app(LoginSessionService::class)->recordLogout($event->user, request()->session()->getId());
+            }
+        });
     }
 
     /**
@@ -189,6 +220,20 @@ class FortifyServiceProvider extends ServiceProvider
                 ),
             ];
         });
+
+        // Applied by ThrottleGuestForms. Per IP; generous enough for an office
+        // behind one address. The refusal is a normal form error.
+        foreach (['register', 'password-email', 'password-reset'] as $name) {
+            RateLimiter::for($name, fn (Request $request): array => array_map(
+                fn (Limit $limit): Limit => $limit->response(fn (Request $request, array $headers) => throw ValidationException::withMessages([
+                    'email' => __('auth.too_many_requests', ['seconds' => $headers['Retry-After'] ?? 60]),
+                ])->status(429)),
+                [
+                    Limit::perMinute(10)->by('minute:'.$request->ip()),
+                    Limit::perHour(60)->by('hour:'.$request->ip()),
+                ],
+            ));
+        }
 
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(

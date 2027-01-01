@@ -68,7 +68,7 @@ class StorageMeterService
     /**
      * Stored plus reserved bytes, the figure the author dashboard shows.
      *
-     * @return array{scope: 'account', used_bytes: int, capacity_bytes: int|null, measured_at: null, can_manage: false}
+     * @return array{scope: 'account', used_bytes: int, capacity_bytes: int, measured_at: null, can_manage: false}
      */
     private function accountMeter(User $user): array
     {
@@ -76,10 +76,8 @@ class StorageMeterService
 
         return [
             'scope' => 'account',
-            'used_bytes' => $quota === null
-                ? $this->authorUsage->reservedBytes($user)
-                : $quota['used_bytes'] + $quota['reserved_bytes'],
-            'capacity_bytes' => $quota['limit_bytes'] ?? null,
+            'used_bytes' => $quota['used_bytes'] + $quota['reserved_bytes'],
+            'capacity_bytes' => $quota['limit_bytes'],
             'measured_at' => null,
             'can_manage' => false,
         ];

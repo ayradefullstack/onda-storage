@@ -185,7 +185,7 @@ final class InitUpload
                 'message' => __('upload.quota_exceeded'),
                 // Room left AFTER what the user's live uploads have reserved,
                 // and what this file needs, so the client can say both.
-                'remaining_bytes' => max(0, ($this->quotaPolicy->remainingBytes($quota) ?? 0) - $reserved),
+                'remaining_bytes' => max(0, $this->quotaPolicy->remainingBytes($quota) - $reserved),
                 'needed_bytes' => $sizeBytes,
             ], 413));
         }

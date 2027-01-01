@@ -519,7 +519,7 @@ php artisan migrate --seed
 | `MembershipTypeSeeder` | The classification reference data: 4 declarant types, 3 gestion labels, 22 collèges, 100 qualités, author roles |
 | `CollegeOeuvreFileSeeder` | 69 required-document definitions across the 22 collèges |
 | `RoleSeeder` / `PermissionSeeder` | The four roles (`author`, `admin`, `super_admin`, `developer`) and the permissions each carries (`App\Services\Access\RoleName`) |
-| `RoleAndUserSeeder` | The local demo accounts (below), created only in `local`/`testing`; needs the secret `ONDA_DEMO_PASSWORD` in the shell |
+| `RoleAndUserSeeder` | The local demo accounts (below), created only in `local`/`testing`/`staging`; needs the secret `ONDA_DEMO_PASSWORD` in the shell |
 | `VaultDemoSeeder` | Demo authors and works with storage quotas — no media files |
 
 Seeded accounts. Their shared password is the value of `ONDA_DEMO_PASSWORD`
@@ -541,7 +541,9 @@ Role, grants, password and verification are set only when an account is
 created; a reseed keeps later changes, and an existing account on one of these
 emails is reported and left untouched.
 
-These are development fixtures. Do not seed them into anything reachable.
+These are development fixtures. Do not seed them into anything reachable,
+except a preproduction server running `APP_ENV=staging`, with a strong
+`ONDA_DEMO_PASSWORD` used nowhere else. In `production` they are never created.
 
 **Production (roles only).** Do not use `--seed` on a server. Run
 `php artisan db:seed --class=RoleSeeder --force` instead: it creates the

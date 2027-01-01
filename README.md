@@ -299,7 +299,7 @@ php artisan key:generate
    `vault:doctor` must end with **FAIL: 0**. WARN lines are normal locally
    (system drive, no Redis, no ClamAV).
 
-**Seeded accounts** (`RoleAndUserSeeder`, local only; the password is the `ONDA_DEMO_PASSWORD` you export for the seed command, see docs/installation.md):
+**Seeded accounts** (`RoleAndUserSeeder`, local and staging only; the password is the `ONDA_DEMO_PASSWORD` you export for the seed command, see docs/installation.md):
 `developer@`, `suber-admin@`, `admin@`, `admin-languages@`, `admin-empty@`, `author@`, `author1@`, `author2@` + `onda-storage.dz`.
 Everyone signs in at `/login`.
 
@@ -478,7 +478,8 @@ teammate's machine. The old data is development data only.
 
 > **Warning about `--seed` on a server.** `DatabaseSeeder` also runs
 > `RoleAndUserSeeder` and `VaultDemoSeeder`. Both create demo accounts in
-> `local`/`testing` only and take their password from `ONDA_DEMO_PASSWORD`
+> `local`/`testing` only (`RoleAndUserSeeder` also in `staging`: a
+> preproduction server must set `APP_ENV=staging`) and take their password from `ONDA_DEMO_PASSWORD`
 > or, in an interactive console, a hidden prompt (8 characters minimum; never hard-coded); in any other environment they create nothing.
 >
 > **Production-safe roles only.** On a server, run `php artisan db:seed --class=RoleSeeder --force`

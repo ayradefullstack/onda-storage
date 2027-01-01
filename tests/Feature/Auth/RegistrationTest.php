@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\LoginActivity\MethodEnum;
 use App\Models\Commune;
 use App\Models\Country;
+use App\Models\LoginActivity;
 use App\Models\User;
 use App\Models\Wilaya;
 use App\Notifications\Auth\AccountCreatedNotification;
@@ -73,6 +75,9 @@ test('new users can register', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('author.dashboard', absolute: false));
+    expect(LoginActivity::query()->sole())
+        ->method->toBe(MethodEnum::REGISTRATION)
+        ->session_hash->toBe(hash('sha256', session()->getId()));
 });
 
 test('a valid DZ registration creates one unverified author with a hashed password', function () {

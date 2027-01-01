@@ -27,7 +27,8 @@ use RuntimeException;
  *   author@           author        inherited portal permissions
  *   author1@, author2@  author      e2e/demo authors
  *
- * Demo accounts exist in `local` and `testing` only. Role, grants, password and
+ * Demo accounts exist in `local`, `testing` and `staging` (a preproduction
+ * server must set APP_ENV=staging) and NEVER in production. Role, grants, password and
  * verification are set when an account is CREATED and never again: a reseed
  * keeps changed passwords, manual grant edits and intentional revocations. An
  * email that already belongs to an account WITHOUT the requested role (or to a
@@ -46,6 +47,12 @@ class RoleAndUserSeeder extends Seeder
     public function run(): void
     {
         $this->call(RoleSeeder::class);
+
+        if (! app()->environment('local', 'testing', 'staging')) {
+            $this->note('Demo accounts are seeded in local/testing/staging only; roles and permissions are in place.');
+
+            return;
+        }
 
         $secret = self::secret(rescue(fn () => $this->command, report: false));
 

@@ -100,6 +100,22 @@ return [
             'staff_provisioned' => 'تهيئة الحساب',
         ],
     ],
+    'login_activity' => [
+        'method' => [
+            'password' => 'كلمة المرور',
+            'two_factor' => 'المصادقة الثنائية',
+            'recovery_code' => 'رمز استرداد',
+            'passkey' => 'مفتاح مرور',
+            'registration' => 'إنشاء الحساب',
+            'remembered' => 'تذكّرني',
+        ],
+        'end_reason' => [
+            'logout' => 'تسجيل خروج',
+            'revoked' => 'أُنهيت من جهاز آخر',
+            'password_changed' => 'تغيير كلمة المرور',
+            'password_reset' => 'إعادة تعيين كلمة المرور',
+        ],
+    ],
     'user' => [
         'dashboard_background_mode' => [
             'onda3d' => 'مشهد ثلاثي الأبعاد',
