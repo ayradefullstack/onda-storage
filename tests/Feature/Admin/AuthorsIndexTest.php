@@ -100,3 +100,40 @@ test('filtering by wilaya only returns authors in that wilaya', function () {
     $response->assertInertia(fn (Assert $page) => $page->has('authors.data', 1));
     expect($response->viewData('page')['props']['authors']['data'][0]['email'])->toBe($inAlger->email);
 });
+
+test('last activity is the later of the newest oeuvre and the newest file, ignoring deleted rows', function () {
+    $admin = User::factory()->businessAdmin()->create();
+    [$byFile, $byOeuvre, $inactive] = User::factory()->count(3)->withRole('author')->create()->all();
+
+    $old = Oeuvre::factory()->create(['author_id' => $byFile->id, 'created_at' => '2026-01-01 10:00:00']);
+    MediaFile::factory()->create(['oeuvre_id' => $old->id, 'created_at' => '2026-03-01 10:00:00']);
+    MediaFile::factory()->create(['oeuvre_id' => $old->id, 'created_at' => '2026-09-01 10:00:00'])->delete();
+
+    $first = Oeuvre::factory()->create(['author_id' => $byOeuvre->id, 'created_at' => '2026-01-01 10:00:00']);
+    MediaFile::factory()->create(['oeuvre_id' => $first->id, 'created_at' => '2026-02-01 10:00:00']);
+    Oeuvre::factory()->create(['author_id' => $byOeuvre->id, 'created_at' => '2026-04-01 10:00:00']);
+    Oeuvre::factory()->create(['author_id' => $byOeuvre->id, 'created_at' => '2026-09-01 10:00:00'])->delete();
+
+    $rows = collect($this->actingAs($admin)->get(route('admin.authors.index'))
+        ->viewData('page')['props']['authors']['data']);
+
+    expect($rows->pluck('last_activity_at', 'uuid')->all())->toBe([
+        $byOeuvre->uuid => '2026-04-01 10:00:00',
+        $byFile->uuid => '2026-03-01 10:00:00',
+        $inactive->uuid => null,
+    ]);
+});
+
+test('the index never reads the outer author from inside a derived table', function () {
+    // sqlite and MySQL 8.0.14+ accept it; MariaDB (cPanel) fails with 1054.
+    $admin = User::factory()->businessAdmin()->create();
+    User::factory()->withRole('author')->create();
+
+    DB::enableQueryLog();
+    $this->actingAs($admin)->get(route('admin.authors.index'))->assertOk();
+    $sql = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, 'last_activity_at'));
+    DB::disableQueryLog();
+
+    expect($sql)->not->toBeEmpty()
+        ->and($sql->first())->not->toMatch('/\bfrom\s*\(/i');
+});

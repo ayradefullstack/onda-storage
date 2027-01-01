@@ -68,13 +68,13 @@ final class AuthorController extends Controller
                 '(select count(*) from media_files mf inner join oeuvres w on w.id = mf.oeuvre_id '.
                 'where w.author_id = users.id and mf.deleted_at is null and w.deleted_at is null) as files_count'
             )
+            // The later of the newest oeuvre and the newest file. No derived
+            // table here: MariaDB and MySQL before 8.0.14 cannot see
+            // `users.id` from inside one (error 1054).
             ->selectRaw(
-                '(select max(t.d) from ('.
-                'select max(w.created_at) as d from oeuvres w where w.author_id = users.id and w.deleted_at is null '.
-                'union all '.
-                'select max(mf.created_at) as d from media_files mf inner join oeuvres w2 on w2.id = mf.oeuvre_id '.
-                'where w2.author_id = users.id and mf.deleted_at is null and w2.deleted_at is null'.
-                ') t) as last_activity_at'
+                '(select max(case when mf.created_at > w.created_at then mf.created_at else w.created_at end) '.
+                'from oeuvres w left join media_files mf on mf.oeuvre_id = w.id and mf.deleted_at is null '.
+                'where w.author_id = users.id and w.deleted_at is null) as last_activity_at'
             )
             ->leftJoin('storage_quotas', 'storage_quotas.user_id', '=', 'users.id')
             ->addSelect('storage_quotas.used_bytes as quota_used_bytes', 'storage_quotas.limit_bytes as quota_limit_bytes')
